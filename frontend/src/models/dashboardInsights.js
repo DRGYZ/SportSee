@@ -132,12 +132,14 @@ function meanLabel(value) {
   return value > 0 && rounded === "0" ? "< 0,1" : rounded;
 }
 
-// Keep the two endpoints reserved for real zero and completed goals.
-function percentLabel(percent) {
-  const label = tenth.format(percent);
-  if (percent > 0 && label === "0") return "< 0,1";
-  if (percent < 100 && label === "100") return "> 99,9";
-  return label;
+// Round once in tenths of a percentage point. Independently rounded
+// halves can otherwise show a completed and remaining sum of 100.1%.
+function goalLabels(score) {
+  // Remove binary multiplication noise at ties such as 0.5005.
+  const done = Math.round(Number((score * 1000).toFixed(10)));
+  if (score > 0 && done === 0) return ["< 0,1", "> 99,9"];
+  if (score < 1 && done === 1000) return ["> 99,9", "< 0,1"];
+  return [tenth.format(done / 10), tenth.format((1000 - done) / 10)];
 }
 
 export function sessionCoverage(totalDays) {
@@ -245,8 +247,7 @@ export function computeDashboardInsights(dashboard) {
   // Goal Progress & Performance Radar
   const clampedScore = Math.max(0, Math.min(1, Number(user.score ?? 0) || 0));
   const scorePercent = clampedScore * 100;
-  const scoreLabel = percentLabel(scorePercent);
-  const remainingLabel = percentLabel(100 - scorePercent);
+  const [scoreLabel, remainingLabel] = goalLabels(clampedScore);
   const goalStage = clampedScore === 1 ? "Objectif atteint"
     : clampedScore >= 0.7 ? "Objectif proche"
     : clampedScore >= 0.25 ? "En progression" : "Démarrage";

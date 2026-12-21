@@ -321,3 +321,17 @@ test("small positive means remain distinct from rest", () => {
   assert.match(stats.weightExplain, /< 0,1 kcal/);
   assert.match(stats.sessionMeanLabel, /< 0,1 min/);
 });
+
+test("displayed goal shares remain complementary at every half-tenth boundary", () => {
+  for (let i = 0; i < 1000; i++) {
+    const score = (i + 0.5) / 1000;
+    const { scoreLabel, remainingLabel } = computeDashboardInsights({ user: { score } });
+    if (scoreLabel === "> 99,9") {
+      assert.equal(remainingLabel, "< 0,1");
+      continue;
+    }
+    const value = label => Number(label.replace(",", "."));
+    assert.equal(value(scoreLabel), (i + 1) / 10, String(score));
+    assert.equal(value(scoreLabel) + value(remainingLabel), 100, String(score));
+  }
+});
