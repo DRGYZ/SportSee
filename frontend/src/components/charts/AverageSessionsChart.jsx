@@ -52,7 +52,7 @@ function AverageSessionsChart({
       ? activeDayIndex
       : maxIdx;
   const activeSession = activeDayIndex === -1 ? null : chartData[resolvedDayIndex];
-  const dayPercentLeft = Math.round(((resolvedDayIndex + 0.5) / chartData.length) * 100);
+  const dayPercentLeft = ((resolvedDayIndex + 0.5) / chartData.length) * 100;
   const pillLeft = Math.min(86, Math.max(14, dayPercentLeft));
 
   const computedTotal =
@@ -108,12 +108,13 @@ function AverageSessionsChart({
           <ResponsiveContainer width="100%" height={116}>
             <LineChart
               data={chartData}
-              margin={{ top: 20, right: 8, left: 8, bottom: 4 }}
+              margin={{ top: 20, right: 0, left: 0, bottom: 4 }}
               onMouseMove={handleMouseMove}
               onClick={handleMouseMove}
               onMouseLeave={() => setHoverX(null)}
             >
-              <XAxis dataKey="dayIndex" hide />
+              {/* Align each point with its button, including sparse weeks. */}
+              <XAxis dataKey="dayIndex" scale="band" hide />
               <YAxis hide domain={["dataMin - 10", "dataMax + 14"]} />
               <Tooltip content={<AverageSessionsTooltip />} animationDuration={0} cursor={false} />
               <Line

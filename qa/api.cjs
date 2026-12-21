@@ -21,6 +21,13 @@ module.exports = async function checkApi(page, app) {
 
     const data = structuredClone(record)
     if (metric === 'activity' && scenario === 'mixed') data.userId = 18
+    if (scenario === 'sparse') {
+      if (metric === 'average-sessions') data.sessions = data.sessions.filter(row => [1, 5].includes(row.day))
+      if (metric === 'performance') {
+        data.data.reverse()
+        if (id === '18') data.data = data.data.filter(axis => axis.kind !== 4)
+      }
+    }
     if (scenario === 'empty') {
       if (data.sessions) data.sessions = []
       if (data.data) data.data = []
@@ -70,6 +77,22 @@ module.exports = async function checkApi(page, app) {
   assert.deepEqual(await extra.locator('td').allInnerTexts(), ['700,75 kcal', '—'])
   assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
 
+  scenario = 'sparse'
+  await page.goto(app + '/community/?mesure=performance')
+  const strength = page.locator('tbody tr').filter({ hasText: 'Force' })
+  await strength.waitFor()
+  assert.deepEqual(await strength.locator('td').allInnerTexts(), ['50 pts', '—'])
+  assert.match(await page.locator('.week-table caption').innerText(), /5 axes communs/)
+  await page.goto(app + '/user/12/#sessions:1')
+  await page.locator('#sessions:focus').waitFor()
+  const plot = page.locator('.average-sessions-content')
+  const monday = await page.locator('.session-days button').first().boundingBox()
+  const bounds = await plot.boundingBox()
+  const centre = monday.x + monday.width / 2
+  await page.mouse.move(centre, bounds.y + bounds.height / 2)
+  const dot = await plot.locator('.recharts-active-dot circle').boundingBox()
+  assert(Math.abs(dot.x + dot.width / 2 - centre) < 2)
+
   scenario = 'partial'
   await page.goto(app + '/user/12/')
   await page.getByRole('heading', { name: 'Tableau de bord indisponible' }).waitFor()
@@ -83,7 +106,10 @@ module.exports = async function checkApi(page, app) {
   assert.equal(await page.locator('.day-summary').count(), 0)
   assert.equal(await page.locator('.readings a[download]').count(), 0)
 
+  await page.goto(app + '/community/?mesure=performance')
+  await page.getByText('Aucun score enregistré.').waitFor()
+  assert.equal(await page.locator('.week-compare a[download]').count(), 0)
   scenario = 'missing'
-  await page.reload()
+  await page.goto(app + '/user/18/')
   await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
 }

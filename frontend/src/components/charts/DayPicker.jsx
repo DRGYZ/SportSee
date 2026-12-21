@@ -24,7 +24,11 @@ export default function DayPicker({ label, days, selected, onSelect, className, 
     }[event.key];
     if (!Number.isInteger(next)) return;
     event.preventDefault();
-    if (next === selected) return;
+    if (next === selected) {
+      // Hover can change the selection without moving keyboard focus.
+      group.current.querySelector('[tabindex="0"]')?.focus();
+      return;
+    }
     moveFocus.current = true;
     onSelect?.(next);
   }
