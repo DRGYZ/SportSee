@@ -104,8 +104,9 @@ function ProfileComparison({ profiles }) {
     link?.focus({ preventScroll: true });
     link?.scrollIntoView({ block: "center" });
   }, [key, comparisonReturn]);
-  const requested = params.get("mesure");
-  const metric = requested && Object.hasOwn(measures, requested) ? requested : "minutes";
+  const requested = params.getAll("mesure");
+  const invalidMeasure = requested.length > 1 || (requested.length === 1 && !Object.hasOwn(measures, requested[0]));
+  const metric = invalidMeasure ? "minutes" : requested[0] ?? "minutes";
   const { unit, title, column, exportLabel } = measures[metric];
   const axes = metric === "performance";
   function setMetric(nextMetric) {
@@ -122,6 +123,12 @@ function ProfileComparison({ profiles }) {
       <div className="report-heading">
         <h1>SportSee · {title}</h1>
       </div>
+      {invalidMeasure && (
+        <p className="week-help" role="status">
+          Mesure inconnue ou répétée dans le lien. Les durées moyennes sont affichées.
+          Choisissez une mesure pour corriger le lien.
+        </p>
+      )}
       <div className="week-toolbar">
         <h2 className="panel-title">{axes ? "Axe par axe" : "Jour par jour"}</h2>
         <div className="profile-switcher" role="group" aria-label="Mesure">

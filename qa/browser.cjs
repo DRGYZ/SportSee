@@ -324,6 +324,16 @@ async function check(page) {
   await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
   assert.equal(await page.locator('.day-summary').count(), 0)
 
+  for (const query of ['mesure=unknown', 'mesure=performance&mesure=calories']) {
+    await page.goto(origin + base + '/community/?' + query)
+    const warning = page.getByText(/Mesure inconnue/)
+    await warning.waitFor()
+    await page.locator('.week-table[data-measure=minutes]').waitFor()
+    await page.getByRole('button', { name: 'Calories brûlées' }).click()
+    await warning.waitFor({ state: 'hidden' })
+    assert.deepEqual(new URL(page.url()).searchParams.getAll('mesure'), ['calories'])
+  }
+
   // A cold lightweight profile must not request the chart chunk.
   await page.goto(origin + base + '/settings/')
   await page.getByLabel('Mode léger').check()
