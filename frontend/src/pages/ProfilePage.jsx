@@ -1,3 +1,4 @@
+import ProfileSwitcher from "../components/ProfileSwitcher";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import {
@@ -142,6 +143,7 @@ function ProfileDashboard({ id }) {
         <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
           <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
           <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
+          <ProfileSwitcher userId={id} />
           {light ? (
             <>
               <p className="page-subtitle">Mode léger · Les tableaux sont ouverts. Les graphiques restent disponibles sur demande.</p>

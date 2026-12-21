@@ -28,7 +28,7 @@ Le total de la comparaison ne retient que les jours renseignés pour les deux pr
 
 Au-delà de sept relevés, choisissez la période au-dessus du graphique d’activité. Les flèches passent d’une période à l’autre, Début et Fin rejoignent les deux extrémités de l’historique. Les échelles restent fixes et le tableau conserve toutes les dates.
 
-Le **mode léger** de Réglages ouvre directement les quatre tableaux sans télécharger le module des graphiques. Le bilan reste imprimable et l’activité exportable. « Afficher les graphiques » les charge pour cette visite. Un raccourci vers un graphique ou un relevé précis ouvre directement la vue graphique, sans changer le réglage.
+Le **mode léger** de Réglages ouvre directement les quatre tableaux sans télécharger le module des graphiques. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité exportable. « Afficher les graphiques » les charge pour cette visite. Un raccourci vers un graphique ou un relevé précis ouvre directement la vue graphique, sans changer le réglage.
 
 Dans Communauté, « Performance » compare les axes du radar à échelle commune. Les axes sont rapprochés par nom, même si les réponses de l’API sont ordonnées différemment. Un tiret indique un score absent, distinct du zéro. Les points des différentes aptitudes ne sont pas cumulés. Le lien `community/?mesure=performance` ouvre aussi ce tableau imprimable et exportable en CSV.
 
@@ -58,7 +58,7 @@ Dans le tableau ouvert, « Imprimer le bilan » regroupe l’objectif, les relev
 
 Les identifiants de profil doivent être des entiers positifs en écriture décimale. Le tableau de bord refuse les performances dont les axes sont absents, vides ou en double.
 
-La page charge en parallèle les données et le module des graphiques. Si les données arrivent en premier, « Lire les chiffres sans attendre » ouvre les tableaux. Ils restent en place à l’arrivée des graphiques. « Afficher les graphiques » rejoint ensuite la section du lien initial. Si le module est indisponible, les quatre tableaux s’ouvrent directement. Le bilan reste imprimable et l’activité peut être téléchargée.
+La page charge en parallèle les données et le module des graphiques. Si les données arrivent en premier, « Lire les chiffres sans attendre » ouvre les tableaux. Ils restent en place à l’arrivée des graphiques. « Afficher les graphiques » rejoint ensuite la section du lien initial. Si le module est indisponible, les quatre tableaux s’ouvrent directement. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité peut être téléchargée.
 
 Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
 

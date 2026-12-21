@@ -1,6 +1,6 @@
 import React, { useCallback, useId, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
+import ProfileSwitcher from "./ProfileSwitcher";
 import ActivityChart from "./charts/ActivityChart";
 import AverageSessionsChart from "./charts/AverageSessionsChart";
 import PerformanceRadar from "./charts/PerformanceRadar";
@@ -131,26 +131,7 @@ function Dashboard({
           <p className="dashboard-subtitle">{insights.heroSubtitle}</p>
         </div>
 
-        <div className="athlete-controls">
-          <div className="profile-switcher" role="group" aria-label="Changer de profil athlète">
-            <Link
-              to="/user/12"
-              className={`profile-tab${normalizedUserId === "12" ? " is-active" : ""}`}
-              aria-current={normalizedUserId === "12" ? "page" : undefined}
-            >
-              <span>Karl Dovineau</span>
-              <span className="profile-tab-badge tabular">#12</span>
-            </Link>
-            <Link
-              to="/user/18"
-              className={`profile-tab${normalizedUserId === "18" ? " is-active" : ""}`}
-              aria-current={normalizedUserId === "18" ? "page" : undefined}
-            >
-              <span>Cecilia Ratorez</span>
-              <span className="profile-tab-badge tabular">#18</span>
-            </Link>
-          </div>
-        </div>
+        <ProfileSwitcher userId={normalizedUserId} />
       </header>
 
       {profileDelta && (

@@ -5,6 +5,8 @@ import { comparisonCsv } from "../models/activityCsv";
 import { compareProfiles } from "../models/compareProfiles";
 import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsights";
 
+import { AVAILABLE_USERS } from "../models/profiles";
+
 export function Settings() {
   const { preferences, update, temporary } = useOutletContext();
   return (
@@ -16,8 +18,9 @@ export function Settings() {
       </p>
       <label className="view-choice">Profil à l’ouverture et pour les raccourcis
         <select value={preferences.profile} onChange={event => update({ ...preferences, profile: event.target.value })}>
-          <option value="12">Karl</option>
-          <option value="18">Cecilia</option>
+          {AVAILABLE_USERS.map(user => (
+            <option key={user.id} value={user.id}>{user.name}</option>
+          ))}
         </select>
       </label>
       <label className="view-choice">
