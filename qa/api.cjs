@@ -10,7 +10,7 @@ const sources = {
 
 // Exercise the compiled HTTP provider without starting Express or modifying
 // the shared fixtures. The parent test aborts every other external request.
-module.exports = async function checkApi(page, app) {
+module.exports = async function checkApi(page, app, checkPaper) {
   let scenario = 'mixed'
   await page.route('http://localhost:3000/user/**', route => {
     const [, , id, metric = 'profile'] = new URL(route.request().url()).pathname.split('/')
@@ -28,6 +28,13 @@ module.exports = async function checkApi(page, app) {
         if (id === '18') data.kind[2] = 'ENERGY'
         if (id === '18') data.data = data.data.filter(axis => axis.kind !== 4)
       }
+    }
+    if (scenario === 'long' && metric === 'activity') {
+      data.sessions = Array.from({ length: 365 }, (_, i) => ({
+        day: new Date(Date.UTC(2020, 0, i + 1)).toISOString().slice(0, 10),
+        kilogram: 79 + i % 3,
+        calories: 30 + i % 20,
+      }))
     }
     if (scenario === 'empty') {
       if (data.sessions) data.sessions = []
@@ -151,6 +158,15 @@ module.exports = async function checkApi(page, app) {
   await page.getByRole('button', { name: 'Durée moyenne' }).click()
   await page.getByText('Aucune durée enregistrée.').waitFor()
   assert.equal(await page.locator('.week-compare a[download]').count(), 0)
+  scenario = 'long'
+  await page.goto(app + '/user/12/')
+  await page.locator('.readings summary').click()
+  assert.equal(await page.locator('.reading-grid time').count(), 365)
+  await checkPaper(page, '365 readings', 6)
+  await page.getByRole('button', { name: /7 jours au/ }).click()
+  assert.equal(await page.locator('.reading-grid time').count(), 7)
+  await checkPaper(page, 'recent week', 1)
+
   scenario = 'missing'
   await page.goto(app + '/user/18/')
   await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()

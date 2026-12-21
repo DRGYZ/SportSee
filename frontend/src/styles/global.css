@@ -1803,6 +1803,17 @@ body {
   .reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18pt; }
   .reading-grid table { font-size: 10pt; break-inside: avoid; }
   .reading-grid caption { text-align: left; color: black; }
+  /* A long table in the two-row grid pushes the heading onto a page
+     of its own. Flow dates down each column before the shorter tables. */
+  .reading-grid:has(tr:nth-child(12) time) {
+    display: block;
+    columns: 2;
+    column-gap: 22pt;
+  }
+  .reading-grid table:has(time) { break-inside: auto; }
+  .reading-grid table { margin-bottom: 12pt; }
+  .reading-grid tr { break-inside: avoid; }
+  .reading-grid :is(th, td) { padding-block: 2.5pt; }
   .reading-note { font-size: 10pt; }
 }
 

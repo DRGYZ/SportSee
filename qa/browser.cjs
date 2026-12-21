@@ -12,7 +12,7 @@ const base = pages ? '/SportSee' : ''
 
 // Chromium emits readable page dictionaries. Check pagination without
 // writing files or adding a PDF parser to the project.
-async function checkPaper(page, label) {
+async function checkPaper(page, label, expected = 1) {
   if (engine !== 'chromium' || page.viewportSize().width !== 320) return
   await page.evaluate(() => document.fonts.ready)
   for (const format of ['A4', 'Letter']) {
@@ -20,7 +20,7 @@ async function checkPaper(page, label) {
       format, margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' },
     })
     const count = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length
-    assert.equal(count, 1, label + ' on ' + format)
+    assert.equal(count, expected, label + ' on ' + format)
     console.log(format, label, count)
   }
 }
@@ -460,7 +460,7 @@ async function run() {
         return route.fulfill({ path: file })
       })
       if (api) {
-        await require('./api.cjs')(page, origin + base)
+        await require('./api.cjs')(page, origin + base, checkPaper)
       } else if (touch) {
         await checkTouch(page)
       } else {
