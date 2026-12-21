@@ -660,6 +660,8 @@ body {
   margin-bottom: 10px;
 }
 
+.activity-chart-header > :first-child { flex: 1 1 16rem; }
+
 .activity-header-right {
   display: flex;
   flex-direction: column;
@@ -667,19 +669,39 @@ body {
   gap: 7px;
 }
 
-.activity-legend-list {
+.activity-legend-list, .activity-scale {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: var(--ink-muted);
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: .78rem;
 }
 
-.activity-legend-item {
+.activity-legend-list button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  flex: auto;
+  padding: 5px 9px;
+  border: 1px solid #d6d5ce;
+  border-radius: 9px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.activity-legend-list button[aria-pressed=true] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px;
+  background: #f3f2ed;
+}
+
+.activity-scale {
+  column-gap: 16px;
+  color: var(--ink-muted);
 }
 
 .activity-legend-dot {
@@ -1523,9 +1545,7 @@ body {
     align-items: flex-start;
   }
 
-  .activity-legend-list {
-    flex-wrap: wrap;
-  }
+  .activity-legend-list { width: 100%; }
 
   .activity-scrubber-row {
     width: 100%;
@@ -1735,6 +1755,7 @@ body {
   }
 
   /* Match the legend to solid and hollow bars even in monochrome. */
+  .activity-legend-list button[aria-pressed=true] { outline: 2px solid Highlight; }
   .activity-legend-dot { border: 2px solid CanvasText; }
   .activity-legend-kg { border-width: 4px; }
   .mass-bars path, .recharts-surface text { fill: CanvasText; }

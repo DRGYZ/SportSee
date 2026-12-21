@@ -195,6 +195,21 @@ async function check(page) {
   const activity = page.locator('.day-scrubber-group button[tabindex="0"]')
   const session = page.locator('.session-days button[tabindex="0"]')
   await audit(page, 'Activité')
+  const measures = page.getByRole('group', { name: 'Mesures du graphique' })
+  const before = await page.locator('.day-summary').innerText()
+  for (const [label, mass, energy, tick] of [
+    ['Calories (kcal)', 0, 7, '390'],
+    ['Poids (kg)', 7, 0, '82'],
+    ['Les deux', 7, 7, '82'],
+  ]) {
+    const button = measures.getByRole('button', { name: label })
+    await button.press('Enter')
+    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+    await page.locator('#activity svg').getByText(tick, { exact: true }).first().waitFor()
+    assert.equal(await page.locator('.mass-bars path').count(), mass)
+    assert.equal(await page.locator('.energy-bars path').count(), energy)
+    assert.equal(await page.locator('.day-summary').innerText(), before)
+  }
   for (const modifier of ['altKey', 'shiftKey']) {
     assert(await activity.evaluate((button, key) => button.dispatchEvent(new KeyboardEvent('keydown', {
       key: 'ArrowLeft', [key]: true, cancelable: true, bubbles: true,

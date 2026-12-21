@@ -1,5 +1,5 @@
 import DayPicker from "./DayPicker";
-import React, { memo, useMemo } from "react";
+import React, { memo, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Bar,
@@ -42,7 +42,8 @@ function prepareActivity(sessions) {
   return {
     chartData, repeated, days, ranges,
     kilogramScale: getKilogramScale(chartData),
-    calorieCeiling: chartData.reduce((max, row) => Math.max(max, row.calories), 1),
+    // Keep fractional observations exact and axis labels short on narrow screens.
+    calorieCeiling: 2 * Math.ceil(chartData.reduce((max, row) => Math.max(max, row.calories), 1) / 2),
   };
 }
 
@@ -78,13 +79,11 @@ function ActivityTooltip({ active, payload }) {
     return null;
   }
 
-  const kilogramValue = payload.find((item) => item.dataKey === "kilogram")?.value;
-  const caloriesValue = payload.find((item) => item.dataKey === "calories")?.value ?? 0;
-
   return (
     <div className="activity-tooltip" aria-hidden="true">
-      <p>{`${formatMeasure(kilogramValue)} kg`}</p>
-      <p>{`${formatMeasure(caloriesValue)} kcal`}</p>
+      {payload.map(({ dataKey, value }) => (
+        <p key={dataKey}>{formatMeasure(value)} {dataKey === "kilogram" ? "kg" : "kcal"}</p>
+      ))}
     </div>
   );
 }
@@ -95,6 +94,7 @@ ActivityTooltip.propTypes = {
 };
 
 function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
+  const [metric, setMetric] = useState("both");
   const series = useMemo(() => prepareActivity(sessions), [sessions]);
   if (!series) {
     return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
@@ -136,15 +136,20 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
         </div>
 
         <div className="activity-header-right">
-          <div className="activity-legend-list" aria-hidden="true">
-            <span className="activity-legend-item">
-              <span className="activity-legend-dot activity-legend-kg" />
-              Poids (kg)
-            </span>
-            <span className="activity-legend-item">
-              <span className="activity-legend-dot activity-legend-kcal" />
-              Calories brûlées (0–{formatMeasure(calorieCeiling)} kcal)
-            </span>
+          <div className="activity-legend-list" role="group" aria-label="Mesures du graphique">
+            <button type="button" aria-pressed={metric === "both"} onClick={() => setMetric("both")}>
+              Les deux
+            </button>
+            <button type="button" aria-pressed={metric === "kg"} onClick={() => setMetric("kg")}>
+              <span className="activity-legend-dot activity-legend-kg" /> Poids (kg)
+            </button>
+            <button type="button" aria-pressed={metric === "kcal"} onClick={() => setMetric("kcal")}>
+              <span className="activity-legend-dot activity-legend-kcal" /> Calories (kcal)
+            </button>
+          </div>
+          <div className="activity-scale tabular">
+            {metric !== "kcal" && <span>Poids · {kilogramScale.domain.join("–")} kg</span>}
+            {metric !== "kg" && <span>Calories · 0–{formatMeasure(calorieCeiling)} kcal</span>}
           </div>
 
           <div className="activity-scrubber-row">
@@ -189,7 +194,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             onClick={handleChartPointer}
           >
             {activePoint && <ReferenceArea
-              yAxisId="kg"
+              yAxisId={metric === "kcal" ? "kcal" : "kg"}
               x1={activePoint.dayLabel}
               x2={activePoint.dayLabel}
               fill="#E11D24"
@@ -213,29 +218,43 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
               tickLine={false}
               tick={{ fill: "#596272", fontSize: 12 }}
               allowDecimals={false}
+              hide={metric === "kcal"}
               ticks={kilogramScale.ticks}
               domain={kilogramScale.domain}
             />
-            <YAxis yAxisId="kcal" domain={[0, calorieCeiling]} hide />
+            <YAxis
+              yAxisId="kcal"
+              orientation="right"
+              width={38}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#596272", fontSize: 12 }}
+              ticks={[0, calorieCeiling / 2, calorieCeiling]}
+              tickFormatter={formatMeasure}
+              domain={[0, calorieCeiling]}
+              hide={metric !== "kcal"}
+            />
             <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(17, 19, 23, 0.05)" }} />
             <Bar
               yAxisId="kg"
+              hide={metric === "kcal"}
               dataKey="kilogram"
               name="kilogram"
               className="mass-bars"
               fill="#111317"
               radius={[5, 5, 0, 0]}
-              barSize={8}
+              barSize={metric === "both" ? 8 : 16}
               isAnimationActive={false}
             />
             <Bar
               yAxisId="kcal"
+              hide={metric === "kg"}
               dataKey="calories"
               name="calories"
               className="energy-bars"
               fill="#E11D24"
               radius={[5, 5, 0, 0]}
-              barSize={8}
+              barSize={metric === "both" ? 8 : 16}
               isAnimationActive={false}
             />
           </BarChart>
