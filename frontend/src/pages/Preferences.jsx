@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
 import { comparisonCsv } from "../models/activityCsv";
 import { compareProfiles } from "../models/compareProfiles";
@@ -86,6 +86,18 @@ const measures = {
 
 function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
+  const { comparisonReturn } = useOutletContext();
+  const { key } = useLocation();
+
+  // The comparison mounts after both feeds resolve. Restore the exact
+  // measurement on Back unless the visitor has already moved elsewhere.
+  useEffect(() => {
+    const saved = comparisonReturn.current;
+    if (saved?.key !== key || document.activeElement !== document.querySelector("main")) return;
+    const link = document.getElementById(saved.id);
+    link?.focus({ preventScroll: true });
+    link?.scrollIntoView({ block: "center" });
+  }, [key, comparisonReturn]);
   const requested = params.get("mesure");
   const metric = requested && Object.hasOwn(measures, requested) ? requested : "minutes";
   const { unit, title, column, exportLabel } = measures[metric];
@@ -142,6 +154,11 @@ function ProfileComparison({ profiles }) {
                     {value === null ? "—" : (
                       <Link
                         className="reading-link"
+                        id={`reading-${profiles[index].user.id}-${row.date ?? encodeURIComponent(row.label)}`}
+                        onClick={event => {
+                          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                          comparisonReturn.current = { key, id: event.currentTarget.id };
+                        }}
                         to={`/user/${profiles[index].user.id}/#${axes ? "performance" : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
                         aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${row.date || row.label}`}
                       >

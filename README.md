@@ -30,6 +30,8 @@ Au-delà de sept relevés, choisissez la période au-dessus du graphique d’act
 
 Le **mode léger** de Réglages ouvre directement les quatre tableaux sans télécharger le module des graphiques. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité exportable. « Afficher les graphiques » les charge pour cette visite. Un raccourci vers un graphique ou un relevé précis ouvre directement la vue graphique, sans changer le réglage.
 
+Après avoir ouvert une mesure depuis Communauté, le bouton Retour du navigateur vous ramène à la cellule consultée.
+
 Dans Communauté, « Performance » compare les axes du radar à échelle commune. Les axes sont rapprochés par nom, même si les réponses de l’API sont ordonnées différemment. Un tiret indique un score absent, distinct du zéro. Les points des différentes aptitudes ne sont pas cumulés. Le lien `community/?mesure=performance` ouvre aussi ce tableau imprimable et exportable en CSV.
 
 Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le relevé choisi. Le lien fonctionne aussi dans un nouvel onglet. Par exemple, `#activity:2020-07-01` cible le 1er juillet et `#sessions:3` la moyenne du mercredi. Le retour navigateur retrouve la mesure comparée.

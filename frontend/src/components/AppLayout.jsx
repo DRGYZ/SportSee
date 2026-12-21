@@ -28,6 +28,7 @@ function readPreferences() {
 function AppLayout() {
   const location = useLocation();
   const main = useRef(null);
+  const comparisonReturn = useRef(null);
   const lastPath = useRef(location.pathname);
   useEffect(() => {
     const changed = lastPath.current !== location.pathname;
@@ -64,7 +65,7 @@ function AppLayout() {
       <div className="body-shell">
         <Sidebar userId={currentUserId} />
         <main className="main-content" ref={main} tabIndex={-1}>
-          <Outlet context={{ preferences, update, temporary }} />
+          <Outlet context={{ preferences, update, temporary, comparisonReturn }} />
         </main>
       </div>
     </div>
