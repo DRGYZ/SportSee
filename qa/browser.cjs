@@ -55,6 +55,16 @@ async function check(page) {
   assert.equal(await wednesday.innerText(), '45 min')
   await page.getByRole('button', { name: 'Calories brûlées' }).click()
   assert.equal(await wednesday.innerText(), '240 kcal')
+
+  // A missing chart chunk must leave the rest of the site usable.
+  await page.route('**/assets/ProfilePage-*.js', route => route.abort(), { times: 1 })
+  await page.goto(origin + base + '/user/18/#score')
+  const reload = page.getByRole('button', { name: 'Recharger la page' })
+  await reload.waitFor()
+  assert(await page.locator('.top-nav').isVisible())
+  await reload.click()
+  await page.locator('#score:focus').waitFor()
+  assert.equal(await page.title(), 'Cecilia · SportSee')
 }
 
 async function run() {
