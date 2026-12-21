@@ -98,7 +98,11 @@ function Dashboard({
     setSelection({ activeDayIndex: index, sessionIndex: sessionForActivity[index] });
   }, [sessionForActivity]);
   const selectSession = useCallback(index => {
-    setSelection({ activeDayIndex: activityForSession[index], sessionIndex: index });
+    // The current weekday may be linked to a later date in a multi-week
+    // history. Pressing its active button must not jump to the first week.
+    setSelection(current => current.sessionIndex === index
+      ? current
+      : { activeDayIndex: activityForSession[index], sessionIndex: index });
   }, [activityForSession]);
 
   const { proteinShare, carbShare, lipidShare } = insights.macros;
