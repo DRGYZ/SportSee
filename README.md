@@ -2,9 +2,7 @@
 
 Tableau de bord sportif réalisé pour OpenClassrooms. Le frontend React et Recharts présente l’activité quotidienne, la durée des sessions, les performances, le score et les apports nutritionnels. Le dépôt est un fork du [projet de départ OpenClassrooms](https://github.com/OpenClassrooms-Student-Center/SportSee), qui fournit l’API Express et les données de démonstration.
 
-[Démo Karl](https://drgyz.github.io/SportSee/user/12) · [Démo Cecilia](https://drgyz.github.io/SportSee/user/18)
-
-Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Communauté compare les durées moyennes et les calories brûlées des deux profils sur une échelle commune, du lundi au dimanche. Réglages mémorise le profil des raccourcis et l’ouverture des tableaux accessibles sous les graphiques. Pour vérifier, choisissez Cecilia, activez les tableaux, rechargez et ouvrez Profil. Les chiffres doivent correspondre à Cecilia.
+[Démo publiée](https://drgyz.github.io/SportSee/)
 
 ## Démarrer la démo
 
@@ -17,6 +15,20 @@ npm run dev
 ```
 
 Ouvrez `http://127.0.0.1:5173/`. Les profils Karl et Cecilia sont disponibles dans Accueil. Le frontend utilise les données locales par défaut, comme sur GitHub Pages.
+
+## Lire une journée
+
+Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl pesait 80 kg et a brûlé 240 kcal. Les 45 minutes correspondent à sa durée moyenne de séance le mercredi.
+
+![Activité de Karl du 1er au 7 juillet 2020, premier jour sélectionné](docs/screenshots/activite.png)
+
+Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Communauté compare les durées moyennes et les calories brûlées des deux profils sur une échelle commune, du lundi au dimanche. Réglages mémorise le profil des raccourcis et l’ouverture des tableaux accessibles sous les graphiques. Pour vérifier, choisissez Cecilia, activez les tableaux, rechargez et ouvrez Profil. Les chiffres doivent correspondre à Cecilia.
+
+Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les journées absentes ne sont pas comptées comme du repos. Lors d’un changement de profil, seuls les écarts portant sur les mêmes dates, jours de semaine ou axes de performance sont affichés.
+
+Le total calorique affiché vient du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
+
+Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
 
 ## Utiliser l’API Express
 
@@ -31,6 +43,15 @@ Dans `frontend/`, copiez `.env.example` vers `.env`, puis démarrez ou redémarr
 
 Les deux modes partagent les mêmes données de départ. Le fournisseur de données appelle en parallèle les quatre sources du profil, puis les adaptateurs convertissent les champs utilisés par les graphiques, dont `todayScore` et `score`.
 
+Le chargement vérifie que les quatre réponses appartiennent au profil demandé et que les mesures sont numériques. Une réponse incohérente affiche une possibilité de réessai. Les graphiques associent dates et durées moyennes par jour de semaine en UTC.
+
+## Structure du projet
+
+- `app/` contient les routes Express du projet de départ.
+- `frontend/src/services/` contient les fournisseurs de données et les fixtures.
+- `frontend/src/models/` contient les adaptateurs pour les graphiques.
+- `frontend/src/components/charts/` contient les visualisations Recharts.
+
 ## Vérifier
 
 ```sh
@@ -39,19 +60,6 @@ npm --prefix frontend run verify
 ```
 
 Après installation des dépendances à la racine et dans `frontend/`, la première commande teste les routes Express sur un port local temporaire. Elle compare les deux profils avec la démo et vérifie les réponses 404. La seconde teste les adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette seconde vérification, compile en mode démo sous `/SportSee/` et génère un fichier index.html pour chaque route de démonstration, avec une page de secours pour les autres chemins.
-
-- `app/` contient les routes Express du projet de départ.
-- `frontend/src/services/` contient les fournisseurs de données et les fixtures.
-- `frontend/src/models/` contient les adaptateurs pour les graphiques.
-- `frontend/src/components/charts/` contient les visualisations Recharts.
-
-Le chargement vérifie que les quatre réponses appartiennent au profil demandé et que les mesures sont numériques. Une réponse incohérente affiche une possibilité de réessai. Les graphiques associent dates et durées moyennes par jour de semaine en UTC.
-
-Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les journées absentes ne sont pas comptées comme du repos. Lors d’un changement de profil, seuls les écarts portant sur les mêmes dates, jours de semaine ou axes de performance sont affichés.
-
-Le total calorique affiché vient du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
-
-Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
 
 ## Parcours navigateur facultatif
 
