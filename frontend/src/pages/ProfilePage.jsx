@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import DashboardSkeleton from "../components/DashboardSkeleton";
 import {
   computeDashboardInsights,
@@ -51,6 +51,18 @@ function ProfileDashboard({ id }) {
 
   const activeError = errorState && errorState.failedId === id ? errorState.failure : null;
 
+  // Run only after the requested profile has mounted, including after a retry.
+  const location = useLocation();
+  const ready = !activeError && targetData?.user.id === Number(id);
+  useEffect(() => {
+    if (!ready || !location.hash) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target?.classList.contains("anchor-section")) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [location, ready]);
+
   if (activeError) {
     const isMissing = activeError.status === 404;
     return (
@@ -70,7 +82,7 @@ function ProfileDashboard({ id }) {
     );
   }
 
-  if (!targetData || targetData.user.id !== Number(id)) return <p role="status">Chargement…</p>;
+  if (!ready) return <p role="status">Chargement…</p>;
 
   return (
     <>
