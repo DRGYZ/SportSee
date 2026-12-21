@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activitySummary, recentWeekStart } from "./dashboardInsights.js";
+import { activityMonths, activitySummary, recentWeekStart } from "./dashboardInsights.js";
 import { activityCsv, comparisonCsv } from "./activityCsv.js";
 
 test("French CSV aligns weekday averages with dates, preserving rest and unknown values", () => {
@@ -51,4 +51,14 @@ test("the recent report covers seven calendar days through the newest measuremen
   assert.equal(start("2024-02-23", "2024-02-24", "2024-02-29", "2024-03-01"), 1);
   assert.equal(start("2023-12-30", "2024-01-21"), 1);
   assert.equal(start("2023-12-29", "2024-01-04"), 0);
+});
+
+test("month shortcuts use recorded bounds and distinguish years", () => {
+  const dates = ["2020-02-29", "2020-12-27", "2020-12-31", "2021-02-03"];
+  assert.deepEqual(activityMonths([]), []);
+  assert.deepEqual(activityMonths(dates.map(day => ({ day }))), [
+    { month: "2020-02", start: 0, end: 0 },
+    { month: "2020-12", start: 1, end: 2 },
+    { month: "2021-02", start: 3, end: 3 },
+  ]);
 });

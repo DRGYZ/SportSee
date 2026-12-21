@@ -1,7 +1,11 @@
 import React, { memo, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
-import { WEEKDAYS, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
+import { WEEKDAYS, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
+
+const monthName = new Intl.DateTimeFormat("fr-FR", {
+  month: "long", year: "numeric", timeZone: "UTC",
+});
 
 function Measures({ title, rows }) {
   return (
@@ -46,6 +50,8 @@ function Readings({ data, scoreLabel, open }) {
   const [start, setStart] = useState(saved?.start ?? 0);
   const [end, setEnd] = useState(saved?.end ?? sessions.length - 1);
   const recent = recentWeekStart(sessions);
+  const months = activityMonths(sessions);
+  const selectedMonth = months.find(range => range.start === start && range.end === end);
   const filtered = start !== 0 || end !== sessions.length - 1;
   useEffect(() => {
     function rememberReport() {
@@ -94,6 +100,20 @@ function Readings({ data, scoreLabel, open }) {
                   <option key={day} value={start + i}>{day.split("-").reverse().join("/")}</option>)}
               </select>
             </label>
+            {months.length > 1 && (
+              <label>Par mois
+                <select value={selectedMonth?.month ?? ""} onChange={event => {
+                  const range = months.find(item => item.month === event.target.value);
+                  if (!range) return;
+                  setStart(range.start);
+                  setEnd(range.end);
+                }}>
+                  <option value="" disabled>Choisir un mois</option>
+                  {months.map(({ month, start }) =>
+                    <option key={month} value={month}>{monthName.format(new Date(sessions[start].day))}</option>)}
+                </select>
+              </label>
+            )}
             {recent > 0 && (
               <button type="button" className="page-link page-link-secondary"
                 onClick={() => { setStart(recent); setEnd(sessions.length - 1); }}>

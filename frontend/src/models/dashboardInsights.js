@@ -425,3 +425,16 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
     burnRadarChip,
   };
 }
+
+// Report bounds are inclusive indices in the sorted activity feed.
+// Gaps between readings never create extra dates or empty months.
+export function activityMonths(rows) {
+  const ranges = [];
+  rows.forEach(({ day }, index) => {
+    const month = day.slice(0, 7);
+    const previous = ranges.at(-1);
+    if (previous?.month === month) previous.end = index;
+    else ranges.push({ month, start: index, end: index });
+  });
+  return ranges;
+}
