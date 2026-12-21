@@ -1,4 +1,4 @@
-import React, { memo, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { activityCsv } from "../models/activityCsv";
 import { WEEKDAYS, activitySummary, formatMeasure } from "../models/dashboardInsights";
 
@@ -19,20 +19,52 @@ function Measures({ title, rows }) {
   );
 }
 
+// Only restore a range whose actual bounds are still in this athlete’s feed.
+// A new visit and a shared address always start with all available readings.
+function reportRange(id, sessions) {
+  const saved = window.history.state?.report;
+  if (saved?.id === id && performance.getEntriesByType?.("navigation")[0]?.type === "back_forward") {
+    const start = sessions.findIndex(row => row.day === saved.from);
+    const end = sessions.findIndex(row => row.day === saved.to);
+    if (start >= 0 && end >= start) return { start, end };
+  }
+  return null;
+}
+
 // This report stays in the entry bundle so reading, printing and export
 // work even when the optional chart bundle cannot be downloaded.
 function Readings({ data, scoreLabel, open }) {
   const { sessions } = data.activity;
-  const [start, setStart] = useState(0);
-  const [end, setEnd] = useState(sessions.length - 1);
+  const id = data.user.id;
+  const details = useRef(null);
+  const [saved] = useState(() => reportRange(id, sessions));
+  const [start, setStart] = useState(saved?.start ?? 0);
+  const [end, setEnd] = useState(saved?.end ?? sessions.length - 1);
   const filtered = start !== 0 || end !== sessions.length - 1;
+  useEffect(() => {
+    function rememberReport() {
+      const report = details.current?.open && sessions.length
+        ? { id, from: sessions[start].day, to: sessions[end].day }
+        : null;
+      if (!report && !window.history.state?.report) return;
+      try {
+        window.history.replaceState({ ...window.history.state, report }, "");
+      } catch {
+        // Restricting history should never stop the report or CSV download.
+      }
+    }
+    const panel = details.current;
+    if (filtered || window.history.state?.report) rememberReport();
+    panel.addEventListener("toggle", rememberReport);
+    return () => panel.removeEventListener("toggle", rememberReport);
+  }, [id, sessions, start, end, filtered]);
   const activity = filtered ? sessions.slice(start, end + 1) : sessions;
   const suffix = filtered ? `_${activity.at(-1).day}` : "";
   const { sessions: averages } = data.averageSessions;
   const nutrition = data.user.keyData;
 
   return (
-    <details className="page-card readings tabular" open={open}>
+    <details className="page-card readings tabular" ref={details} open={open || Boolean(saved)}>
       <summary>Consulter les chiffres des graphiques</summary>
       {sessions.length > 1 && (
         <div className="report-range" role="group" aria-label="Période de l’activité quotidienne">
