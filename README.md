@@ -47,6 +47,8 @@ Après installation des dépendances à la racine et dans `frontend/`, la premi�
 
 Le chargement vérifie que les quatre réponses appartiennent au profil demandé et que les mesures sont numériques. Une réponse incohérente affiche une possibilité de réessai. Les graphiques associent dates et durées moyennes par jour de semaine en UTC.
 
+Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les journées absentes ne sont pas comptées comme du repos. Lors d’un changement de profil, seuls les écarts portant sur les mêmes dates, jours de semaine ou axes de performance sont affichés.
+
 Le total calorique affiché vient du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
 
 Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
@@ -63,3 +65,13 @@ node qa/browser.cjs
 ```
 
 Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
+
+Pour exécuter le même parcours dans Firefox ou WebKit, installez les moteurs souhaités après Playwright.
+
+```sh
+node qa/node_modules/playwright-core/cli.js install firefox webkit
+node qa/browser.cjs firefox
+node qa/browser.cjs webkit
+```
+
+Le test utilise les fichiers locaux. Les vérifications sur les moteurs de bureau ne couvrent pas les appareils mobiles réels.
