@@ -396,19 +396,26 @@ async function checkTouch(page) {
   assert((await reading.boundingBox()).height >= 44)
   await reading.tap()
   await page.locator('#sessions:focus').waitFor()
+  assert(await page.locator('.report-period select').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16))
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Lun.*30 min/)
 }
 
 async function run() {
   const api = process.argv.includes('--api')
+  assert(!api || !process.argv.includes('--touch'), 'Use the demo build for the touch scenario')
   const browser = await browserType.launch({
     executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
   })
   try {
-    const cases = [{ width: 320 }, { width: 1366 }]
-    if (!api && engine === 'chromium') cases.push({ width: 360, touch: true })
+    const cases = process.argv.includes('--touch') ? [] : [{ width: 320 }, { width: 1366 }]
+    if (!api) cases.push({ width: 360, touch: true })
     for (const { width, touch = false } of cases) {
-      const page = await browser.newPage({ viewport: { width, height: 820 }, hasTouch: touch, reducedMotion: 'reduce' })
+      const page = await browser.newPage({
+        viewport: { width, height: 820 },
+        hasTouch: touch,
+        isMobile: touch && engine !== 'firefox',
+        reducedMotion: 'reduce',
+      })
       page.setDefaultTimeout(5000)
       const errors = []
       page.on('pageerror', error => errors.push(error.message))
