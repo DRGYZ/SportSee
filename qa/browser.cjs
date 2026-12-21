@@ -102,10 +102,14 @@ async function check(page) {
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
 
   // A missing chart chunk must leave the rest of the site usable.
-  await page.route('**/assets/ProfilePage-*.js', route => route.abort(), { times: 1 })
+  await page.route('**/assets/DashboardSkeleton-*.js', route => route.abort(), { times: 1 })
   await page.goto(origin + base + '/user/18/#score')
   const reload = page.getByRole('button', { name: 'Recharger la page' })
   await reload.waitFor()
+  await page.locator('#chart-error:focus').waitFor()
+  assert.equal(await page.locator('.readings[open] table').count(), 4)
+  assert(await page.locator('.readings a[download]').isVisible())
+  assert.match(await page.locator('#chart-error').innerText(), /Cecilia/)
   assert(await page.locator('.top-nav').isVisible())
   await reload.click()
   await page.locator('#score:focus').waitFor()

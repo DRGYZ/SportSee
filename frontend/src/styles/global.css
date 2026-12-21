@@ -1708,7 +1708,7 @@ body {
     background: white;
     color: black;
   }
-  .app-shell:has(.readings[open]) :is(.skip-link, .dashboard, .debug-panel, .reading-actions, summary),
+  .app-shell:has(.readings[open]) :is(.skip-link, .dashboard, #chart-error, .debug-panel, .reading-actions, summary),
   .app-shell:has(.readings[open]) > :not(.body-shell),
   .body-shell:has(.readings[open]) > :not(main) { display: none; }
   #app:has(.readings[open]),

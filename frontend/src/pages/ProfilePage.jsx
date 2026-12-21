@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
-import DashboardSkeleton from "../components/DashboardSkeleton";
 import {
   computeDashboardInsights,
   computeProfileDelta,
@@ -11,6 +10,18 @@ import { loadDashboard } from "../services/dataProvider";
 const isDebugEnabled = import.meta.env.VITE_DEBUG === "true";
 function ProfileDashboard({ id }) {
   const { preferences } = useOutletContext();
+  // Fetch charts and readings independently. A missing chart bundle should
+  // not prevent the visitor from reading, printing or exporting the data.
+  const [charts, setCharts] = useState(undefined);
+  useEffect(() => {
+    let active = true;
+    import("../components/DashboardSkeleton").then(
+      module => { if (active) setCharts(module); },
+      () => { if (active) setCharts(null); },
+    );
+    return () => { active = false; };
+  }, []);
+  const Dashboard = charts?.default;
   const [dashState, setDashState] = useState({ current: null, previous: null });
   const [errorState, setErrorState] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -57,13 +68,13 @@ function ProfileDashboard({ id }) {
   const location = useLocation();
   const ready = !activeError && targetData?.user.id === Number(id);
   useEffect(() => {
-    if (!ready || !location.hash) return;
-    const target = document.getElementById(location.hash.slice(1));
+    if (!ready || !location.hash || charts === undefined) return;
+    const target = document.getElementById(charts ? location.hash.slice(1) : "chart-error");
     if (!target?.classList.contains("anchor-section")) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }, [location, ready]);
+  }, [location, ready, charts]);
 
   if (activeError) {
     const isMissing = activeError.status === 404;
@@ -85,12 +96,12 @@ function ProfileDashboard({ id }) {
     );
   }
 
-  if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
+  if (!ready || charts === undefined) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
 
   return (
     <>
       <title>{`${targetData.user.firstName} · SportSee`}</title>
-      <DashboardSkeleton
+      {Dashboard ? <Dashboard
         key={targetData.user.id}
         inspection={location.state}
         userId={String(targetData.user?.id ?? id)}
@@ -103,8 +114,19 @@ function ProfileDashboard({ id }) {
         keyData={targetData.user.keyData}
         targetInsights={targetInsights}
         profileDelta={profileDelta}
-      />
-      <details className="page-card readings tabular" key={id} open={preferences.tables}>
+      /> : (
+        <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
+          <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
+          <p>Objectif du jour atteint à {targetInsights.scorePercent} %</p>
+          <p className="page-subtitle" role="alert">
+            Graphiques indisponibles. Retrouvez les chiffres dans les tableaux ci-dessous.
+          </p>
+          <button className="page-link" type="button" onClick={() => window.location.reload()}>
+            Recharger la page
+          </button>
+        </section>
+      )}
+      <details className="page-card readings tabular" key={id} open={!Dashboard || preferences.tables}>
         <summary>Consulter les chiffres des graphiques</summary>
         <div className="reading-actions">
           <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>

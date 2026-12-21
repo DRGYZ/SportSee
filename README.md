@@ -36,6 +36,8 @@ Les durées moyennes décrivent une semaine type. Par exemple, pour Karl, les ci
 
 Dans le tableau ouvert, « Imprimer le bilan » regroupe l’objectif, les relevés, les moyennes, les performances et la nutrition. Le contenu imprimé omet le nom et l’âge. Désactivez les en-têtes et pieds de page du navigateur si vous souhaitez aussi masquer le titre de la page et son adresse.
 
+La page charge en parallèle les données et le module des graphiques. Si le module est indisponible, les quatre tableaux s’ouvrent directement. Le bilan reste imprimable et l’activité peut être téléchargée.
+
 Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
 
 ## Utiliser l’API Express
