@@ -8,7 +8,7 @@ function Header({ userId = "12" }) {
   const navigationItems = [
     { label: "Accueil", to: "/home" },
     { label: "Profil", to: `/user/${encodeURIComponent(userId)}` },
-    { label: "Réglage", to: "/settings" },
+    { label: "Réglages", to: "/settings" },
     { label: "Communauté", to: "/community" },
   ];
 

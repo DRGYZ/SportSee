@@ -5,12 +5,12 @@ const AVAILABLE_USERS = [
   {
     id: "12",
     name: "Karl Dovineau",
-    description: "Consulter le dashboard de Karl avec les graphiques d'activite, de sessions, de performance et de score.",
+    description: "Retrouvez l’activité, les sessions et les performances de Karl.",
   },
   {
     id: "18",
     name: "Cecilia Ratorez",
-    description: "Consulter le dashboard de Cecilia avec les memes indicateurs et le meme parcours de navigation.",
+    description: "Consultez les séances de Cecilia et sa progression vers son objectif.",
   },
 ];
 
@@ -20,8 +20,7 @@ function HomePage() {
       <p className="page-kicker">Accueil</p>
       <h1 className="page-title">Bienvenue sur SportSee</h1>
       <p className="page-subtitle">
-        Utilisez la navigation horizontale pour changer d'ecran et la barre laterale pour acceder
-        rapidement aux principaux blocs du dashboard.
+        Choisissez un profil pour explorer ses graphiques ou ouvrez Communauté pour comparer les deux semaines.
       </p>
 
       <div className="profile-picker">
@@ -29,7 +28,7 @@ function HomePage() {
           <article key={user.id} className="profile-tile">
             <h2 className="profile-tile-title">{user.name}</h2>
             <p className="profile-tile-description">{user.description}</p>
-            <Link className="page-link" to={`/user/${user.id}`}>
+            <Link className="page-link" aria-label={`Ouvrir le profil de ${user.name}`} to={`/user/${user.id}`}>
               Ouvrir le profil
             </Link>
           </article>

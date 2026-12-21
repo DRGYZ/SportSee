@@ -4,7 +4,7 @@ Tableau de bord sportif réalisé pour OpenClassrooms. Le frontend React et Rech
 
 [Démo Karl](https://drgyz.github.io/SportSee/user/12) · [Démo Cecilia](https://drgyz.github.io/SportSee/user/18)
 
-Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Les pages Réglage et Communauté sont des maquettes.
+Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Communauté compare les deux profils. Réglages mémorise le profil des raccourcis et l’ouverture des tableaux accessibles sous les graphiques. Pour vérifier, choisissez Cecilia, activez les tableaux, rechargez et ouvrez Profil. Les chiffres doivent correspondre à Cecilia.
 
 ## Démarrer la démo
 
@@ -37,7 +37,7 @@ Les deux modes partagent les mêmes données de départ. Le fournisseur de donn�
 npm --prefix frontend run verify
 ```
 
-La commande exécute les tests des adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette vérification, compile en mode démo sous `/SportSee/` et ajoute une page de secours pour les liens directs vers un profil.
+La commande exécute les tests des adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette vérification, compile en mode démo sous `/SportSee/` et génère un fichier index.html pour chaque route de démonstration, avec une page de secours pour les autres chemins.
 
 - `app/` contient les routes Express du projet de départ.
 - `frontend/src/services/` contient les fournisseurs de données et les fixtures.

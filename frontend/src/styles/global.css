@@ -1616,3 +1616,20 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+
+.view-choice, .member-stats, .reading-grid {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.view-choice { display: flex; flex-wrap: wrap; align-items: center; }
+.view-choice select { font: inherit; padding: .6rem; border-radius: var(--radius-sm); }
+.view-choice input { accent-color: var(--accent); width: 1.25rem; height: 1.25rem; }
+.member-stats { grid-template-columns: 1fr auto; }
+.member-stats dd { margin: 0; text-align: right; font-weight: 700; }
+.readings { margin-top: 1rem; }
+.readings summary { cursor: pointer; font-weight: 700; }
+.reading-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items: start; }
+.readings caption { color: var(--accent-ink); font-weight: 700; padding-bottom: .75rem; }
+.readings th, .readings td { padding: .4rem; border-bottom: 1px solid var(--border); text-align: right; }
+.readings th:first-child { text-align: left; }

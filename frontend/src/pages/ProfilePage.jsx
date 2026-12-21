@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams } from "react-router-dom";
 import DashboardSkeleton from "../components/DashboardSkeleton";
 import {
   computeDashboardInsights,
@@ -137,6 +137,7 @@ function useAnimatedDashboard(targetData) {
 }
 
 function ProfileDashboard({ id }) {
+  const { preferences } = useOutletContext();
   const [dashState, setDashState] = useState({ current: null, previous: null });
   const [errorState, setErrorState] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -198,7 +199,7 @@ function ProfileDashboard({ id }) {
     );
   }
 
-  if (!targetData || !animatedData) return <p role="status">Chargement…</p>;
+  if (!targetData || targetData.user.id !== Number(id) || !animatedData) return <p role="status">Chargement…</p>;
 
   return (
     <>
@@ -214,6 +215,32 @@ function ProfileDashboard({ id }) {
         targetInsights={targetInsights}
         profileDelta={profileDelta}
       />
+      <details className="page-card readings tabular" key={id} open={preferences.tables}>
+        <summary>Consulter les chiffres des graphiques</summary>
+        <div className="reading-grid">
+          <table>
+            <caption>Activité quotidienne</caption>
+            <thead><tr><th>Date</th><th>kg</th><th>kcal</th></tr></thead>
+            <tbody>{targetData.activity.sessions.map(row => (
+              <tr key={row.day}><th scope="row">{row.day.split("-").reverse().join("/")}</th>
+                <td>{row.kilogram}</td><td>{row.calories}</td></tr>
+            ))}</tbody>
+          </table>
+          <table>
+            <caption>Durée moyenne</caption>
+            <tbody>{targetData.averageSessions.sessions.map(row => (
+              <tr key={row.day}><th scope="row">{["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"][row.day - 1]}</th>
+                <td>{row.sessionLength} min</td></tr>
+            ))}</tbody>
+          </table>
+          <table>
+            <caption>Performances</caption>
+            <tbody>{targetData.performance.categories.map(row => (
+              <tr key={row.labelFr}><th scope="row">{row.labelFr}</th><td>{row.value}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </details>
       {isDebugEnabled ? (
         <details className="debug-panel">
           <summary>Données du profil</summary>

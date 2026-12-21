@@ -8,6 +8,7 @@
     "test": "node --test",
     "verify": "npm test && npm run build",
     "build": "vite build",
+    "postbuild": "node static-routes.js",
     "preview": "vite preview"
   },
   "devDependencies": {
