@@ -28,6 +28,8 @@ Le total de la comparaison ne retient que les jours renseignés pour les deux pr
 
 Au-delà de sept relevés, choisissez la période au-dessus du graphique d’activité. Les flèches passent d’une période à l’autre, Début et Fin rejoignent les deux extrémités de l’historique. Les échelles restent fixes et le tableau conserve toutes les dates.
 
+Sur les petits écrans, « Détail du bilan » ouvre les cartes de poids, de durée et d’objectif au-dessus des graphiques.
+
 Le **mode léger** de Réglages ouvre directement les quatre tableaux sans télécharger le module des graphiques. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité exportable. « Afficher les graphiques » les charge pour cette visite. Un raccourci vers un graphique ou un relevé précis ouvre directement la vue graphique, sans changer le réglage.
 
 Après avoir ouvert une mesure depuis Communauté, le bouton Retour du navigateur vous ramène à la cellule consultée.

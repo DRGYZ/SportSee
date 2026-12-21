@@ -84,6 +84,7 @@ function Dashboard({
   profileDelta = null,
   inspection = null,
 }) {
+  const [expanded, setExpanded] = useState(false);
   const normalizedUserId = String(userId ?? "12");
 
   const { sessionForActivity, activityForSession } = useMemo(
@@ -148,7 +149,13 @@ function Dashboard({
         </div>
       )}
 
-      <div className="weekly-strip" aria-label="Synthèse hebdomadaire et objectif">
+      <button type="button" className="weekly-toggle" aria-expanded={expanded}
+        aria-controls="weekly-details" onClick={() => setExpanded(!expanded)}>
+        {expanded ? "Masquer le détail" : "Détail du bilan"}
+        <span className="tabular">Objectif · {insights.scoreLabel} %</span>
+        <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+      </button>
+      <div className="weekly-strip" id="weekly-details" role="region" aria-label="Synthèse hebdomadaire et objectif">
         <article className="panel synth-card">
           <div className="synth-top">
             <div>

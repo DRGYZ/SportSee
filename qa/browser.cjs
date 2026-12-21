@@ -70,10 +70,27 @@ async function check(page) {
   await page.goto(origin + base + '/')
   await page.locator('.dashboard').waitFor()
   assert.equal(new URL(page.url()).pathname, base + '/user/18/')
+  const toggle = page.locator('.weekly-toggle')
+  const details = page.locator('#weekly-details')
+  if (page.viewportSize().width <= 820) {
+    assert(await details.isHidden())
+    await toggle.press('Enter')
+    assert.equal(await details.locator('article:visible').count(), 3)
+    await toggle.press('Space')
+    assert(await details.isHidden())
+  } else {
+    assert(await toggle.isHidden())
+    assert(await details.isVisible())
+  }
   await page.goto(origin + base + '/user/12/#sessions')
   await page.locator('#sessions:focus').waitFor()
   assert.equal(await page.title(), 'Karl · SportSee')
   await page.emulateMedia({ forcedColors: 'active' })
+  const ticks = page.locator('#activity svg text').filter({ hasText: /^[A-Z]/ })
+  await ticks.last().waitFor()
+  assert.deepEqual(await ticks.allTextContents(), ['Mer', 'Jeu', 'Ven', 'Sam', 'Dim', 'Lun', 'Mar'])
+  assert(await ticks.evaluateAll(nodes => nodes.every((tick, index) =>
+    !index || tick.getBoundingClientRect().left >= nodes[index - 1].getBoundingClientRect().right)))
   const barColor = selector => page.locator(selector).first().evaluate(path => getComputedStyle(path).fill)
   assert.notEqual(await barColor('.mass-bars path'), await barColor('.energy-bars path'))
   await page.emulateMedia({ forcedColors: 'none' })

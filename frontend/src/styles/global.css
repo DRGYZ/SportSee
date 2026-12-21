@@ -385,6 +385,10 @@ body {
   color: var(--accent);
 }
 
+.weekly-toggle, .dashboard-subtitle { display: none; }
+
+.day-summary b { white-space: nowrap; }
+
 .dashboard-subtitle {
   margin: 6px 0 0;
   font-size: 0.92rem;
@@ -1363,6 +1367,29 @@ body {
 }
 
 @media (max-width: 820px) {
+  .dashboard-subtitle { display: block; }
+
+  .weekly-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    min-height: 44px;
+    gap: 6px;
+    padding: 10px 12px;
+    color: var(--ink);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    font: inherit;
+    font-size: .8125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .weekly-toggle span { color: var(--accent-ink); }
+  .weekly-toggle[aria-expanded="false"] + .weekly-strip { display: none; }
+
   .top-header {
     height: auto;
     padding: 12px 12px 0;

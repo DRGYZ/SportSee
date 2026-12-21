@@ -194,20 +194,22 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
             <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="dayLabel"
+              interval={0}
               tickFormatter={value => {
                 const row = chartData[Number(value) - 1];
                 return repeated ? row.date : row.weekday.slice(0, 3);
               }}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#787F8C", fontSize: 12, fontWeight: 600 }}
+              tick={{ fill: "#596272", fontSize: repeated ? 11 : 12, fontWeight: 600 }}
             />
             <YAxis
               yAxisId="kg"
               orientation="right"
+              width={38}
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#787F8C", fontSize: 12 }}
+              tick={{ fill: "#596272", fontSize: 12 }}
               allowDecimals={false}
               ticks={kilogramScale.ticks}
               domain={kilogramScale.domain}
