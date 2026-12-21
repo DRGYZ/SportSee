@@ -74,7 +74,7 @@ test("computes weekly synthesis insights, macro shares, and profile deltas from 
   assert.equal(karl.activity.sessions[karlInsights.peakBurnIndex].day, "2020-07-07");
   assert.equal(karlInsights.peakBurnDayName, "Mar.");
   assert.equal(karlInsights.scorePercent, 12);
-  assert.equal(karlInsights.radarTopLabel, "Pic : Vitesse 200");
+  assert.equal(karlInsights.radarTopLabel, "Pic · Vitesse 200");
   assert.deepEqual(computeMacroShares(karl.user.keyData), {
     proteinShare: 28,
     carbShare: 52,
@@ -98,13 +98,13 @@ test("computes weekly synthesis insights, macro shares, and profile deltas from 
   assert.equal(delta.toLabel, "Cecilia (#18)");
   assert.equal(delta.scoreChip, "Objectif +18 pts (12% → 30%)");
   assert.equal(delta.volumeChip, "Volume +72 min (208 → 280 min)");
-  assert.equal(delta.burnRadarChip, "Dépense +210 kcal · Radar +42 pts");
+  assert.equal(delta.burnRadarChip, "Dépense +210 kcal · Radar +41,7 pts");
   assert.equal(computeProfileDelta(karl, karl), null);
 
   const reverseDelta = computeProfileDelta(cecilia, karl);
   assert.equal(reverseDelta.scoreChip, "Objectif -18 pts (30% → 12%)");
   assert.equal(reverseDelta.volumeChip, "Volume -72 min (280 → 208 min)");
-  assert.equal(reverseDelta.burnRadarChip, "Dépense -210 kcal · Radar -42 pts");
+  assert.equal(reverseDelta.burnRadarChip, "Dépense -210 kcal · Radar -41,7 pts");
 
   assert.equal(formatMeasure(0), "0");
   assert.equal(formatMeasure(-0), "0");
@@ -253,7 +253,7 @@ test("averages use unrounded totals and equal scores do not name a weakest axis"
     averageSessions: { sessions: [{ day: 1, sessionLength: 3.2 }, { day: 2, sessionLength: 3.2 }] },
     performance: { categories: ["Cardio", "Vitesse", "Force"].map(labelFr => ({ labelFr, value: 80 })) },
   });
-  assert.equal(stats.burnAverage, 1);
+  assert.equal(stats.burnAverage, 1.4);
   assert.equal(stats.sessionMeanLabel, "3,2 min / jour actif");
   assert.equal(stats.radarTopLabel, "Score commun · 80");
   assert.equal(stats.radarLowLabel, "");
@@ -288,4 +288,27 @@ test("fractional measurements agree across chart summaries and readings", () => 
   assert.match(stats.sessionExplain, /0,3 min/);
   assert.match(stats.heroSubtitle, /0,3 min/);
   assert.equal(formatMeasure(0.1 + 0.2), "0,3");
+});
+
+test("report tied radar extremes and round only after comparing the means", () => {
+  const dashboard = (id, values) => ({
+    user: { id },
+    performance: { categories: values.map((value, i) => ({ labelFr: "A" + i, value })) },
+  });
+  const a = dashboard(1, [1.49, 1.49, 3.49, 3.49]);
+  const b = dashboard(2, [1.51, 1.51, 3.51, 3.51]);
+  const stats = computeDashboardInsights(a);
+  assert.equal(stats.radarTopLabel, "Pic · A2, A3 3,49");
+  assert.equal(stats.radarLowLabel, "Creux · A0, A1 1,49");
+  assert.equal(computeProfileDelta(a, b).burnRadarChip, "Radar hausse < 0,1 pt");
+  assert.equal(computeProfileDelta(b, a).burnRadarChip, "Radar baisse < 0,1 pt");
+});
+
+test("small positive means remain distinct from rest", () => {
+  const stats = computeDashboardInsights({
+    activity: { sessions: [{ calories: 0 }, { calories: 0.01 }] },
+    averageSessions: { sessions: [{ day: 1, sessionLength: 0.01 }] },
+  });
+  assert.match(stats.weightExplain, /< 0,1 kcal/);
+  assert.match(stats.sessionMeanLabel, /< 0,1 min/);
 });

@@ -7,7 +7,7 @@ import {
   RadarChart,
   ResponsiveContainer,
 } from "recharts";
-import { sortPerformanceCategories } from "../../models/dashboardInsights";
+import { formatMeasure, sortPerformanceCategories } from "../../models/dashboardInsights";
 
 function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
   const chartData = sortPerformanceCategories(categories);
@@ -27,7 +27,7 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
           {chartData.map(({ labelFr, value }) => (
             <div key={labelFr}>
               <dt>{labelFr}</dt>
-              <dd>{value.toLocaleString("fr-FR")}</dd>
+              <dd>{formatMeasure(value)}</dd>
               <span aria-hidden="true" style={{ width: `${100 * value / maximum}%` }} />
             </div>
           ))}

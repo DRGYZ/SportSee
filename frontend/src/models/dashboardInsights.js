@@ -123,11 +123,16 @@ export function matchWeekdays(activity, averages) {
   };
 }
 
-const percentFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+const tenth = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+
+function meanLabel(value) {
+  const rounded = tenth.format(value);
+  return value > 0 && rounded === "0" ? "< 0,1" : rounded;
+}
 
 // Keep the two endpoints reserved for real zero and completed goals.
 function percentLabel(percent) {
-  const label = percentFormat.format(percent);
+  const label = tenth.format(percent);
   if (percent > 0 && label === "0") return "< 0,1";
   if (percent < 100 && label === "100") return "> 99,9";
   return label;
@@ -161,7 +166,7 @@ export function computeDashboardInsights(dashboard) {
 
   const burnTotal = calories.reduce((sum, val) => sum + val, 0);
   const burnAverage = activitySessions.length
-    ? Math.round(burnTotal / activitySessions.length)
+    ? burnTotal / activitySessions.length
     : 0;
 
   let peakBurnIndex = calories.length > 0 ? 0 : -1;
@@ -193,7 +198,7 @@ export function computeDashboardInsights(dashboard) {
   const weightExplain = kilograms.length === 1
     ? "Un second relevé est nécessaire pour calculer l’évolution du poids."
     : activitySessions.length > 0
-      ? `Moyenne quotidienne de ${burnAverage} kcal · ${burnHighlight}.`
+      ? `Moyenne par relevé · ${meanLabel(burnAverage)} kcal · ${burnHighlight}.`
       : "Aucun relevé de poids ou de dépense disponible.";
 
   // Session Volume & Rhythm (L–D)
@@ -205,8 +210,8 @@ export function computeDashboardInsights(dashboard) {
   const activeDaysLabel = !totalDays ? "—" : `${activeDaysCount} / ${totalDays} j actifs`;
   const activeDaysShort = `${activeDaysCount}/${totalDays} j`;
   const sessionMeanValue =
-    activeDaysCount > 0 ? (sessionTotal / activeDaysCount).toFixed(1) : "0.0";
-  const sessionMeanLabel = !activeDaysCount ? "" : `${sessionMeanValue.replace(".", ",")} min / jour actif`;
+    activeDaysCount > 0 ? sessionTotal / activeDaysCount : 0;
+  const sessionMeanLabel = !activeDaysCount ? "" : `${meanLabel(sessionMeanValue)} min / jour actif`;
 
   let peakSessionIndex = lengths.length > 0 ? 0 : -1;
   for (let i = 1; i < lengths.length; i += 1) {
@@ -242,10 +247,7 @@ export function computeDashboardInsights(dashboard) {
   const sortedCategories = sortPerformanceCategories(perfCategories);
 
   const radarMean = sortedCategories.length
-    ? Math.round(
-        sortedCategories.reduce((sum, cat) => sum + cat.value, 0) /
-          sortedCategories.length,
-      )
+    ? sortedCategories.reduce((sum, cat) => sum + cat.value, 0) / sortedCategories.length
     : 0;
 
   const topCategory = sortedCategories.reduce(
@@ -258,12 +260,14 @@ export function computeDashboardInsights(dashboard) {
   );
 
   const uniform = topCategory && topCategory.value === lowCategory.value;
-  const radarTopLabel = uniform ? "Score commun · " + formatMeasure(topCategory.value) : topCategory
-    ? `Pic : ${topCategory.labelFr} ${formatMeasure(topCategory.value)}`
-    : "—";
-  const radarLowLabel = uniform ? "" : lowCategory
-    ? `Creux : ${lowCategory.labelFr} ${formatMeasure(lowCategory.value)}`
-    : "—";
+  function describeExtreme(prefix, category) {
+    if (!category) return "—";
+    const labels = sortedCategories.filter(axis => axis.value === category.value).map(axis => axis.labelFr);
+    return `${prefix} · ${labels.join(", ")} ${formatMeasure(category.value)}`;
+  }
+  const radarTopLabel = uniform ? "Score commun · " + formatMeasure(topCategory.value)
+    : describeExtreme("Pic", topCategory);
+  const radarLowLabel = uniform ? "" : describeExtreme("Creux", lowCategory);
   const goalExplain = clampedScore === 1
     ? "Vous avez atteint votre objectif du jour."
     : "Le score indique la part réalisée de votre objectif du jour.";
@@ -319,6 +323,14 @@ export function computeDashboardInsights(dashboard) {
   };
 }
 
+function pointGap(difference) {
+  const value = Number(difference.toFixed(10));
+  if (value !== 0 && tenth.format(Math.abs(value)) === "0") {
+    return value > 0 ? "hausse < 0,1 pt" : "baisse < 0,1 pt";
+  }
+  return `${value > 0 ? "+" : ""}${tenth.format(value)} pts`;
+}
+
 function fmtSigned(value, unit) {
   value = Number(value.toFixed(10));
   return `${value > 0 ? "+" : ""}${formatMeasure(value)} ${unit}`;
@@ -341,13 +353,12 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
   const prev = computeDashboardInsights(previousDashboard);
   const curr = computeDashboardInsights(currentDashboard);
 
-  const scoreDiff = curr.scorePercent - prev.scorePercent;
-  const points = scoreDiff !== 0 && percentFormat.format(Math.abs(scoreDiff)) === "0"
-    ? (scoreDiff > 0 ? "hausse < 0,1 pt" : "baisse < 0,1 pt")
-    : `${scoreDiff > 0 ? "+" : ""}${percentFormat.format(scoreDiff)} pts`;
+  const points = pointGap(curr.scorePercent - prev.scorePercent);
   const sessionDiff = curr.sessionTotal - prev.sessionTotal;
   const burnDiff = curr.burnTotal - prev.burnTotal;
-  const radarDiff = curr.radarMean - prev.radarMean;
+  // Round the difference once. Subtracting separately rounded means can
+  // exaggerate a tiny gap into a full point.
+  const radarGap = pointGap(curr.radarMean - prev.radarMean);
 
   const fromLabel = `${previousDashboard.user?.firstName ?? "Athlète"} (#${previousDashboard.user?.id ?? "?"})`;
   const toLabel = `${currentDashboard.user?.firstName ?? "Athlète"} (#${currentDashboard.user?.id ?? "?"})`;
@@ -368,7 +379,7 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
   const volumeChip = !sameWeekdays ? "" : `Volume ${fmtSigned(sessionDiff, "min")} (${formatMeasure(prev.sessionTotal)} → ${formatMeasure(curr.sessionTotal)} min)`;
   const burnRadarChip = [
     sameDates && `Dépense ${fmtSigned(burnDiff, "kcal")}`,
-    sameAxes && `Radar ${fmtSigned(radarDiff, "pts")}`,
+    sameAxes && `Radar ${radarGap}`,
   ].filter(Boolean).join(" · ");
 
   return {

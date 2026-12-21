@@ -18,6 +18,8 @@ Ouvrez `http://127.0.0.1:5173/`. Les profils Karl et Cecilia sont disponibles da
 
 ## Lire une journée
 
+Les moyennes sont arrondies au dixième à l’affichage. La comparaison des performances calcule la différence des moyennes avant de l’arrondir. Les axes ex æquo figurent ensemble sous le radar.
+
 Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl pesait 80 kg et a brûlé 240 kcal. Les 45 minutes correspondent à sa durée moyenne de séance le mercredi.
 
 ![Activité de Karl du 1er au 7 juillet 2020, premier jour sélectionné](docs/screenshots/activite.png)
