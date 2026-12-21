@@ -704,6 +704,11 @@ body {
   color: var(--ink-muted);
 }
 
+.legend-unit { margin-left: -0.15rem; }
+@media (max-width: 355px) {
+  .legend-unit { position: absolute; clip-path: inset(50%); }
+}
+
 .activity-legend-dot {
   width: 8px;
   height: 8px;
@@ -718,21 +723,23 @@ body {
   background: var(--accent);
 }
 
+/* Match the chart inset and right axis. The weekday buttons form its x-axis. */
 .activity-scrubber-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  padding: 0 38px 0 2px;
+  margin-bottom: 12px;
 }
 
 .day-scrubber-group {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 8px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  display: flex;
   gap: 2px;
+}
+
+.day-scrubber-group .day-scrub-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0;
+  background: var(--bg-subtle);
+  overflow-wrap: anywhere;
 }
 
 .day-scrub-btn {
@@ -752,7 +759,7 @@ body {
   background: rgba(255, 255, 255, 0.7);
 }
 
-.day-scrub-btn.is-active {
+.day-scrubber-group .day-scrub-btn.is-active {
   background: var(--ink);
   color: #FFFFFF;
 }
@@ -905,7 +912,6 @@ body {
 .day-scrubber-group.dated-days {
   display: flex;
   flex-wrap: wrap;
-  max-width: 20rem;
 }
 .dated-days .day-scrub-btn { flex: 1 0 3.25rem; }
 
@@ -1547,16 +1553,7 @@ body {
 
   .activity-legend-list { width: 100%; }
 
-  .activity-scrubber-row {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .day-scrubber-group {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    width: 100%;
-  }
+  .activity-chart-content { height: 164px; }
 
   .day-scrub-btn {
     min-height: 44px;
@@ -1638,7 +1635,7 @@ body {
   align-items: center;
   gap: .4rem 1rem;
   padding: .8rem 1rem;
-  margin: .8rem 0;
+  margin: .8rem 0 0;
   background: var(--bg-canvas);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);

@@ -6,7 +6,7 @@
 
 Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl pesait 80 kg et a brûlé 240 kcal. Les 45 minutes correspondent à sa durée moyenne de séance le mercredi.
 
-Les sélecteurs sous les titres des graphiques permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.
+Les boutons sous les barres d’activité et le sélecteur des sessions permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.
 
 Si plusieurs dates tombent un mercredi, revenir au mercredi sur la courbe des séances retrouve le dernier mercredi consulté dans le profil.
 

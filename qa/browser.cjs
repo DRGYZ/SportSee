@@ -119,7 +119,7 @@ async function check(page) {
   await page.locator('#sessions:focus').waitFor()
   assert.equal(await page.title(), 'Karl · SportSee')
   await page.emulateMedia({ forcedColors: 'active' })
-  const ticks = page.locator('#activity svg text').filter({ hasText: /^[A-Z]/ })
+  const ticks = page.locator('#activity .day-scrub-btn')
   await ticks.last().waitFor()
   assert.deepEqual(await ticks.allTextContents(), ['Mer', 'Jeu', 'Ven', 'Sam', 'Dim', 'Lun', 'Mar'])
   assert(await ticks.evaluateAll(nodes => nodes.every((tick, index) =>
@@ -208,6 +208,28 @@ async function check(page) {
     await page.locator('#activity svg').getByText(tick, { exact: true }).first().waitFor()
     assert.equal(await page.locator('.mass-bars path').count(), mass)
     assert.equal(await page.locator('.energy-bars path').count(), energy)
+    // A hidden second axis used to push the visible tick labels outside the SVG.
+    const axis = page.locator('#activity svg text[orientation="right"]')
+    assert.equal(await axis.count(), 3)
+    assert(await axis.evaluateAll(labels => labels.every(label => {
+      const bounds = label.ownerSVGElement.getBoundingClientRect()
+      const box = label.getBoundingClientRect()
+      return box.right <= bounds.right && box.bottom <= bounds.bottom + 1
+    })))
+    assert(await page.locator('#activity').evaluate(chart => {
+      const centers = selector => Array.from(chart.querySelectorAll(selector), el => {
+        const rect = el.getBoundingClientRect()
+        return rect.left + rect.width / 2
+      })
+      const weights = centers('.mass-bars path')
+      const calories = centers('.energy-bars path')
+      return centers('.day-scrubber-group button').every((button, i) => {
+        const middle = weights.length && calories.length
+          ? (weights[i] + calories[i]) / 2
+          : (weights[i] ?? calories[i])
+        return Math.abs(button - middle) < 2
+      })
+    }))
     assert.equal(await page.locator('.day-summary').innerText(), before)
   }
   for (const modifier of ['altKey', 'shiftKey']) {

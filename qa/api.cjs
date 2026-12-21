@@ -61,7 +61,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.doesNotMatch(await page.locator('.athlete-meta').innerText(), /ans/)
   const day = page.locator('.day-summary')
   assert.match(await day.innerText(), /08\/07\/2020.*80,25 kg.*700,75 kcal.*45,4 min/s)
-  await page.locator('.activity-legend-list').getByText('Calories (kcal)').press('Enter')
+  await page.locator('.activity-legend-list').getByRole('button', { name: 'Calories (kcal)' }).press('Enter')
   await page.locator('#activity svg').getByText('702', { exact: true }).waitFor()
   assert.match(await day.innerText(), /700,75 kcal/)
   const selected = page.locator('.session-days .is-active')

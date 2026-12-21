@@ -131,7 +131,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
           <p className="panel-kicker">01 · {firstName} · Poids et calories</p>
           <h2 className="activity-chart-title panel-title">Activité quotidienne</h2>
           <p className="chart-adds">
-            Sélectionnez une date pour retrouver le même jour sur la courbe des sessions.
+            Choisissez un jour sous les barres pour le suivre sur les deux graphiques.
           </p>
         </div>
 
@@ -141,10 +141,10 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
               Les deux
             </button>
             <button type="button" aria-pressed={metric === "kg"} onClick={() => setMetric("kg")}>
-              <span className="activity-legend-dot activity-legend-kg" /> Poids (kg)
+              <span className="activity-legend-dot activity-legend-kg" /> Poids<span className="legend-unit"> (kg)</span>
             </button>
             <button type="button" aria-pressed={metric === "kcal"} onClick={() => setMetric("kcal")}>
-              <span className="activity-legend-dot activity-legend-kcal" /> Calories (kcal)
+              <span className="activity-legend-dot activity-legend-kcal" /> Calories<span className="legend-unit"> (kcal)</span>
             </button>
           </div>
           <div className="activity-scale tabular">
@@ -152,44 +152,25 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             {metric !== "kg" && <span>Calories · 0–{formatMeasure(calorieCeiling)} kcal</span>}
           </div>
 
-          <div className="activity-scrubber-row">
-            {ranges.length > 1 && (
-              <label className="activity-period">Relevés
-                <select value={page} onChange={event => onSelectDay(Number(event.target.value) * PAGE_SIZE)}>
-                  {ranges.map((range, index) => (
-                    <option key={range} value={index}>{range}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <DayPicker
-              pageSize={PAGE_SIZE}
-              className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
-              label="Inspecter un jour avec les flèches gauche et droite"
-              selected={resolvedDayIndex}
-              onSelect={onSelectDay}
-              days={days}
-            />
-          </div>
+          {ranges.length > 1 && (
+            <label className="activity-period">Relevés
+              <select value={page} onChange={event => onSelectDay(Number(event.target.value) * PAGE_SIZE)}>
+                {ranges.map((range, index) => (
+                  <option key={range} value={index}>{range}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
 
-      <div className="day-summary tabular" data-testid="activity-inspect-pill" role="status">
-        {activePoint ? (
-          <>
-            <strong>{activePoint.weekday} {activePoint.fullDate}</strong>
-            <span>{formatMeasure(activePoint.kilogram)} kg · {formatMeasure(activePoint.calories)} kcal</span>
-            <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${formatMeasure(averageMinutes)} min`}</b></span>
-          </>
-        ) : "Aucun relevé d’activité pour le jour sélectionné."}
-      </div>
       <div className="activity-chart-content">
-        <ResponsiveContainer width="100%" height={224}>
+        <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={visible}
             barGap={8}
             barCategoryGap="28%"
-            margin={{ top: 16, right: 0, left: 2, bottom: 4 }}
+            margin={{ top: 16, right: 0, left: 2, bottom: 10 }}
             onMouseMove={handleChartPointer}
             onClick={handleChartPointer}
           >
@@ -204,16 +185,17 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="dayLabel"
+              hide={!dated}
               interval={0}
               tickFormatter={value => days[Number(value) - 1].text}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#596272", fontSize: dated ? 11 : 12, fontWeight: dated ? 400 : 600 }}
+              tick={{ fill: "#596272", fontSize: 11 }}
             />
             <YAxis
               yAxisId="kg"
               orientation="right"
-              width={38}
+              width={metric === "kcal" ? 0 : 38}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "#596272", fontSize: 12 }}
@@ -225,7 +207,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             <YAxis
               yAxisId="kcal"
               orientation="right"
-              width={38}
+              width={metric === "kcal" ? 38 : 0}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "#596272", fontSize: 12 }}
@@ -259,6 +241,25 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             />
           </BarChart>
         </ResponsiveContainer>
+      </div>
+      <div className="activity-scrubber-row">
+        <DayPicker
+          pageSize={PAGE_SIZE}
+          className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
+          label="Inspecter un jour avec les flèches gauche et droite"
+          selected={resolvedDayIndex}
+          onSelect={onSelectDay}
+          days={days}
+        />
+      </div>
+      <div className="day-summary tabular" data-testid="activity-inspect-pill" role="status">
+        {activePoint ? (
+          <>
+            <strong>{activePoint.weekday} {activePoint.fullDate}</strong>
+            <span>{formatMeasure(activePoint.kilogram)} kg · {formatMeasure(activePoint.calories)} kcal</span>
+            <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${formatMeasure(averageMinutes)} min`}</b></span>
+          </>
+        ) : "Aucun relevé d’activité pour le jour sélectionné."}
       </div>
     </div>
   );
