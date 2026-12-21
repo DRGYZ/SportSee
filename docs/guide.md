@@ -64,6 +64,8 @@ La page charge en parallèle les données et le module des graphiques. Si les do
 
 ## Utiliser l’API Express
 
+Les quatre routes reconnaissent les mêmes identifiants décimaux que le tableau de bord. Par exemple, `/user/12` ouvre le profil de Karl. `/user/012` et `/user/0xc` renvoient le code 404.
+
 Les quatre requêtes partent ensemble. Seule une réponse 404 du profil indique un athlète introuvable. Si une série de mesures manque, le tableau propose de réessayer et annule les requêtes encore en cours.
 
 Dans un premier terminal, à la racine du dépôt :

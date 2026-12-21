@@ -41,3 +41,16 @@ test('every profile endpoint returns 404 for an unknown user', async () => {
         await response.text()
     }
 })
+
+test('all endpoints reject alternate numeric spellings of a real athlete ID', async () => {
+    const { profileId } = await import('../frontend/src/services/assembleDashboard.js')
+    for (const id of ['012', '12.0', '0xc', '12e0', '+12', ' 12', '12 ']) {
+        assert.equal(profileId(id), null)
+        for (const suffix of endpoints) {
+            const path = '/user/' + encodeURIComponent(id) + suffix
+            const response = await fetch(origin + path)
+            assert.equal(response.status, 404, path)
+            assert.equal(await response.json(), 'can not get user')
+        }
+    }
+})

@@ -15,7 +15,13 @@ const {
 
 
 function userResource(lookup) {
-    return (req, res) => handleNoUserData(res, lookup(Number(req.params.id)))
+    return (req, res) => {
+        // Match the dashboard's positive decimal IDs. Number alone would
+        // also resolve 012, 12.0 and 0xc to the same athlete.
+        const id = Number(req.params.id)
+        const valid = Number.isSafeInteger(id) && id > 0 && String(id) === req.params.id
+        return handleNoUserData(res, valid ? lookup(id) : null)
+    }
 }
 
 router.get('/user/:id', userResource(getUserById))
