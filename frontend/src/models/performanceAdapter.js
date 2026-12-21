@@ -29,8 +29,10 @@ export function adaptUserPerformance(rawPerformance) {
 
   const categories = normalizedData.map((item) => {
     const kindKey = String(item.kind);
-    const kindLabel = String(rawKind[kindKey] ?? "");
-    const labelFr = FRENCH_LABEL_BY_KIND[kindLabel] ?? kindLabel;
+    const kindLabel = String(rawKind[kindKey] ?? "").trim();
+    const labelFr = Object.hasOwn(FRENCH_LABEL_BY_KIND, kindLabel)
+      ? FRENCH_LABEL_BY_KIND[kindLabel]
+      : kindLabel;
 
     return { labelFr, value: item.value };
   });

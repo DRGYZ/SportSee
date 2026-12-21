@@ -16,10 +16,9 @@ function normalizeOrderKey(label) {
     .toLowerCase();
 }
 
-const ORDER_MAP = PERFORMANCE_DISPLAY_ORDER.reduce((acc, label, index) => {
-  acc[normalizeOrderKey(label)] = index;
-  return acc;
-}, {});
+const ORDER_MAP = new Map(
+  PERFORMANCE_DISPLAY_ORDER.map((label, index) => [normalizeOrderKey(label), index]),
+);
 
 /**
  * Sort performance categories using SportSee's canonical 6-axis order.
@@ -34,8 +33,8 @@ export function sortPerformanceCategories(categories) {
       value: Number(item?.value ?? 0),
     }))
     .sort((leftItem, rightItem) => {
-      const leftOrder = ORDER_MAP[normalizeOrderKey(leftItem.labelFr)] ?? Number.MAX_SAFE_INTEGER;
-      const rightOrder = ORDER_MAP[normalizeOrderKey(rightItem.labelFr)] ?? Number.MAX_SAFE_INTEGER;
+      const leftOrder = ORDER_MAP.get(normalizeOrderKey(leftItem.labelFr)) ?? Number.MAX_SAFE_INTEGER;
+      const rightOrder = ORDER_MAP.get(normalizeOrderKey(rightItem.labelFr)) ?? Number.MAX_SAFE_INTEGER;
       return leftOrder - rightOrder;
     });
 }

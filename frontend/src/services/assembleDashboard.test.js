@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import fixtures from "./mock/demoData.json" with { type: "json" };
+import { sortPerformanceCategories } from "../models/dashboardInsights.js";
 import { assembleDashboard } from "./assembleDashboard.js";
 
 function profile(index = 0) {
@@ -59,4 +60,31 @@ test("rejects impossible dates, duplicate observations and out-of-range scores",
   const data = profile();
   data[0].todayScore = 12;
   assert.throws(() => assembleDashboard(12, ...data), /invalides/);
+});
+
+test("profile identifiers cannot be arrays or non-decimal expressions", () => {
+  for (const id of [[12], "0xc", "1.2e1", "12.0", "012"]) {
+    const data = profile();
+    data[2].userId = id;
+    assert.throws(() => assembleDashboard(12, ...data), /profil demandé/);
+    assert.throws(() => assembleDashboard(id, ...profile()), /profil demandé/);
+  }
+});
+
+test("rejects unlabeled or ambiguous radar axes and keeps new named categories", () => {
+  const data = profile();
+  const radar = data[3];
+  radar.data = [{ kind: 1, value: 10 }, { kind: 2, value: 20 }];
+  for (const label of [undefined, " ", 7, "Cardio", " cardio "]) {
+    radar.kind = { 1: "cardio", 2: label };
+    assert.throws(() => assembleDashboard(12, ...data), /axes/);
+  }
+  radar.kind = { 1: "constructor", 2: " Équilibre " };
+  assert.deepEqual(assembleDashboard(12, ...data).performance.categories.map(c => c.labelFr),
+    ["constructor", "Équilibre"]);
+  radar.kind[2] = "cardio";
+  const categories = assembleDashboard(12, ...data).performance.categories;
+  assert.equal(sortPerformanceCategories(categories)[0].labelFr, "Cardio");
+  radar.data = [];
+  assert.deepEqual(assembleDashboard(12, ...data).performance.categories, []);
 });

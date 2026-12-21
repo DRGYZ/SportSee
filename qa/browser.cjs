@@ -103,6 +103,14 @@ async function check(page) {
   await page.locator('#sessions:focus').waitFor()
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
 
+  await page.goto(origin + base + '/home/')
+  await page.evaluate(path => {
+    history.pushState({}, '', path)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, base + '/user/0xc')
+  await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
+  assert.equal(await page.locator('.day-summary').count(), 0)
+
   // A missing chart chunk must leave the rest of the site usable.
   await page.route('**/assets/DashboardSkeleton-*.js', route => route.abort(), { times: 1 })
   await page.goto(origin + base + '/user/18/#score')

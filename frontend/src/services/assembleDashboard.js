@@ -4,12 +4,16 @@ import { adaptUserActivity } from "../models/activityAdapter.js";
 import { adaptUserAverageSessions } from "../models/averageSessionsAdapter.js";
 import { adaptUserPerformance } from "../models/performanceAdapter.js";
 
+export function profileId(value) {
+  if (typeof value === "string" && /^[1-9]\d*$/.test(value)) value = Number(value);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
 // Validate the whole response before exposing any of the four independent requests.
 export function assembleDashboard(userId, user, activity, averages, performance) {
-  const expected = Number(userId);
+  const expected = profileId(userId);
   const ids = [user?.id, activity?.userId, averages?.userId, performance?.userId];
-  if (!Number.isSafeInteger(expected) || expected < 1 ||
-      ids.some(id => Number(id) !== expected)) {
+  if (!expected || ids.some(id => profileId(id) !== expected)) {
     throw new Error("Les données ne correspondent pas au profil demandé.");
   }
 
@@ -29,6 +33,16 @@ export function assembleDashboard(userId, user, activity, averages, performance)
     throw new Error("Les mesures du profil sont incomplètes ou invalides.");
   }
 
+  // Radar axes and the readings table share labels. Ambiguous axes make
+  // both the visual comparison and the per-profile deltas misleading.
+  const radar = adaptUserPerformance(performance);
+  const labels = radar.categories.map(row => row.labelFr.toLocaleLowerCase("fr"));
+  if (radar.data.some(({ kind }) => !Number.isSafeInteger(kind) || kind < 1 ||
+      typeof performance.kind?.[kind] !== "string") ||
+      labels.includes("") || new Set(labels).size !== labels.length) {
+    throw new Error("Les axes de performance sont invalides ou dupliqués.");
+  }
+
   // Sort newly adapted rows, leaving the shared fixtures and API payload untouched.
   const dated = adaptUserActivity(activity);
   const weekly = adaptUserAverageSessions(averages);
@@ -46,6 +60,6 @@ export function assembleDashboard(userId, user, activity, averages, performance)
     user: adaptUserMainData(user),
     activity: dated,
     averageSessions: weekly,
-    performance: adaptUserPerformance(performance),
+    performance: radar,
   };
 }
