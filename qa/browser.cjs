@@ -32,6 +32,12 @@ async function check(page) {
   assert.equal(lines[1], '2020-07-01;80;240;45')
   assert.equal(await page.locator('.keydata-bar').count(), 3)
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
+  const spacing = await page.addStyleTag({ content:
+    'html{font-size:150%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+  for (const selector of ['.top-header', '.reading-grid', '.macro-cards-list', '.profile-switcher']) {
+    assert(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), selector)
+  }
+  await spacing.evaluate(el => el.remove())
   await page.locator('.day-scrub-btn').first().click()
   assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*45 min/s)
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)

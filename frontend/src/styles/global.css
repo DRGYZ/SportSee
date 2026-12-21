@@ -587,6 +587,7 @@ body {
 
 .synth-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
@@ -619,7 +620,8 @@ body {
   border-radius: 999px;
   background: var(--bg-subtle);
   color: var(--ink-muted);
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   flex-shrink: 0;
 }
 
@@ -1239,6 +1241,8 @@ body {
    ============================================================ */
 @media (max-width: 1180px) {
   .top-header {
+    min-height: 68px;
+    height: auto;
     padding: 0 20px;
   }
 
@@ -1272,10 +1276,6 @@ body {
 
   .weekly-strip {
     gap: 12px;
-  }
-
-  .synth-top {
-    flex-wrap: wrap;
   }
 
   .dashboard-grid {
@@ -1430,6 +1430,8 @@ body {
 
   .sidebar-shortcut-label {
     display: block;
+    overflow-wrap: anywhere;
+    text-align: center;
     font-size: 0.6875rem;
     font-weight: 600;
   }
@@ -1468,6 +1470,8 @@ body {
     min-height: 44px;
     padding: 6px 8px;
     white-space: normal;
+    overflow-wrap: anywhere;
+    flex-wrap: wrap;
   }
 
   .weekly-strip,
@@ -1631,3 +1635,21 @@ body {
   font-weight: 700;
 }
 .skip-link:focus { transform: none; }
+
+.app-shell { container-type: inline-size; }
+.reading-grid table { font-size: .9rem; }
+.reading-grid th, .reading-grid td { padding-inline: .25em; }
+.reading-grid th { overflow-wrap: anywhere; }
+@container (max-width: 39rem) {
+  .macro-cards-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .delta-chip { white-space: normal; }
+  .top-nav { flex-wrap: wrap; }
+}
+
+/* Follow the reader’s font size when four labels no longer fit. */
+@container (max-width: 19.5rem) {
+  .top-nav { grid-template-columns: 44fr 56fr; }
+  .left-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top-nav-link { overflow-wrap: anywhere; }
+  .profile-switcher, .macro-cards-list { grid-template-columns: minmax(0, 1fr); }
+}
