@@ -79,9 +79,11 @@ function WeekChart({ profiles }) {
     setParams(next, { replace: true });
   }
   const unit = metric === "minutes" ? "min" : "kcal";
-  const { days, maximum } = compareWeek(profiles, metric);
+  const { days, maximum, sharedCount, totals } = compareWeek(profiles, metric);
+  const dated = metric === "calories";
+  const coverage = sharedCount === 1 ? "jour commun" : "jours communs";
   return (
-    <section className="week-compare" aria-label="Comparaison par jour de semaine">
+    <section className="week-compare" aria-label={dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
       <div className="week-toolbar">
         <h2 className="panel-title">Jour par jour</h2>
         <div className="profile-switcher" role="group" aria-label="Mesure">
@@ -95,7 +97,13 @@ function WeekChart({ profiles }) {
       </div>
       {!days.length ? <p role="status">Aucune dépense enregistrée.</p> : (
         <table className="week-table tabular">
-          <caption>Échelle commune de 0 à {maximum} {unit}. Ouvrez une valeur pour la retrouver sur le graphique. Un tiret indique une donnée absente.</caption>
+          <caption>
+            {sharedCount ? (
+              <strong>{dated ? "Total des dépenses" : "Somme des moyennes"} sur {sharedCount} {coverage}. </strong>
+            ) : <strong>Aucun jour en commun. </strong>}
+            Échelle commune de 0 à {maximum} {unit}. Un tiret indique une donnée absente.
+            Ouvrez une valeur pour la retrouver sur le graphique.
+          </caption>
           <thead><tr>
             <th scope="col">{metric === "minutes" ? "Jour" : "Date"}</th>
             {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
@@ -127,6 +135,14 @@ function WeekChart({ profiles }) {
               </tr>
             ))}
           </tbody>
+          {sharedCount > 0 && (
+            <tfoot><tr>
+              <th scope="row">Total</th>
+              {totals.map((total, index) => (
+                <td key={profiles[index].user.id}>{total.toLocaleString("fr-FR")} {unit}</td>
+              ))}
+            </tr></tfoot>
+          )}
         </table>
       )}
     </section>

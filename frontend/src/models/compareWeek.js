@@ -15,5 +15,10 @@ export function compareWeek(profiles, metric) {
     values: values.map(map => map.get(key) ?? null),
   }));
   const maximum = Math.max(1, ...days.flatMap(day => day.values));
-  return { days, maximum };
+  // Totals use identical coverage. Zero is a measured rest day, not a gap.
+  const shared = days.filter(day => day.values.every(value => value !== null));
+  const totals = profiles.map((_, index) => shared.length
+    ? shared.reduce((sum, day) => sum + day.values[index], 0)
+    : null);
+  return { days, maximum, sharedCount: shared.length, totals };
 }

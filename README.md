@@ -22,6 +22,8 @@ Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl 
 
 ![Activité de Karl du 1er au 7 juillet 2020, premier jour sélectionné](docs/screenshots/activite.png)
 
+Le total de la comparaison ne retient que les jours renseignés pour les deux profils. Une journée à zéro compte. Les chiffres des fiches individuelles couvrent toutes les données du profil.
+
 Depuis Communauté, ouvrez une valeur dans le même onglet pour placer le curseur du graphique sur le relevé choisi. Le retour navigateur retrouve la mesure comparée.
 
 Les sélecteurs sous les titres des graphiques permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.

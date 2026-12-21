@@ -81,6 +81,8 @@ async function check(page) {
   assert.equal(await page.title(), 'Communauté · SportSee')
   const wednesday = page.locator('.week-table tbody tr').nth(2).locator('td').first()
   assert.equal(await wednesday.innerText(), '45 min')
+  assert.equal(await page.locator('.week-table tfoot td').first().innerText(), '208 min')
+  assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
   await page.getByRole('button', { name: 'Calories brûlées' }).click()
   const julyFirst = page.locator('.week-table tr').filter({ has: page.locator('time[datetime="2020-07-01"]') })
   assert.equal(await julyFirst.locator('td').first().innerText(), '240 kcal')

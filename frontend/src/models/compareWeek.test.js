@@ -31,3 +31,19 @@ test("different weeks retain every date and leave missing readings blank", () =>
   assert.equal(maximum, 300);
   assert.deepEqual(compareWeek([{ activity: { sessions: [] } }], "calories").days, []);
 });
+
+test("totals include only shared dates and count a recorded zero", () => {
+  const other = { activity: { sessions: [
+    { day: "2020-07-01", calories: 120 },
+    { day: "2020-07-08", calories: 300 },
+  ] } };
+  const shared = compareWeek([profiles[0], other], "calories");
+  assert.equal(shared.sharedCount, 1);
+  assert.deepEqual(shared.totals, [0, 120]);
+  const missing = compareWeek([profiles[1], { activity: { sessions: [] } }], "calories");
+  assert.equal(missing.sharedCount, 0);
+  assert.deepEqual(missing.totals, [null, null]);
+  const averages = compareWeek(profiles, "minutes");
+  assert.deepEqual(averages.totals, [0, 25]);
+  assert.equal(averages.sharedCount, 1);
+});
