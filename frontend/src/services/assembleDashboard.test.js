@@ -105,7 +105,7 @@ test("rejects unlabeled or ambiguous radar axes and keeps new named categories",
   const data = profile();
   const radar = data[3];
   radar.data = [{ kind: 1, value: 10 }, { kind: 2, value: 20 }];
-  for (const label of [undefined, " ", 7, "Cardio", " cardio "]) {
+  for (const label of [undefined, " ", 7, "Cardio", " cardio ", "\u200b", "Car\u200bdio", "\u0301"]) {
     radar.kind = { 1: "cardio", 2: label };
     assert.throws(() => assembleDashboard(12, ...data), /axes/);
   }
@@ -127,4 +127,15 @@ test("translate mixed-case API keys and reject visually duplicate axes", () => {
   assert.equal(assembleDashboard(12, ...data).performance.categories[0].labelFr, "Énergie");
   radar.kind[2] = "E\u0301NERGIE";
   assert.throws(() => assembleDashboard(12, ...data), /axes/);
+});
+
+test("a profile needs a visible name but retains meaningful joiners and accents", () => {
+  const data = profile();
+  for (const blank of ["\u200B", "\u3164", "\u2800", "\u0301"]) {
+    data[0].userInfos.firstName = blank;
+    assert.throws(() => assembleDashboard(12, ...data), /invalides/);
+  }
+  const name = "Zoë 👩‍🎨";
+  data[0].userInfos.firstName = name;
+  assert.equal(assembleDashboard(12, ...data).user.firstName, name);
 });

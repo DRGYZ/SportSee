@@ -10,7 +10,8 @@ const FRENCH_LABEL_BY_KIND = {
 // Compare labels as French text. Keep accents significant while treating
 // composed and decomposed characters and case variants as the same axis.
 export function axisKey(label) {
-  return label.normalize("NFC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("fr");
+  return label.replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, "")
+    .normalize("NFC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("fr");
 }
 
 /**

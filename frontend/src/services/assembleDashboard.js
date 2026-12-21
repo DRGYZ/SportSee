@@ -25,8 +25,11 @@ export function assembleDashboard(userId, user, activity, averages, performance)
   const validRows = (rows, keys) => Array.isArray(rows) &&
     rows.every(row => keys.every(key => validNumber(row?.[key])));
 
+  // Check visible content without stripping joiners from the displayed name.
+  const readable = value => typeof value === "string" &&
+    /[\p{L}\p{N}\p{P}\p{S}]/u.test(value.replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, ""));
   const score = user.todayScore ?? user.score;
-  if (typeof user.userInfos?.firstName !== "string" || !user.userInfos.firstName.trim() ||
+  if (!readable(user.userInfos?.firstName) ||
       !validNumber(score) || Number(score) > 1 ||
       !validRows([user.keyData], ["calorieCount", "proteinCount", "carbohydrateCount", "lipidCount"]) ||
       !validRows(activity.sessions, ["kilogram", "calories"]) ||
@@ -43,7 +46,7 @@ export function assembleDashboard(userId, user, activity, averages, performance)
   if ((radar.data.length && typeof performance.kind !== "object") ||
       radar.data.some(({ kind }) => !Number.isSafeInteger(kind) || kind < 1 ||
       typeof performance.kind?.[kind] !== "string") ||
-      labels.includes("") || new Set(labels).size !== labels.length) {
+      !labels.every(readable) || new Set(labels).size !== labels.length) {
     throw new Error("Les axes de performance sont invalides ou dupliqués.");
   }
 
