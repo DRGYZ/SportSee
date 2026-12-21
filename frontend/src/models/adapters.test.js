@@ -187,3 +187,36 @@ test("rounded shares never invent a missing macro or exceed 100 percent", () => 
   assert.deepEqual(computeMacroShares({ proteinCount: 9, carbohydrateCount: 9, lipidCount: 4 }),
     { proteinShare: 34, carbShare: 33, lipidShare: 33 });
 });
+
+test("missing readings are distinct from a single weigh-in and a measured rest day", () => {
+  const absent = computeDashboardInsights({});
+  assert.equal(absent.totalDays, 0);
+  assert.equal(absent.activeDaysLabel, "—");
+  assert.doesNotMatch(absent.heroSubtitle, /kg|min|kcal/);
+  const single = computeDashboardInsights({
+    activity: { sessions: [{ day: "2020-07-01", kilogram: 70.5, calories: 0 }] },
+    averageSessions: { sessions: [{ day: 3, sessionLength: 0 }] },
+  });
+  assert.equal(single.weightDeltaFormatted, "—");
+  assert.match(single.heroSubtitle, /70.5 kg/);
+  assert.equal(single.activeDaysLabel, "0 / 1 j actifs");
+  assert.equal(single.sessionMeanLabel, "");
+});
+
+test("profile changes only compare identical sets of dates, weekdays and axes", () => {
+  const a = {
+    user: { id: 12, score: 0.1 },
+    activity: { sessions: [{ day: "2020-07-01", kilogram: 80, calories: 200 }] },
+    averageSessions: { sessions: [{ day: 3, sessionLength: 15 }] },
+    performance: { categories: [{ labelFr: "Force", value: 100 }] },
+  };
+  const b = structuredClone(a);
+  b.user.id = 18;
+  b.activity.sessions[0].day = "2020-07-08";
+  b.averageSessions.sessions[0].day = 1;
+  const delta = computeProfileDelta(a, b);
+  assert.equal(delta.volumeChip, "");
+  assert.equal(delta.burnRadarChip, "Radar 0 pts");
+  b.performance.categories = [];
+  assert.equal(computeProfileDelta(a, b).burnRadarChip, "");
+});

@@ -54,7 +54,7 @@ function ActivityTooltip({ active, payload }) {
     return null;
   }
 
-  const kilogramValue = Math.round(payload.find((item) => item.dataKey === "kilogram")?.value ?? 0);
+  const kilogramValue = payload.find((item) => item.dataKey === "kilogram")?.value;
   const caloriesValue = Math.round(payload.find((item) => item.dataKey === "calories")?.value ?? 0);
 
   return (
@@ -80,10 +80,10 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
   const kilogramScale = getKilogramScale(chartData);
   const maxDayIndex = chartData.length - 1;
   const resolvedDayIndex =
-    Number.isInteger(activeDayIndex) && activeDayIndex >= 0 && activeDayIndex <= maxDayIndex
+    Number.isInteger(activeDayIndex) && activeDayIndex >= -1 && activeDayIndex <= maxDayIndex
       ? activeDayIndex
       : maxDayIndex;
-  const activePoint = chartData[resolvedDayIndex] ?? chartData[maxDayIndex];
+  const activePoint = chartData[resolvedDayIndex];
   function handleChartPointer(chartState) {
     const idx = Number(chartState?.activeTooltipIndex);
     if (
@@ -140,9 +140,13 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
       </div>
 
       <div className="day-summary tabular" data-testid="activity-inspect-pill" role="status">
-        <strong>{activePoint.weekday} {String(safeSessions[resolvedDayIndex].day).split("-").reverse().join("/")}</strong>
-        <span>{activePoint.kilogram} kg · {Math.round(activePoint.calories)} kcal</span>
-        <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${Math.round(averageMinutes)} min`}</b></span>
+        {activePoint ? (
+          <>
+            <strong>{activePoint.weekday} {String(safeSessions[resolvedDayIndex].day).split("-").reverse().join("/")}</strong>
+            <span>{activePoint.kilogram} kg · {Math.round(activePoint.calories)} kcal</span>
+            <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${Math.round(averageMinutes)} min`}</b></span>
+          </>
+        ) : "Aucun relevé d’activité pour le jour sélectionné."}
       </div>
       <div className="activity-chart-content">
         <ResponsiveContainer width="100%" height={224}>
@@ -154,14 +158,14 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
             onMouseMove={handleChartPointer}
             onClick={handleChartPointer}
           >
-            <ReferenceArea
+            {activePoint && <ReferenceArea
               yAxisId="kg"
               x1={activePoint.dayLabel}
               x2={activePoint.dayLabel}
               fill="#E11D24"
               fillOpacity={0.07}
               stroke="none"
-            />
+            />}
             <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="dayLabel"

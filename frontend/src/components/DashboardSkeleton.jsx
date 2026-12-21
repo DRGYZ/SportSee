@@ -88,17 +88,21 @@ function DashboardSkeleton({
 }) {
   const normalizedUserId = String(userId ?? "12");
 
-  const [activeDayIndex, handleSelectDay] = useState(insights.defaultDayIndex);
-
   const { sessionForActivity, activityForSession } = useMemo(
     () => matchWeekdays(activitySessions, averageSessions),
     [activitySessions, averageSessions],
   );
-  const sessionIndex = sessionForActivity[activeDayIndex] ?? -1;
-  const selectSession = useCallback((index) => {
-    const activityIndex = activityForSession[index];
-    if (activityIndex >= 0) handleSelectDay(activityIndex);
-  }, [activityForSession, handleSelectDay]);
+  const initialDay = activitySessions.length ? insights.defaultDayIndex : -1;
+  const [{ activeDayIndex, sessionIndex }, setSelection] = useState({
+    activeDayIndex: initialDay,
+    sessionIndex: sessionForActivity[initialDay] ?? averageSessions.length - 1,
+  });
+  const handleSelectDay = useCallback(index => {
+    setSelection({ activeDayIndex: index, sessionIndex: sessionForActivity[index] });
+  }, [sessionForActivity]);
+  const selectSession = useCallback(index => {
+    setSelection({ activeDayIndex: activityForSession[index], sessionIndex: index });
+  }, [activityForSession]);
 
   const { proteinShare, carbShare, lipidShare } = insights.macros;
 
@@ -150,8 +154,8 @@ function DashboardSkeleton({
           </div>
           <div className="switch-delta-pills tabular">
             <span className="delta-chip is-accent">{profileDelta.scoreChip}</span>
-            <span className="delta-chip is-positive">{profileDelta.volumeChip}</span>
-            <span className="delta-chip">{profileDelta.burnRadarChip}</span>
+            {profileDelta.volumeChip && <span className="delta-chip">{profileDelta.volumeChip}</span>}
+            {profileDelta.burnRadarChip && <span className="delta-chip">{profileDelta.burnRadarChip}</span>}
           </div>
         </div>
       )}
@@ -165,13 +169,17 @@ function DashboardSkeleton({
             </div>
             <WeightSparkline kilograms={insights.kilograms} />
           </div>
-          <div className="synth-value-row tabular">
-            <span className="synth-value">{insights.weightDeltaFormatted}</span>
-            <span className="synth-badge">{insights.weightRange}</span>
-            <span className="synth-badge is-accent">
-              {`${formatInt(insights.burnTotal)} kcal / ${activitySessions.length} j`}
-            </span>
-          </div>
+          {activitySessions.length > 0 && (
+            <div className="synth-value-row tabular">
+              <span className="synth-value">
+                {activitySessions.length === 1 ? `${activitySessions[0].kilogram} kg` : insights.weightDeltaFormatted}
+              </span>
+              {insights.weightRange && <span className="synth-badge">{insights.weightRange}</span>}
+              <span className="synth-badge is-accent">
+                {`${formatInt(insights.burnTotal)} kcal / ${activitySessions.length} j`}
+              </span>
+            </div>
+          )}
           <p className="synth-detail">{insights.weightExplain}</p>
         </article>
 
@@ -181,12 +189,14 @@ function DashboardSkeleton({
               <p className="panel-kicker">Cadence · L–D</p>
               <h2 className="panel-title">Volume d’entraînement</h2>
             </div>
-            <span className="synth-badge tabular">{insights.activeDaysLabel}</span>
+            {averageSessions.length > 0 && <span className="synth-badge tabular">{insights.activeDaysLabel}</span>}
           </div>
-          <div className="synth-value-row tabular">
-            <span className="synth-value">{`${formatInt(insights.sessionTotal)} min`}</span>
-            <span className="synth-badge">{insights.sessionMeanLabel}</span>
-          </div>
+          {averageSessions.length > 0 && (
+            <div className="synth-value-row tabular">
+              <span className="synth-value">{`${formatInt(insights.sessionTotal)} min`}</span>
+              {insights.sessionMeanLabel && <span className="synth-badge">{insights.sessionMeanLabel}</span>}
+            </div>
+          )}
           <p className="synth-detail">{insights.sessionExplain}</p>
         </article>
 

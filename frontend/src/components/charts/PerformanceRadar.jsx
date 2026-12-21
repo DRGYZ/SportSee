@@ -13,7 +13,7 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
   const chartData = sortPerformanceCategories(categories);
 
   if (chartData.length === 0) {
-    return <p className="performance-radar-empty">Aucune donnee de performance disponible.</p>;
+    return <p className="performance-radar-empty">Aucune donnée de performance disponible.</p>;
   }
 
   let resolvedTop = topLabel;
@@ -28,7 +28,7 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
   return (
     <div className="performance-radar-panel">
       <div>
-        <p className="panel-kicker perf-kicker">03 · Équilibre 6 qualités</p>
+        <p className="panel-kicker perf-kicker">03 · Équilibre · {chartData.length} qualités</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
         <p className="chart-adds perf-adds">
           Plus un point est éloigné du centre, plus le score est élevé.

@@ -135,9 +135,9 @@ export function computeDashboardInsights(dashboard) {
   const startKg = kilograms[0] ?? 0;
   const endKg = kilograms[kilograms.length - 1] ?? 0;
   const weightDeltaNum = Number((endKg - startKg).toFixed(1));
-  const weightDeltaFormatted =
+  const weightDeltaFormatted = kilograms.length < 2 ? "—" :
     weightDeltaNum > 0 ? `+${weightDeltaNum} kg` : `${weightDeltaNum} kg`;
-  const weightRange = `${Math.round(startKg)} → ${Math.round(endKg)} kg`;
+  const weightRange = kilograms.length < 2 ? "" : `${startKg} → ${endKg} kg`;
 
   const burnTotal = Math.round(calories.reduce((sum, val) => sum + val, 0));
   const burnAverage = activitySessions.length
@@ -162,22 +162,23 @@ export function computeDashboardInsights(dashboard) {
       ? peakBurnIndex
       : Math.max(0, activitySessions.length - 1);
 
-  const weightExplain =
-    activitySessions.length > 0
+  const weightExplain = kilograms.length === 1
+    ? "Un second relevé est nécessaire pour calculer l’évolution du poids."
+    : activitySessions.length > 0
       ? `Pic de charge à ${peakBurnCalories} kcal (${peakBurnDayName}) et moyenne quotidienne de ${burnAverage} kcal.`
-      : "Aucune séance enregistrée sur la semaine.";
+      : "Aucun relevé de poids ou de dépense disponible.";
 
   // Session Volume & Rhythm (L–D)
   const lengths = avgSessions.map((s) => Number(s?.sessionLength ?? 0));
   const sessionTotal = Math.round(lengths.reduce((sum, val) => sum + val, 0));
   const activeDaysCount = lengths.filter((val) => val > 0).length;
-  const totalDays = lengths.length || 7;
+  const totalDays = lengths.length;
   const restDaysCount = Math.max(0, totalDays - activeDaysCount);
-  const activeDaysLabel = `${activeDaysCount} / ${totalDays} j actifs`;
+  const activeDaysLabel = !totalDays ? "—" : `${activeDaysCount} / ${totalDays} j actifs`;
   const activeDaysShort = `${activeDaysCount}/${totalDays} j`;
   const sessionMeanValue =
     activeDaysCount > 0 ? (sessionTotal / activeDaysCount).toFixed(1) : "0.0";
-  const sessionMeanLabel = `${sessionMeanValue} min / séance`;
+  const sessionMeanLabel = !activeDaysCount ? "" : `${sessionMeanValue} min / séance`;
 
   let peakSessionIndex = lengths.length > 0 ? 0 : -1;
   for (let i = 1; i < lengths.length; i += 1) {
@@ -190,12 +191,13 @@ export function computeDashboardInsights(dashboard) {
   const peakSessionDayName =
     DAY_FULL_LABELS[avgSessions[peakSessionIndex]?.day - 1] ?? "—";
 
-  const sessionExplain =
-    avgSessions.length === 0
-      ? "Aucune durée moyenne disponible."
-      : restDaysCount > 0
-        ? `${restDaysCount} j sans séance et durée maximale de ${peakSessionLength} min (${peakSessionDayName}).`
-        : `Aucune journée de repos (${activeDaysCount}/${totalDays} j actifs) et bloc soutenu à ${peakSessionLength} min (${peakSessionDayName}).`;
+  let sessionExplain = "Aucune durée moyenne disponible.";
+  if (activeDaysCount > 0) {
+    const rest = restDaysCount ? `${restDaysCount} j sans séance` : "Tous les jours renseignés sont actifs";
+    sessionExplain = `${rest} · durée maximale de ${peakSessionLength} min (${peakSessionDayName}).`;
+  } else if (totalDays) {
+    sessionExplain = "Aucune séance sur les jours renseignés.";
+  }
 
   // Goal Progress & Performance Radar
   const clampedScore = Math.max(0, Math.min(1, Number(user.score ?? 0) || 0));
@@ -237,7 +239,12 @@ export function computeDashboardInsights(dashboard) {
       ? `Dominante ${topCategory.labelFr} (${Math.round(topCategory.value)}) · marge de progression sur ${lowCategory.labelFr} (${Math.round(lowCategory.value)}).`
       : "Complétez vos séances pour situer vos qualités athlétiques.";
 
-  const heroSubtitle = `${activeDaysCount}/${totalDays} jours actifs (${sessionTotal} min), évolution de masse de ${weightDeltaFormatted} (${weightRange}) et pic à ${peakBurnCalories} kcal (${peakBurnDayName}).`;
+  const summary = [];
+  if (totalDays) summary.push(`${activeDaysCount}/${totalDays} jours actifs (${sessionTotal} min)`);
+  if (kilograms.length > 1) summary.push(`évolution de masse de ${weightDeltaFormatted} (${weightRange})`);
+  if (kilograms.length === 1) summary.push(`poids relevé de ${endKg} kg`);
+  if (calories.length > 1) summary.push(`pic à ${peakBurnCalories} kcal (${peakBurnDayName})`);
+  const heroSubtitle = summary.length ? summary.join(" · ") + "." : "Aucune donnée d’activité ou de séance disponible.";
   const macros = computeMacroShares(user.keyData ?? {});
 
   return {
@@ -313,15 +320,27 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
   const toLabel = `${currentDashboard.user?.firstName ?? "Athlète"} (#${currentDashboard.user?.id ?? "?"})`;
 
   const scoreChip = `Objectif ${fmtSigned(scoreDiff, "pts")} (${prev.scorePercent}% → ${curr.scorePercent}%)`;
-  const volumeChip = `Volume ${fmtSigned(sessionDiff, "min")} (${prev.sessionTotal} → ${curr.sessionTotal} min)`;
-  const burnRadarChip = `Dépense ${fmtSigned(burnDiff, "kcal")} · Radar ${fmtSigned(radarDiff, "pts")}`;
-
-  const summary = `objectif à ${curr.scorePercent}% (${fmtSigned(scoreDiff, "pts")}), ${curr.activeDaysCount}/${curr.totalDays} jours actifs et pic à ${curr.peakBurnCalories} kcal (${curr.peakBurnDayName}).`;
+  // Only compare like-for-like observations. Missing days aren't days of rest.
+  function sameKeys(rows, others, key) {
+    if (!rows?.length || rows.length !== others?.length) return false;
+    const keys = new Set(others.map(key));
+    return rows.every(row => keys.has(key(row)));
+  }
+  const sameWeekdays = sameKeys(previousDashboard.averageSessions?.sessions,
+    currentDashboard.averageSessions?.sessions, row => row.day);
+  const sameDates = sameKeys(previousDashboard.activity?.sessions,
+    currentDashboard.activity?.sessions, row => row.day);
+  const sameAxes = sameKeys(previousDashboard.performance?.categories,
+    currentDashboard.performance?.categories, row => row.labelFr);
+  const volumeChip = !sameWeekdays ? "" : `Volume ${fmtSigned(sessionDiff, "min")} (${prev.sessionTotal} → ${curr.sessionTotal} min)`;
+  const burnRadarChip = [
+    sameDates && `Dépense ${fmtSigned(burnDiff, "kcal")}`,
+    sameAxes && `Radar ${fmtSigned(radarDiff, "pts")}`,
+  ].filter(Boolean).join(" · ");
 
   return {
     fromLabel,
     toLabel,
-    summary,
     scoreChip,
     volumeChip,
     burnRadarChip,

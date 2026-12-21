@@ -137,7 +137,7 @@ function AverageSessionsChart({
                 stroke="#ffffff"
                 strokeOpacity={0.95}
                 strokeWidth={2.5}
-                dot={false}
+                dot={chartData.length === 1}
                 activeDot={{
                   r: 4,
                   fill: "#ffffff",
