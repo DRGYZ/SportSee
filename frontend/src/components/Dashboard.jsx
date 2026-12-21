@@ -72,10 +72,7 @@ WeightSparkline.propTypes = {
   kilograms: PropTypes.arrayOf(PropTypes.number).isRequired,
 };
 
-/**
- * Presentational Direction A ("Chronomètre & Piste") dashboard layout.
- */
-function DashboardSkeleton({
+function Dashboard({
   userId = "12",
   firstName = "Utilisateur",
   age = null,
@@ -320,7 +317,7 @@ function DashboardSkeleton({
   );
 }
 
-DashboardSkeleton.propTypes = {
+Dashboard.propTypes = {
   userId: PropTypes.string,
   firstName: PropTypes.string,
   age: PropTypes.number,
@@ -354,4 +351,4 @@ DashboardSkeleton.propTypes = {
   inspection: PropTypes.object,
 };
 
-export default DashboardSkeleton;
+export default Dashboard;

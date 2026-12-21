@@ -149,7 +149,7 @@ async function check(page) {
   assert.equal(await page.locator('.day-summary').count(), 0)
 
   // A missing chart chunk must leave the rest of the site usable.
-  await page.route('**/assets/DashboardSkeleton-*.js', route => route.abort(), { times: 1 })
+  await page.route('**/assets/Dashboard-*.js', route => route.abort(), { times: 1 })
   await page.goto(origin + base + '/user/18/#score')
   const reload = page.getByRole('button', { name: 'Recharger la page' })
   await reload.waitFor()
