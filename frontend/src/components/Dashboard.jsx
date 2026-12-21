@@ -11,7 +11,7 @@ import {
   initialSelection,
 } from "../models/dashboardInsights";
 
-function WeightSparkline({ kilograms }) {
+const WeightSparkline = React.memo(function WeightSparkline({ kilograms }) {
   const gradId = useId();
 
   if (!Array.isArray(kilograms) || kilograms.length < 2) {
@@ -65,7 +65,7 @@ function WeightSparkline({ kilograms }) {
       <circle cx={lastPt.x} cy={lastPt.y} r="3" fill="#0F766E" />
     </svg>
   );
-}
+});
 
 WeightSparkline.propTypes = {
   kilograms: PropTypes.arrayOf(PropTypes.number).isRequired,

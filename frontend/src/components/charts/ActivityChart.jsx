@@ -1,5 +1,5 @@
 import DayPicker from "./DayPicker";
-import React, { memo } from "react";
+import React, { memo, useMemo } from "react";
 import PropTypes from "prop-types";
 import {
   Bar,
@@ -16,14 +16,34 @@ import { activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from 
 
 const PAGE_SIZE = 7;
 
-function toChartData(sessions) {
-  return sessions.map((session, index) => ({
+// The series and its scale are independent of pointer and keyboard selection.
+function prepareActivity(sessions) {
+  if (!Array.isArray(sessions) || !sessions.length) return null;
+  const chartData = sessions.map((session, index) => ({
     dayLabel: String(index + 1),
+    fullDate: session.day.split("-").reverse().join("/"),
     date: session.day.slice(5).split("-").reverse().join("/"),
     weekday: formatActivityWeekday(session?.day),
     kilogram: Number(session?.kilogram ?? 0),
     calories: Number(session?.calories ?? 0),
   }));
+  const repeated = new Set(chartData.map(row => row.weekday)).size < chartData.length;
+  const days = chartData.map((entry, idx) => ({
+    key: sessions[idx].day,
+    name: `${WEEKDAYS[activityWeekday(sessions[idx].day) - 1]} ${entry.fullDate} · ${formatMeasure(entry.kilogram)} kg · ${formatMeasure(entry.calories)} kcal`,
+    text: repeated ? entry.date : entry.weekday.slice(0, 3),
+  }));
+  const ranges = Array.from({ length: Math.ceil(days.length / PAGE_SIZE) }, (_, index) => {
+    const start = index * PAGE_SIZE;
+    const end = Math.min(start + PAGE_SIZE, days.length) - 1;
+    return chartData[start].fullDate + (end === start ? "" : " – " + chartData[end].fullDate);
+  });
+
+  return {
+    chartData, repeated, days, ranges,
+    kilogramScale: getKilogramScale(chartData),
+    calorieCeiling: chartData.reduce((max, row) => Math.max(max, row.calories), 1),
+  };
 }
 
 function getKilogramScale(chartData) {
@@ -75,14 +95,12 @@ ActivityTooltip.propTypes = {
 };
 
 function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
-  const safeSessions = Array.isArray(sessions) ? sessions : [];
-  if (safeSessions.length === 0) {
+  const series = useMemo(() => prepareActivity(sessions), [sessions]);
+  if (!series) {
     return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
   }
 
-  const chartData = toChartData(safeSessions);
-  const repeated = new Set(chartData.map(row => row.weekday)).size < chartData.length;
-  const kilogramScale = getKilogramScale(chartData);
+  const { chartData, repeated, days, ranges, kilogramScale, calorieCeiling } = series;
   const maxDayIndex = chartData.length - 1;
   const resolvedDayIndex =
     Number.isInteger(activeDayIndex) && activeDayIndex >= -1 && activeDayIndex <= maxDayIndex
@@ -92,9 +110,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
   const page = Math.floor(Math.max(0, resolvedDayIndex) / PAGE_SIZE);
   const offset = page * PAGE_SIZE;
   const visible = chartData.slice(offset, offset + PAGE_SIZE);
-  const pages = Math.ceil(chartData.length / PAGE_SIZE);
-  // A change of page must not change the visual scale of a measurement.
-  const calorieCeiling = Math.max(1, ...chartData.map(row => row.calories));
+
   function handleChartPointer(chartState) {
     const idx = Number(chartState?.activeTooltipIndex);
     if (
@@ -132,19 +148,12 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
           </div>
 
           <div className="activity-scrubber-row">
-            {pages > 1 && (
+            {ranges.length > 1 && (
               <label className="activity-period">Relevés
                 <select value={page} onChange={event => onSelectDay(Number(event.target.value) * PAGE_SIZE)}>
-                  {Array.from({ length: pages }, (_, index) => {
-                    const start = index * PAGE_SIZE;
-                    const end = Math.min(start + PAGE_SIZE, chartData.length) - 1;
-                    const date = i => safeSessions[i].day.split("-").reverse().join("/");
-                    return (
-                      <option key={start} value={index}>
-                        {date(start)}{end !== start && ` – ${date(end)}`}
-                      </option>
-                    );
-                  })}
+                  {ranges.map((range, index) => (
+                    <option key={range} value={index}>{range}</option>
+                  ))}
                 </select>
               </label>
             )}
@@ -154,11 +163,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
               label="Inspecter un jour avec les flèches gauche et droite"
               selected={resolvedDayIndex}
               onSelect={onSelectDay}
-              days={chartData.map((entry, idx) => ({
-                key: safeSessions[idx].day,
-                name: `${WEEKDAYS[activityWeekday(safeSessions[idx].day) - 1]} ${safeSessions[idx].day.split("-").reverse().join("/")} · ${formatMeasure(entry.kilogram)} kg · ${formatMeasure(entry.calories)} kcal`,
-                text: repeated ? entry.date : entry.weekday.slice(0, 3),
-              }))}
+              days={days}
             />
           </div>
         </div>
@@ -167,7 +172,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
       <div className="day-summary tabular" data-testid="activity-inspect-pill" role="status">
         {activePoint ? (
           <>
-            <strong>{activePoint.weekday} {String(safeSessions[resolvedDayIndex].day).split("-").reverse().join("/")}</strong>
+            <strong>{activePoint.weekday} {activePoint.fullDate}</strong>
             <span>{formatMeasure(activePoint.kilogram)} kg · {formatMeasure(activePoint.calories)} kcal</span>
             <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${formatMeasure(averageMinutes)} min`}</b></span>
           </>
@@ -195,10 +200,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             <XAxis
               dataKey="dayLabel"
               interval={0}
-              tickFormatter={value => {
-                const row = chartData[Number(value) - 1];
-                return repeated ? row.date : row.weekday.slice(0, 3);
-              }}
+              tickFormatter={value => days[Number(value) - 1].text}
               tickLine={false}
               axisLine={false}
               tick={{ fill: "#596272", fontSize: repeated ? 11 : 12, fontWeight: repeated ? 400 : 600 }}
