@@ -38,6 +38,13 @@ async function check(page) {
   const lines = require('node:fs').readFileSync(await csv.path(), 'utf8').trim().split('\r\n')
   assert.equal(lines.length, 8)
   assert.equal(lines[1], '2020-07-01;80;240;45')
+  await page.emulateMedia({ media: 'print' })
+  assert.equal(await page.locator('.reading-grid table:visible').count(), 4)
+  assert(await page.locator('.dashboard').isHidden())
+  assert(await page.locator('.reading-actions').isHidden())
+  assert.match(await page.locator('.report-heading').innerText(), /12 %/)
+  assert.doesNotMatch(await page.locator('body').innerText(), /Karl|Cecilia/)
+  await page.emulateMedia({ media: 'screen' })
   assert.equal(await page.locator('.keydata-bar').count(), 3)
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
   const spacing = await page.addStyleTag({ content:

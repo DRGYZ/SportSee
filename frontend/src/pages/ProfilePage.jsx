@@ -40,6 +40,7 @@ function ProfileDashboard({ id }) {
   }, [id, attempt]);
 
   const targetData = dashState.current;
+  const nutrition = targetData?.user.keyData;
 
   const profileDelta = useMemo(
     () => computeProfileDelta(dashState.previous, targetData),
@@ -104,38 +105,58 @@ function ProfileDashboard({ id }) {
       />
       <details className="page-card readings tabular" key={id} open={preferences.tables}>
         <summary>Consulter les chiffres des graphiques</summary>
-        {targetData.activity.sessions.length > 0 && (
-          <a className="page-link page-link-secondary"
-            href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(
-              targetData.activity.sessions, targetData.averageSessions.sessions,
-            ))}`}
-            download={`sportsee-${targetData.user.id}-${targetData.activity.sessions[0].day}.csv`}>
-            Télécharger l’activité (CSV)
-          </a>
-        )}
+        <div className="reading-actions">
+          <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>
+            Imprimer le bilan
+          </button>
+          {targetData.activity.sessions.length > 0 && (
+            <a className="page-link page-link-secondary"
+              href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(
+                targetData.activity.sessions, targetData.averageSessions.sessions,
+              ))}`}
+              download={`sportsee-${targetData.user.id}-${targetData.activity.sessions[0].day}.csv`}>
+              Télécharger l’activité (CSV)
+            </a>
+          )}
+        </div>
+        <div className="report-heading">
+          <h1>SportSee · Bilan individuel</h1>
+          <p>Objectif du jour atteint à {targetInsights.scorePercent} %</p>
+        </div>
         <div className="reading-grid">
           <table>
             <caption>Activité quotidienne</caption>
             <thead><tr><th>Date</th><th>kg</th><th>kcal</th></tr></thead>
-            <tbody>{targetData.activity.sessions.map(row => (
+            <tbody>{!targetData.activity.sessions.length ? <tr><td colSpan={3}>Aucun relevé</td></tr> : targetData.activity.sessions.map(row => (
               <tr key={row.day}><th scope="row">{row.day.split("-").reverse().join("/")}</th>
                 <td>{row.kilogram}</td><td>{row.calories}</td></tr>
             ))}</tbody>
           </table>
           <table>
-            <caption>Durée moyenne</caption>
-            <tbody>{targetData.averageSessions.sessions.map(row => (
+            <caption>Séances · moyennes par jour</caption>
+            <tbody>{!targetData.averageSessions.sessions.length ? <tr><td colSpan={2}>Aucun relevé</td></tr> : targetData.averageSessions.sessions.map(row => (
               <tr key={row.day}><th scope="row">{["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"][row.day - 1]}</th>
                 <td>{row.sessionLength} min</td></tr>
             ))}</tbody>
           </table>
           <table>
             <caption>Performances</caption>
-            <tbody>{targetData.performance.categories.map(row => (
+            <tbody>{!targetData.performance.categories.length ? <tr><td colSpan={2}>Aucun relevé</td></tr> : targetData.performance.categories.map(row => (
               <tr key={row.labelFr}><th scope="row">{row.labelFr}</th><td>{row.value}</td></tr>
             ))}</tbody>
           </table>
+          <table>
+            <caption>Nutrition</caption>
+            <tbody>
+              <tr><th scope="row">Énergie</th><td>{nutrition.calorieCount} kcal</td></tr>
+              <tr><th scope="row">Protéines</th><td>{nutrition.proteinCount} g</td></tr>
+              <tr><th scope="row">Glucides</th><td>{nutrition.carbohydrateCount} g</td></tr>
+              <tr><th scope="row">Lipides</th><td>{nutrition.lipidCount} g</td></tr>
+            </tbody>
+          </table>
         </div>
+        <p className="reading-note">Les durées sont des moyennes par jour de semaine.
+          Leur somme décrit une semaine type, sans mesurer la durée réelle des séances aux dates affichées.</p>
       </details>
       {isDebugEnabled ? (
         <details className="debug-panel">

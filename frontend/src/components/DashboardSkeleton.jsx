@@ -186,8 +186,8 @@ function DashboardSkeleton({
         <article className="panel synth-card">
           <div className="synth-top">
             <div>
-              <p className="panel-kicker">Cadence · L–D</p>
-              <h2 className="panel-title">Volume d’entraînement</h2>
+              <p className="panel-kicker">Somme des moyennes</p>
+              <h2 className="panel-title">Semaine type</h2>
             </div>
             {averageSessions.length > 0 && <span className="synth-badge tabular">{insights.activeDaysLabel}</span>}
           </div>

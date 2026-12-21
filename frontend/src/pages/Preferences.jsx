@@ -57,7 +57,7 @@ function Member({ id, data, reload }) {
       <dl className="member-stats tabular">
         <dt>Objectif du jour</dt><dd>{stats.scorePercent} %</dd>
         <dt>Jours actifs</dt><dd>{stats.activeDaysLabel}</dd>
-        <dt>Sessions</dt><dd>{stats.totalDays ? `${stats.sessionTotal} min` : "—"}</dd>
+        <dt>Semaine type</dt><dd>{stats.totalDays ? `${stats.sessionTotal} min` : "—"}</dd>
         <dt>Dépense</dt><dd>{stats.kilograms.length ? `${stats.burnTotal.toLocaleString("fr-FR")} kcal` : "—"}</dd>
       </dl>
       <Link className="page-link" to={`/user/${id}`}>Voir le profil de {data.user.firstName}</Link>

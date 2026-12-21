@@ -68,6 +68,7 @@ test("computes weekly synthesis insights, macro shares, and profile deltas from 
   assert.equal(karlInsights.burnTotal, 1742);
   assert.equal(karlInsights.sessionTotal, 208);
   assert.equal(karlInsights.activeDaysCount, 5);
+  assert.equal(karlInsights.sessionMeanLabel, "41,6 min / jour actif");
   assert.equal(karlInsights.peakBurnCalories, 390);
   assert.equal(karl.activity.sessions[karlInsights.peakBurnIndex].day, "2020-07-07");
   assert.equal(karlInsights.peakBurnDayName, "Mar.");

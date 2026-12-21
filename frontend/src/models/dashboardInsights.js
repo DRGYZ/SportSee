@@ -178,7 +178,7 @@ export function computeDashboardInsights(dashboard) {
   const activeDaysShort = `${activeDaysCount}/${totalDays} j`;
   const sessionMeanValue =
     activeDaysCount > 0 ? (sessionTotal / activeDaysCount).toFixed(1) : "0.0";
-  const sessionMeanLabel = !activeDaysCount ? "" : `${sessionMeanValue} min / séance`;
+  const sessionMeanLabel = !activeDaysCount ? "" : `${sessionMeanValue.replace(".", ",")} min / jour actif`;
 
   let peakSessionIndex = lengths.length > 0 ? 0 : -1;
   for (let i = 1; i < lengths.length; i += 1) {
@@ -240,7 +240,7 @@ export function computeDashboardInsights(dashboard) {
       : "Complétez vos séances pour situer vos qualités athlétiques.";
 
   const summary = [];
-  if (totalDays) summary.push(`${activeDaysCount}/${totalDays} jours actifs (${sessionTotal} min)`);
+  if (totalDays) summary.push(`Semaine type · ${activeDaysCount}/${totalDays} j actifs (${sessionTotal} min)`);
   if (kilograms.length > 1) summary.push(`évolution de masse de ${weightDeltaFormatted} (${weightRange})`);
   if (kilograms.length === 1) summary.push(`poids relevé de ${endKg} kg`);
   if (calories.length > 1) summary.push(`pic à ${peakBurnCalories} kcal (${peakBurnDayName})`);

@@ -28,6 +28,10 @@ Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les j
 
 Le total calorique affiché vient du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
 
+Les durées moyennes décrivent une semaine type. Par exemple, pour Karl, les cinq jours actifs cumulent 208 minutes de moyennes, soit 41,6 minutes par jour actif. Le détail des séances effectuées aux dates des pesées reste inconnu.
+
+Dans le tableau ouvert, « Imprimer le bilan » regroupe l’objectif, les relevés, les moyennes, les performances et la nutrition. Le contenu imprimé omet le nom et l’âge. Désactivez les en-têtes et pieds de page du navigateur si vous souhaitez aussi masquer le titre de la page et son adresse.
+
 Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
 
 ## Utiliser l’API Express

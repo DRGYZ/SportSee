@@ -1663,3 +1663,35 @@ body {
     background: CanvasText;
   }
 }
+
+.reading-actions { display: flex; flex-wrap: wrap; gap: 0 .75rem; margin-bottom: 1.25rem; }
+.report-heading { display: none; }
+.reading-note { font-size: .9rem; line-height: 1.55; margin: 1.25rem 0 0; }
+
+@media print {
+  :is(html, body, #app, .app-shell):has(.readings[open]) {
+    background: white;
+    color: black;
+  }
+  .app-shell:has(.readings[open]) :is(.skip-link, .dashboard, .debug-panel, .reading-actions, summary),
+  .app-shell:has(.readings[open]) > :not(.body-shell),
+  .body-shell:has(.readings[open]) > :not(main) { display: none; }
+  #app:has(.readings[open]),
+  .app-shell:has(.readings[open]),
+  .app-shell:has(.readings[open]) :is(.body-shell, main, .readings) {
+    display: block;
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+    max-width: none;
+    container-type: normal;
+    border: none;
+    box-shadow: none;
+  }
+  .report-heading { display: block; border-bottom: 2pt solid; margin-bottom: 18pt; }
+  .report-heading h1 { font-size: 19pt; }
+  .reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18pt; }
+  .reading-grid table { font-size: 10pt; break-inside: avoid; }
+  .reading-grid caption { text-align: left; color: black; }
+  .reading-note { font-size: 10pt; }
+}
