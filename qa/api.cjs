@@ -112,7 +112,7 @@ module.exports = async function checkApi(page, app) {
 
   scenario = 'empty'
   await page.goto(app + '/user/18/')
-  await page.locator('.dashboard').waitFor()
+  await page.locator('#activity').waitFor()
   const toggle = page.locator('.weekly-toggle')
   if (await toggle.isVisible()) await toggle.click()
   await page.locator('.weekly-strip').waitFor()

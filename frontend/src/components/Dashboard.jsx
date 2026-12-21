@@ -1,6 +1,5 @@
 import React, { useCallback, useId, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import ProfileSwitcher from "./ProfileSwitcher";
 import ActivityChart from "./charts/ActivityChart";
 import AverageSessionsChart from "./charts/AverageSessionsChart";
 import PerformanceRadar from "./charts/PerformanceRadar";
@@ -73,9 +72,7 @@ WeightSparkline.propTypes = {
 };
 
 function Dashboard({
-  userId = "12",
   firstName = "Utilisateur",
-  age = null,
   activitySessions = [],
   averageSessions = [],
   performanceCategories = [],
@@ -85,7 +82,6 @@ function Dashboard({
   inspection = null,
 }) {
   const [expanded, setExpanded] = useState(false);
-  const normalizedUserId = String(userId ?? "12");
 
   const { sessionForActivity, activityForSession } = useMemo(
     () => matchWeekdays(activitySessions, averageSessions),
@@ -115,26 +111,7 @@ function Dashboard({
   const { proteinShare, carbShare, lipidShare } = insights.macros;
 
   return (
-    <section className="dashboard" aria-label={`Tableau de bord de l’athlète ${normalizedUserId}`}>
-      <header className="dashboard-header">
-        <div className="dashboard-header-main">
-          <div className="athlete-eyebrow">
-            <span className="dir-tag">Chronomètre &amp; Piste</span>
-            <span className="athlete-meta tabular">
-              {age ? `${age} ans · ` : ""}{insights.period}
-            </span>
-          </div>
-
-          <h1 className="dashboard-title">
-            <span className="dashboard-greeting">Bonjour </span>
-            <span className="dashboard-first-name">{firstName}</span>
-          </h1>
-          <p className="dashboard-subtitle">{insights.heroSubtitle}</p>
-        </div>
-
-        <ProfileSwitcher userId={normalizedUserId} />
-      </header>
-
+    <>
       {profileDelta && (
         <div className="switch-delta-banner has-delta" role="status">
           <div className="switch-delta-main">
@@ -314,14 +291,12 @@ function Dashboard({
           </div>
         </aside>
       </div>
-    </section>
+    </>
   );
 }
 
 Dashboard.propTypes = {
-  userId: PropTypes.string,
   firstName: PropTypes.string,
-  age: PropTypes.number,
   activitySessions: PropTypes.arrayOf(
     PropTypes.shape({
       day: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),

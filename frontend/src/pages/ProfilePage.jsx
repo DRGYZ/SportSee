@@ -119,33 +119,54 @@ function ProfileDashboard({ id }) {
   }
 
   if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
-  if (charts === undefined && !reading && !light && requestedKey !== location.key) return (
-    <section className="page-card">
-      <title>Profil · SportSee</title>
-      <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
-      <p className="page-subtitle" role="status">Chargement des graphiques…</p>
-      <button className="page-link" type="button" onClick={() => setReadingKey(location.key)}>
-        Lire les chiffres sans attendre
-      </button>
-    </section>
-  );
+  const pending = charts === undefined && !reading && !light && requestedKey !== location.key;
+  const { age, firstName } = targetData.user;
 
   return (
     <>
-      <title>{`${targetData.user.firstName} · SportSee`}</title>
-      {Dashboard ? <Dashboard
-        key={inspection ? id + location.hash : id}
-        inspection={inspection}
-        userId={String(targetData.user?.id ?? id)}
-        firstName={targetData.user.firstName}
-        age={targetData.user.age}
-        activitySessions={targetData.activity.sessions}
-        averageSessions={targetData.averageSessions.sessions}
-        performanceCategories={targetData.performance.categories}
-        keyData={targetData.user.keyData}
-        targetInsights={targetInsights}
-        profileDelta={profileDelta}
-      /> : (
+      <title>{`${firstName} · SportSee`}</title>
+      {pending || Dashboard ? (
+        <section className="dashboard" aria-label={`Tableau de bord de l’athlète ${id}`}>
+          <header className="dashboard-header">
+            <div className="dashboard-header-main">
+              <div className="athlete-eyebrow">
+                <span className="dir-tag">Chronomètre &amp; Piste</span>
+                <span className="athlete-meta tabular">
+                  {age ? `${age} ans · ` : ""}{targetInsights.period}
+                </span>
+              </div>
+
+              <h1 className="dashboard-title">
+                <span className="dashboard-greeting">Bonjour </span>
+                <span className="dashboard-first-name">{firstName}</span>
+              </h1>
+              <p className="dashboard-subtitle">{targetInsights.heroSubtitle}</p>
+            </div>
+
+            <ProfileSwitcher userId={id} />
+          </header>
+          {pending ? (
+            <div className="page-card">
+              <p className="page-subtitle" role="status">Chargement des graphiques…</p>
+              <button className="page-link" type="button" onClick={() => setReadingKey(location.key)}>
+                Lire les chiffres sans attendre
+              </button>
+            </div>
+          ) : (
+            <Dashboard
+              key={inspection ? id + location.hash : id}
+              inspection={inspection}
+              firstName={firstName}
+              activitySessions={targetData.activity.sessions}
+              averageSessions={targetData.averageSessions.sessions}
+              performanceCategories={targetData.performance.categories}
+              keyData={targetData.user.keyData}
+              targetInsights={targetInsights}
+              profileDelta={profileDelta}
+            />
+          )}
+        </section>
+      ) : (
         <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
           <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
           <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
@@ -179,12 +200,12 @@ function ProfileDashboard({ id }) {
           )}
         </section>
       )}
-      <Readings
+      {!pending && <Readings
         key={id}
         data={targetData}
         scoreLabel={targetInsights.scoreLabel}
         open={!Dashboard || preferences.tables}
-      />
+      />}
       {isDebugEnabled ? (
         <details className="debug-panel">
           <summary>Données du profil</summary>
