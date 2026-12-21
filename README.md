@@ -4,6 +4,8 @@ Tableau de bord sportif réalisé pour OpenClassrooms. Le frontend React et Rech
 
 [Démo publiée](https://drgyz.github.io/SportSee/)
 
+Si le démarrage prend plus de trois secondes, un message propose de recharger la page. Vous pouvez aussi attendre. Le lien initial reste intact dans les deux cas.
+
 Sous « Consulter les chiffres des graphiques », choisissez les dates du premier et du dernier relevé à imprimer ou à télécharger. Le bilan indique le nombre de relevés, les jours couverts et l’écart de poids entre les deux dates. Les jours absents ne sont pas comptés comme des zéros. Les autres tableaux restent indépendants de cette période. Si vous quittez le site avec ce tableau ouvert, Précédent retrouve la période tant que ses deux dates existent encore. Seuls le numéro du profil et les deux dates sont ajoutés à cette entrée d’historique, sans les mesures.
 
 ## Démarrer la démo
