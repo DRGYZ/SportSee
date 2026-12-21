@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { activitySummary } from "./dashboardInsights.js";
 import { activityCsv, comparisonCsv } from "./activityCsv.js";
 
 test("French CSV aligns weekday averages with dates, preserving rest and unknown values", () => {
@@ -34,4 +35,12 @@ test("custom axis labels remain single text fields in the score export", () => {
     "Axe;Profil 12 (pts);Profil 18 (pts);Axe commun",
     `"'=1;""test"" axe";0;;Non`,
   ]);
+});
+
+test("activity exports distinguish calendar coverage, measured zeros and fractional changes", () => {
+  const first = { day: "2024-02-28", kilogram: 70.5, calories: 0 };
+  const last = { day: "2024-03-01", kilogram: 70.7, calories: 150.25 };
+  assert.equal(activitySummary([]), "");
+  assert.equal(activitySummary([first]), "1 relevé · 0 kcal");
+  assert.equal(activitySummary([first, last]), "2 relevés sur 3 jours · 150,25 kcal au total · Écart de poids +0,2 kg");
 });

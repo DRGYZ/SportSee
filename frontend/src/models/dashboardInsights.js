@@ -325,6 +325,19 @@ export function computeDashboardInsights(dashboard) {
   };
 }
 
+// Endpoints refer to sorted, validated observations. Never fill gaps with
+// zeroes or treat a weekday average as an observed session on that date.
+export function activitySummary(rows) {
+  if (!rows.length) return "";
+  const first = rows[0];
+  const last = rows.at(-1);
+  const energy = rows.reduce((sum, row) => sum + row.calories, 0);
+  if (rows.length === 1) return `1 relevé · ${formatMeasure(energy)} kcal`;
+  const days = (Date.parse(last.day) - Date.parse(first.day)) / 86400000 + 1;
+  return `${rows.length} relevés sur ${days} jours · ${formatMeasure(energy)} kcal au total · ` +
+    `Écart de poids ${fmtSigned(last.kilogram - first.kilogram, "kg")}`;
+}
+
 function pointGap(difference) {
   const value = Number(difference.toFixed(10));
   if (value !== 0 && tenth.format(Math.abs(value)) === "0") {

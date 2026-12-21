@@ -77,6 +77,10 @@ module.exports = async function checkApi(page, app) {
   await page.locator('.readings summary').click()
   assert.match(await page.locator('.reading-grid').innerText(), /80,25.*700,75.*45,4/s)
 
+  await page.locator('.report-range select').first().selectOption('6')
+  assert.match(await page.locator('.report-total').innerText(), /2 relevés sur 2 jours.*1\s090,75 kcal.*\+4,25 kg/)
+  assert.equal(await page.locator('.reading-grid time').count(), 2)
+
   await page.goto(app + '/community/?mesure=calories')
   const extra = page.locator('tr').filter({ has: page.locator('time[datetime="2020-07-08"]') })
   await extra.waitFor()
@@ -115,6 +119,7 @@ module.exports = async function checkApi(page, app) {
   assert.match(await page.locator('.weekly-strip').innerText(), /Aucun relevé de poids/)
   assert.equal(await page.locator('.day-summary').count(), 0)
   assert.equal(await page.locator('.readings a[download]').count(), 0)
+  assert.equal(await page.locator('.report-range').count(), 0)
 
   await page.goto(app + '/community/?mesure=performance')
   await page.getByText('Aucun score enregistré.').waitFor()

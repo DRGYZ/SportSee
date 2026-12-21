@@ -4,6 +4,8 @@ Tableau de bord sportif réalisé pour OpenClassrooms. Le frontend React et Rech
 
 [Démo publiée](https://drgyz.github.io/SportSee/)
 
+Sous « Consulter les chiffres des graphiques », choisissez les dates du premier et du dernier relevé à imprimer ou à télécharger. Le bilan indique le nombre de relevés, les jours couverts et l’écart de poids entre les deux dates. Les jours absents ne sont pas comptés comme des zéros. Les autres tableaux restent indépendants de cette période.
+
 ## Démarrer la démo
 
 Avec Node.js 24 et npm :
