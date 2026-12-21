@@ -79,6 +79,11 @@ module.exports = async function checkApi(page, app) {
   await page.locator('.readings summary').click()
   assert.match(await page.locator('.reading-grid').innerText(), /80,25.*700,75.*45,4/s)
 
+  await page.getByRole('button', { name: '7 jours au 08/07/2020' }).click()
+  assert.equal(await page.locator('.reading-grid time').count(), 7)
+  assert.equal(await page.locator('.reading-grid time').first().textContent(), '02/07/2020')
+  await page.getByRole('button', { name: 'Toute la période' }).click()
+  assert.equal(await page.locator('.reading-grid time').count(), 8)
   await page.locator('.report-range select').first().selectOption('6')
   assert.match(await page.locator('.report-total').innerText(), /2 relevés sur 2 jours.*1\s090,75 kcal.*\+4,25 kg/)
   assert.equal(await page.locator('.reading-grid time').count(), 2)

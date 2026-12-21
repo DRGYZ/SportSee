@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activitySummary } from "./dashboardInsights.js";
+import { activitySummary, recentWeekStart } from "./dashboardInsights.js";
 import { activityCsv, comparisonCsv } from "./activityCsv.js";
 
 test("French CSV aligns weekday averages with dates, preserving rest and unknown values", () => {
@@ -43,4 +43,12 @@ test("activity exports distinguish calendar coverage, measured zeros and fractio
   assert.equal(activitySummary([]), "");
   assert.equal(activitySummary([first]), "1 relevé · 0 kcal");
   assert.equal(activitySummary([first, last]), "2 relevés sur 3 jours · 150,25 kcal au total · Écart de poids +0,2 kg");
+});
+
+test("the recent report covers seven calendar days through the newest measurement", () => {
+  const start = (...dates) => recentWeekStart(dates.map(day => ({ day })));
+  assert.equal(start(), 0);
+  assert.equal(start("2024-02-23", "2024-02-24", "2024-02-29", "2024-03-01"), 1);
+  assert.equal(start("2023-12-30", "2024-01-21"), 1);
+  assert.equal(start("2023-12-29", "2024-01-04"), 0);
 });

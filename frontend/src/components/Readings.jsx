@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
-import { WEEKDAYS, activitySummary, formatMeasure } from "../models/dashboardInsights";
+import { WEEKDAYS, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
 
 function Measures({ title, rows }) {
   return (
@@ -45,6 +45,7 @@ function Readings({ data, scoreLabel, open }) {
   const [saved] = useState(() => reportRange(id, sessions));
   const [start, setStart] = useState(saved?.start ?? 0);
   const [end, setEnd] = useState(saved?.end ?? sessions.length - 1);
+  const recent = recentWeekStart(sessions);
   const filtered = start !== 0 || end !== sessions.length - 1;
   useEffect(() => {
     function rememberReport() {
@@ -93,6 +94,12 @@ function Readings({ data, scoreLabel, open }) {
                   <option key={day} value={start + i}>{day.split("-").reverse().join("/")}</option>)}
               </select>
             </label>
+            {recent > 0 && (
+              <button type="button" className="page-link page-link-secondary"
+                onClick={() => { setStart(recent); setEnd(sessions.length - 1); }}>
+                7 jours au {sessions.at(-1).day.split("-").reverse().join("/")}
+              </button>
+            )}
             <button type="button" className="page-link page-link-secondary"
               onClick={() => { setStart(0); setEnd(sessions.length - 1); }}>
               Toute la période

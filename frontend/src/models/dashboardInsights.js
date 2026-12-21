@@ -336,6 +336,14 @@ export function computeDashboardInsights(dashboard) {
   };
 }
 
+// The last seven calendar dates end at the newest reading, even if a
+// device skipped days or the period crosses a month or year boundary.
+export function recentWeekStart(rows) {
+  if (!rows.length) return 0;
+  const from = Date.parse(rows.at(-1).day) - 6 * 86400000;
+  return rows.findIndex(row => Date.parse(row.day) >= from);
+}
+
 // Endpoints refer to sorted, validated observations. Never fill gaps with
 // zeroes or treat a weekday average as an observed session on that date.
 export function activitySummary(rows) {
