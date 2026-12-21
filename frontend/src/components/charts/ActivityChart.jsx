@@ -1,33 +1,22 @@
-import React, { memo, useState } from "react";
+import React, { memo } from "react";
 import PropTypes from "prop-types";
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 
-function normalizeDayLabel(dayValue, index) {
-  if (typeof dayValue === "string") {
-    const parsed = new Date(dayValue);
-    if (!Number.isNaN(parsed.getTime())) {
-      return String(index + 1);
-    }
-  }
-
-  if (typeof dayValue === "number" && Number.isFinite(dayValue)) {
-    return String(dayValue);
-  }
-
-  return String(index + 1);
-}
+import { formatActivityWeekday } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
   return sessions.map((session, index) => ({
-    dayLabel: normalizeDayLabel(session?.day, index),
+    dayLabel: String(index + 1),
+    weekday: formatActivityWeekday(session?.day),
     kilogram: Number(session?.kilogram ?? 0),
     calories: Number(session?.calories ?? 0),
   }));
@@ -81,12 +70,10 @@ ActivityTooltip.propTypes = {
   payload: PropTypes.arrayOf(PropTypes.shape({ dataKey: PropTypes.string, value: PropTypes.number })),
 };
 
-function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = null }) {
+function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
-  const [isPointerInside, setIsPointerInside] = useState(false);
-
   if (safeSessions.length === 0) {
-    return <p className="activity-chart-empty">Aucune donnee d&apos;activite disponible.</p>;
+    return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
   }
 
   const chartData = toChartData(safeSessions);
@@ -97,11 +84,6 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
       ? activeDayIndex
       : maxDayIndex;
   const activePoint = chartData[resolvedDayIndex] ?? chartData[maxDayIndex];
-  const pinnedLeftPercent = Math.min(
-    89,
-    Math.max(10, ((resolvedDayIndex + 0.5) / chartData.length) * 100),
-  );
-
   function handleChartPointer(chartState) {
     const idx = Number(chartState?.activeTooltipIndex);
     if (
@@ -122,8 +104,7 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
           <p className="panel-kicker">01 · Croisement Masse × Dépense</p>
           <h2 className="activity-chart-title panel-title">Activité quotidienne</h2>
           <p className="chart-adds">
-            <strong>Ce qu’il apporte :</strong> relie la variation de masse (kg) à l’intensité
-            calorique brûlée (kCal) jour par jour.
+            Sélectionnez une date pour retrouver le même jour sur la courbe des sessions.
           </p>
         </div>
 
@@ -140,19 +121,17 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
           </div>
 
           <div className="activity-scrubber-row">
-            <span className="day-inspect-pill tabular" data-testid="activity-inspect-pill">
-              {`J${resolvedDayIndex + 1} · ${Math.round(activePoint.kilogram)} kg · ${Math.round(activePoint.calories)} kCal`}
-            </span>
             <div className="day-scrubber-group" role="group" aria-label="Inspecter un jour">
               {chartData.map((entry, idx) => (
                 <button
                   key={entry.dayLabel}
                   type="button"
                   className={`day-scrub-btn${idx === resolvedDayIndex ? " is-active" : ""}`}
+                  aria-label={`${entry.weekday} ${safeSessions[idx].day} · ${entry.kilogram} kg · ${entry.calories} kcal`}
                   aria-pressed={idx === resolvedDayIndex}
                   onClick={() => onSelectDay?.(idx)}
                 >
-                  {`J${idx + 1}`}
+                  {entry.weekday === "—" ? entry.dayLabel : entry.weekday.slice(0, 3)}
                 </button>
               ))}
             </div>
@@ -160,22 +139,12 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
         </div>
       </div>
 
-      <div
-        className="activity-chart-content"
-        onMouseEnter={() => setIsPointerInside(true)}
-        onMouseLeave={() => setIsPointerInside(false)}
-      >
-        {!isPointerInside ? (
-          <div
-            className="activity-pinned-tooltip tabular"
-            style={{ left: `${pinnedLeftPercent}%` }}
-            aria-hidden="true"
-          >
-            <div>{`${Math.round(activePoint.kilogram)} kg`}</div>
-            <div>{`${Math.round(activePoint.calories)} kCal`}</div>
-          </div>
-        ) : null}
-
+      <div className="day-summary tabular" data-testid="activity-inspect-pill" role="status">
+        <strong>{activePoint.weekday} {String(safeSessions[resolvedDayIndex].day).split("-").reverse().join("/")}</strong>
+        <span>{activePoint.kilogram} kg · {Math.round(activePoint.calories)} kcal</span>
+        <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${Math.round(averageMinutes)} min`}</b></span>
+      </div>
+      <div className="activity-chart-content">
         <ResponsiveContainer width="100%" height={224}>
           <BarChart
             data={chartData}
@@ -185,9 +154,18 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
             onMouseMove={handleChartPointer}
             onClick={handleChartPointer}
           >
+            <ReferenceArea
+              yAxisId="kg"
+              x1={activePoint.dayLabel}
+              x2={activePoint.dayLabel}
+              fill="#E11D24"
+              fillOpacity={0.07}
+              stroke="none"
+            />
             <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="dayLabel"
+              tickFormatter={value => chartData[Number(value) - 1]?.weekday.slice(0, 3) ?? value}
               tickLine={false}
               axisLine={false}
               tick={{ fill: "#787F8C", fontSize: 12, fontWeight: 600 }}
@@ -230,6 +208,7 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
 }
 
 ActivityChart.propTypes = {
+  averageMinutes: PropTypes.number,
   sessions: PropTypes.arrayOf(
     PropTypes.shape({
       day: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),

@@ -89,21 +89,35 @@ export function computeMacroShares(keyData = {}) {
   };
 }
 
-function formatActivityWeekday(day) {
+export function activityWeekday(day) {
   // Activity records use YYYY-MM-DD calendar dates. Read them in UTC so the
   // viewer's time zone cannot shift the weekday.
   if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-    return "—";
+    return null;
   }
 
   const date = new Date(`${day}T00:00:00Z`);
   // Reject impossible dates that Date normalizes into the following month.
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) {
-    return "—";
+    return null;
   }
 
   const mondayFirstIndex = (date.getUTCDay() + 6) % 7;
-  return DAY_FULL_LABELS[mondayFirstIndex];
+  return mondayFirstIndex + 1;
+}
+
+export function formatActivityWeekday(day) {
+  return DAY_FULL_LABELS[activityWeekday(day) - 1] ?? "—";
+}
+
+// Dated measurements and weekday averages may start on different days.
+export function matchWeekdays(activity, averages) {
+  const weekdays = activity.map(({ day }) => activityWeekday(day));
+  return {
+    sessionForActivity: weekdays.map(weekday =>
+      weekday === null ? -1 : averages.findIndex(row => row.day === weekday)),
+    activityForSession: averages.map(({ day }) => weekdays.indexOf(day)),
+  };
 }
 
 /**
@@ -181,13 +195,13 @@ export function computeDashboardInsights(dashboard) {
   const peakSessionLength =
     peakSessionIndex >= 0 ? Math.round(lengths[peakSessionIndex]) : 0;
   const peakSessionDayName =
-    peakSessionIndex >= 0 ? (DAY_FULL_LABELS[peakSessionIndex] ?? "Dim.") : "Dim.";
+    DAY_FULL_LABELS[avgSessions[peakSessionIndex]?.day - 1] ?? "—";
 
   const sessionExplain =
     avgSessions.length === 0
       ? "Aucune durée moyenne disponible."
       : restDaysCount > 0
-        ? `Pause de ${restDaysCount} j (0 min) avant une sortie longue de ${peakSessionLength} min (${peakSessionDayName}).`
+        ? `${restDaysCount} j sans séance et durée maximale de ${peakSessionLength} min (${peakSessionDayName}).`
         : `Aucune journée de repos (${activeDaysCount}/${totalDays} j actifs) et bloc soutenu à ${peakSessionLength} min (${peakSessionDayName}).`;
 
   // Goal Progress & Performance Radar

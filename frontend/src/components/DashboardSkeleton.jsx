@@ -9,6 +9,7 @@ import KeyDataCard from "./ui/KeyDataCard";
 import {
   computeDashboardInsights,
   formatInt,
+  matchWeekdays,
 } from "../models/dashboardInsights";
 
 function WeightSparkline({ kilograms }) {
@@ -116,6 +117,16 @@ function DashboardSkeleton({
     },
     [normalizedUserId],
   );
+
+  const { sessionForActivity, activityForSession } = useMemo(
+    () => matchWeekdays(activitySessions, averageSessions),
+    [activitySessions, averageSessions],
+  );
+  const sessionIndex = sessionForActivity[activeDayIndex] ?? -1;
+  const selectSession = useCallback((index) => {
+    const activityIndex = activityForSession[index];
+    if (activityIndex >= 0) handleSelectDay(activityIndex);
+  }, [activityForSession, handleSelectDay]);
 
   const roundedWeightDelta = Math.round(animatedInsights.weightDeltaNum);
   const animatedWeightDeltaText =
@@ -267,6 +278,7 @@ function DashboardSkeleton({
           <article id="activity" className="panel panel-activity anchor-section" aria-label="Graphique d’activité quotidienne">
             <ActivityChart
               sessions={activitySessions}
+              averageMinutes={averageSessions[sessionIndex]?.sessionLength}
               activeDayIndex={activeDayIndex}
               onSelectDay={handleSelectDay}
             />
@@ -275,8 +287,8 @@ function DashboardSkeleton({
             <article id="sessions" className="panel panel-small panel-sessions anchor-section">
               <AverageSessionsChart
                 sessions={averageSessions}
-                activeDayIndex={activeDayIndex}
-                onSelectDay={handleSelectDay}
+                activeDayIndex={sessionIndex}
+                onSelectDay={selectSession}
                 totalMinutes={animatedInsights.sessionTotal}
                 activeDaysShort={resolvedTargetInsights.activeDaysShort}
               />

@@ -761,17 +761,6 @@ body {
   justify-content: flex-end;
 }
 
-.day-inspect-pill {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  white-space: nowrap;
-}
-
 .day-scrubber-group {
   display: inline-flex;
   padding: 2px;
@@ -808,25 +797,6 @@ body {
   position: relative;
   width: 100%;
   height: 224px;
-}
-
-.activity-pinned-tooltip {
-  position: absolute;
-  top: 4px;
-  transform: translateX(-50%);
-  background: var(--accent);
-  color: #FFFFFF;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1.45;
-  padding: 5px 9px;
-  border-radius: 7px;
-  box-shadow: 0 8px 18px rgba(225, 29, 36, 0.25);
-  pointer-events: none;
-  white-space: nowrap;
-  z-index: 4;
-  transition: left 200ms var(--ease-out-expo);
 }
 
 .activity-tooltip {
@@ -1633,3 +1603,21 @@ body {
 .readings caption { color: var(--accent-ink); font-weight: 700; padding-bottom: .75rem; }
 .readings th, .readings td { padding: .4rem; border-bottom: 1px solid var(--border); text-align: right; }
 .readings th:first-child { text-align: left; }
+
+.day-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem 1rem;
+  padding: .8rem 1rem;
+  margin: .8rem 0;
+  background: var(--bg-canvas);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font-size: .85rem;
+}
+.day-summary strong, .day-summary b { color: var(--ink); }
+.day-scrub-btn { min-height: 34px; }
+@media (max-width: 760px) { .day-scrub-btn { min-height: 44px; } }

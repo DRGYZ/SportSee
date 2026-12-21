@@ -50,7 +50,7 @@ function AverageSessionsChart({
   const [hoverX, setHoverX] = useState(null);
 
   if (safeSessions.length === 0) {
-    return <p className="average-sessions-empty">Aucune donnee de session disponible.</p>;
+    return <p className="average-sessions-empty">Aucune donnée de session disponible.</p>;
   }
 
   const chartData = toChartData(safeSessions);
@@ -59,7 +59,7 @@ function AverageSessionsChart({
     Number.isInteger(activeDayIndex) && activeDayIndex >= 0 && activeDayIndex <= maxIdx
       ? activeDayIndex
       : maxIdx;
-  const activeSession = chartData[resolvedDayIndex] ?? chartData[maxIdx];
+  const activeSession = activeDayIndex === -1 ? null : chartData[resolvedDayIndex];
   const dayPercentLeft = Math.round(((resolvedDayIndex + 0.5) / chartData.length) * 100);
   const pillLeft = Math.min(86, Math.max(14, dayPercentLeft));
 
@@ -81,7 +81,7 @@ function AverageSessionsChart({
       Number.isInteger(idx) &&
       idx >= 0 &&
       idx < chartData.length &&
-      idx !== resolvedDayIndex
+      (!activeSession || idx !== resolvedDayIndex)
     ) {
       onSelectDay?.(idx);
     }
@@ -91,7 +91,7 @@ function AverageSessionsChart({
     <div className="average-sessions-chart">
       <div
         className={`average-sessions-hover-overlay${hoverX !== null ? " is-hovering" : ""}`}
-        style={{ left: hoverX !== null ? hoverX : `${dayPercentLeft}%` }}
+        style={{ left: hoverX ?? (activeSession ? `${dayPercentLeft}%` : "100%") }}
       />
       <div className="average-sessions-inner">
         <div>
@@ -104,7 +104,7 @@ function AverageSessionsChart({
         </div>
 
         <div className="average-sessions-content">
-          {hoverX === null ? (
+          {hoverX === null && activeSession ? (
             <div
               className="sessions-active-pill tabular"
               style={{ left: `${pillLeft}%` }}
@@ -153,7 +153,9 @@ function AverageSessionsChart({
 
         <div className="sessions-foot tabular">
           <span data-testid="sessions-day-readout">
-            {`${DAY_FULL_LABELS[resolvedDayIndex] ?? "Dim."} : ${Math.round(activeSession.sessionLength)} min`}
+            {activeSession
+              ? `${DAY_FULL_LABELS[safeSessions[resolvedDayIndex].day - 1] ?? "—"} : ${Math.round(activeSession.sessionLength)} min`
+              : "Jour sans donnée"}
           </span>
           <span>{`${Math.round(computedTotal)} min · ${computedDaysShort}`}</span>
         </div>

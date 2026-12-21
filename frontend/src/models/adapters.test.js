@@ -10,6 +10,7 @@ import {
   computeMacroShares,
   computeProfileDelta,
   formatInt,
+  matchWeekdays,
 } from "./dashboardInsights.js";
 
 test("normalizes both score fields used by the demo profiles", () => {
@@ -154,4 +155,21 @@ test("keeps the peak value and shows an unknown weekday for missing or invalid d
     assert.equal(insights.peakBurnCalories, 350);
     assert.equal(insights.defaultDayIndex, 1);
   }
+});
+
+test("links Wednesday through Tuesday measurements to Monday-first averages", () => {
+  const activity = fixtures.activity[0].sessions;
+  const averages = fixtures.averageSessions[0].sessions;
+  const links = matchWeekdays(activity, averages);
+  assert.deepEqual(links.sessionForActivity, [2, 3, 4, 5, 6, 0, 1]);
+  assert.deepEqual(links.activityForSession, [5, 6, 0, 1, 2, 3, 4]);
+  assert.equal(averages[links.sessionForActivity[0]].sessionLength, 45);
+});
+
+test("supports incomplete or unordered records without inventing matches", () => {
+  const activity = [{ day: "2020-07-01" }, { day: "2020-02-31" }, { day: "2020-07-03" }];
+  const averages = [{ day: 7 }, { day: 3 }];
+  assert.deepEqual(matchWeekdays(activity, averages), {
+    sessionForActivity: [1, -1, -1], activityForSession: [-1, 0],
+  });
 });
