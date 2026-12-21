@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
+import { comparisonCsv } from "../models/activityCsv";
 import { compareWeek } from "../models/compareWeek";
 import { computeDashboardInsights } from "../models/dashboardInsights";
 
@@ -143,6 +144,13 @@ function WeekChart({ profiles }) {
             </tr></tfoot>
           )}
         </table>
+      )}
+      {days.length > 0 && (
+        <a className="page-link page-link-secondary"
+          href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(days, metric, profiles.map(profile => profile.user.id)))}`}
+          download={`sportsee-comparatif-${metric}.csv`}>
+          Télécharger les {dated ? "calories" : "durées"} (CSV)
+        </a>
       )}
     </section>
   );

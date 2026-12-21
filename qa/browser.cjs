@@ -115,6 +115,14 @@ async function check(page) {
   const julyFirst = page.locator('.week-table tr').filter({ has: page.locator('time[datetime="2020-07-01"]') })
   assert.equal(await julyFirst.locator('td').first().innerText(), '240 kcal')
 
+  const exported = page.waitForEvent('download')
+  await page.locator('.week-compare a[download]').click()
+  const file = await exported
+  assert.equal(file.suggestedFilename(), 'sportsee-comparatif-calories.csv')
+  const rows = require('node:fs').readFileSync(await file.path(), 'utf8').trim().split('\r\n')
+  assert.equal(rows[0], 'Date;Profil 12 (kcal);Profil 18 (kcal);Jour commun')
+  assert.match(rows[1], /^2020-07-01;240;[0-9]+;Oui$/)
+
   const larger = await page.addStyleTag({ content:
     'html{font-size:150%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
   await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '24px')
