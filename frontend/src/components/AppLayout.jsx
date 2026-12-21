@@ -1,12 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatch } from "react-router-dom";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 
 function AppLayout() {
   const location = useLocation();
+  const main = useRef(null);
+  const lastPath = useRef(location.pathname);
   useEffect(() => {
-    if (!location.hash) window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    const changed = lastPath.current !== location.pathname;
+    lastPath.current = location.pathname;
+    if (location.hash) return;
+    if (changed) main.current.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [location]);
   const [preferences, setPreferences] = useState(() => {
     try {
@@ -29,10 +35,13 @@ function AppLayout() {
   const currentUserId = useMatch("/user/:id")?.params.id ?? preferences.profile;
   return (
     <div className="app-shell">
+      <button type="button" className="skip-link" onClick={() => main.current.focus()}>
+        Aller au contenu
+      </button>
       <Header userId={currentUserId} />
       <div className="body-shell">
         <Sidebar userId={currentUserId} />
-        <main className="main-content">
+        <main className="main-content" ref={main} tabIndex={-1}>
           <Outlet context={{ preferences, update, temporary }} />
         </main>
       </div>

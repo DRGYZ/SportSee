@@ -17,6 +17,7 @@ const AVAILABLE_USERS = [
 function HomePage() {
   return (
     <section className="page-card">
+      <title>Accueil · SportSee</title>
       <p className="page-kicker">Accueil</p>
       <h1 className="page-title">Bienvenue sur SportSee</h1>
       <p className="page-subtitle">

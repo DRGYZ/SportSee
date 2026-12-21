@@ -67,6 +67,7 @@ function ProfileDashboard({ id }) {
     const isMissing = activeError.status === 404;
     return (
       <section className="page-card">
+        <title>{isMissing ? "Profil introuvable · SportSee" : "Profil indisponible · SportSee"}</title>
         <h1 className="page-title">{isMissing ? "Profil introuvable" : "Tableau de bord indisponible"}</h1>
         <p className="page-subtitle" role="alert">
           {isMissing ? "Choisissez un profil depuis l’accueil." : "Les données n’ont pas pu être chargées."}
@@ -82,10 +83,11 @@ function ProfileDashboard({ id }) {
     );
   }
 
-  if (!ready) return <p role="status">Chargement…</p>;
+  if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
 
   return (
     <>
+      <title>{`${targetData.user.firstName} · SportSee`}</title>
       <DashboardSkeleton
         key={targetData.user.id}
         userId={String(targetData.user?.id ?? id)}

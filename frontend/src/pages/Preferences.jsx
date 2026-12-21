@@ -8,6 +8,7 @@ export function Settings() {
   const { preferences, update, temporary } = useOutletContext();
   return (
     <section className="page-card">
+      <title>Réglages · SportSee</title>
       <h1 className="page-title">Réglages</h1>
       <p className="page-subtitle" role="status">
         {temporary ? "Choix temporaires, stockage indisponible." : "Vos choix sont enregistrés dans ce navigateur."}
@@ -112,6 +113,7 @@ export function Community() {
   const second = useMember("18");
   return (
     <section className="page-card">
+      <title>Communauté · SportSee</title>
       <p className="page-kicker">Communauté</p>
       <h1 className="page-title">La semaine des athlètes</h1>
       <p className="page-subtitle">Comparez les deux profils de démonstration sur leurs sept jours de suivi.</p>

@@ -13,7 +13,7 @@ function App() {
         <Route path="/" element={<Navigate to="/user/12" replace />} />
         <Route path="/home" element={<HomePage />} />
         <Route path="/user/:id" element={
-          <Suspense fallback={<p role="status">Chargement…</p>}>
+          <Suspense fallback={<><title>Profil · SportSee</title><p role="status">Chargement…</p></>}>
             <ProfilePage />
           </Suspense>
         } />

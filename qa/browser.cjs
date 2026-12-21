@@ -10,6 +10,10 @@ const base = pages ? '/SportSee' : ''
 
 async function check(page) {
   await page.goto(origin + base + '/settings/')
+  await page.keyboard.press('Tab')
+  await page.locator('.skip-link:focus').waitFor()
+  await page.keyboard.press('Enter')
+  await page.locator('main:focus').waitFor()
   await page.locator('select').selectOption('18')
   await page.locator('input[type=checkbox]').check()
   await page.reload()
@@ -18,6 +22,7 @@ async function check(page) {
   assert.match(await page.locator('main').innerText(), /Cecilia/)
   await page.goto(origin + base + '/user/12/#sessions')
   await page.locator('#sessions:focus').waitFor()
+  assert.equal(await page.title(), 'Karl · SportSee')
   assert.equal(await page.locator('.keydata-bar').count(), 3)
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
   await page.locator('.day-scrub-btn').first().click()
@@ -27,6 +32,7 @@ async function check(page) {
   await page.waitForFunction(() => document.activeElement.id === 'score')
   await page.locator('a[href$="/community"]').click()
   await page.locator('.member-stats').nth(1).waitFor()
+  assert.equal(await page.title(), 'Communauté · SportSee')
   const wednesday = page.locator('.week-table tbody tr').nth(2).locator('td').first()
   assert.equal(await wednesday.innerText(), '45 min')
   await page.getByRole('button', { name: 'Calories brûlées' }).click()
