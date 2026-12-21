@@ -22,7 +22,6 @@ function Header({ userId = "12" }) {
           <NavLink
             key={item.label}
             to={item.to}
-            end
             className={({ isActive }) => `top-nav-link${isActive ? " is-active" : ""}`}
           >
             {item.label}

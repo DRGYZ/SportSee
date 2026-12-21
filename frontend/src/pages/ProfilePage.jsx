@@ -66,15 +66,20 @@ function ProfileDashboard({ id }) {
 
   // Run only after the requested profile has mounted, including after a retry.
   const location = useLocation();
+  // A fragment survives a new tab without sending the reading to the server.
+  const [section, day] = location.hash.slice(1).split(":");
+  const inspection = section === "activity" && /^\d{4}-\d{2}-\d{2}$/.test(day)
+    ? { activityDate: day }
+    : section === "sessions" && /^[1-7]$/.test(day) ? { sessionDay: Number(day) } : null;
   const ready = !activeError && targetData?.user.id === Number(id);
   useEffect(() => {
     if (!ready || !location.hash || charts === undefined) return;
-    const target = document.getElementById(charts ? location.hash.slice(1) : "chart-error");
+    const target = document.getElementById(charts ? section : "chart-error");
     if (!target?.classList.contains("anchor-section")) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }, [location, ready, charts]);
+  }, [location, ready, charts, section]);
 
   if (activeError) {
     const isMissing = activeError.status === 404;
@@ -102,8 +107,8 @@ function ProfileDashboard({ id }) {
     <>
       <title>{`${targetData.user.firstName} · SportSee`}</title>
       {Dashboard ? <Dashboard
-        key={targetData.user.id}
-        inspection={location.state}
+        key={inspection ? id + location.hash : id}
+        inspection={inspection}
         userId={String(targetData.user?.id ?? id)}
         firstName={targetData.user.firstName}
         age={targetData.user.age}

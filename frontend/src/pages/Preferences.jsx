@@ -120,8 +120,7 @@ function WeekChart({ profiles }) {
                     {value === null ? "—" : (
                       <Link
                         className="reading-link"
-                        to={`/user/${profiles[index].user.id}#${day.date ? "activity" : "sessions"}`}
-                        state={day.date ? { activityDate: day.date } : { sessionDay: row + 1 }}
+                        to={`/user/${profiles[index].user.id}/#${day.date ? "activity:" + day.date : "sessions:" + (row + 1)}`}
                         aria-label={`${value} ${unit} · ${profiles[index].user.firstName} · ${day.date || day.label}`}
                       >
                         {value} {unit}

@@ -93,16 +93,27 @@ async function check(page) {
   assert(await page.locator('.week-table').evaluate(table => table.scrollWidth <= table.clientWidth))
   await larger.evaluate(el => el.remove())
 
+  const reading = await julyFirst.locator('a').first().getAttribute('href')
+  assert(reading.endsWith('/user/12/#activity:2020-07-01'))
   await julyFirst.locator('a').first().click()
   await page.locator('#activity:focus').waitFor()
   assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*240 kcal/s)
   await page.goBack()
   await julyFirst.waitFor()
   await page.getByRole('button', { name: 'Durée moyenne' }).click()
-  await wednesday.locator('a').click()
+  // Open the bare link without React Router history state.
+  await wednesday.locator('a[href*="#sessions:"]').waitFor()
+  const sessionHref = await wednesday.locator('a').getAttribute('href')
+  assert(sessionHref.endsWith('/user/12/#sessions:3'))
+  await page.goto(new URL(sessionHref, page.url()).href)
   await page.locator('#sessions:focus').waitFor()
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
 
+  assert.equal(await current.innerText(), 'Sessions')
+  assert.equal(await page.locator('.top-nav a[aria-current=page]').innerText(), 'Profil')
+  await page.goto(new URL(reading, page.url()).href)
+  await page.locator('#activity:focus').waitFor()
+  assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*240 kcal/s)
   await page.goto(origin + base + '/home/')
   await page.evaluate(path => {
     history.pushState({}, '', path)

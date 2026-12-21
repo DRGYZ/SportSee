@@ -20,7 +20,7 @@ export default function Sidebar({ userId = "12" }) {
           key={id}
           to={`${profile}#${id}`}
           className="sidebar-icon-link"
-          aria-current={pathname.replace(/\/$/, "") === profile && hash === `#${id}` ? "location" : undefined}
+          aria-current={pathname.replace(/\/$/, "") === profile && hash.split(":")[0] === `#${id}` ? "location" : undefined}
         >
           <img className="sidebar-icon-image" src={assetPath(`sidebar-${id}.png`)} alt="" />
           <span className="sidebar-shortcut-label">{label}</span>
