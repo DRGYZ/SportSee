@@ -5,6 +5,7 @@ import {
   computeDashboardInsights,
   computeProfileDelta,
 } from "../models/dashboardInsights";
+import { activityCsv } from "../models/activityCsv";
 import { loadDashboard } from "../services/dataProvider";
 
 const isDebugEnabled = import.meta.env.VITE_DEBUG === "true";
@@ -103,6 +104,15 @@ function ProfileDashboard({ id }) {
       />
       <details className="page-card readings tabular" key={id} open={preferences.tables}>
         <summary>Consulter les chiffres des graphiques</summary>
+        {targetData.activity.sessions.length > 0 && (
+          <a className="page-link page-link-secondary"
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(
+              targetData.activity.sessions, targetData.averageSessions.sessions,
+            ))}`}
+            download={`sportsee-${targetData.user.id}-${targetData.activity.sessions[0].day}.csv`}>
+            Télécharger l’activité (CSV)
+          </a>
+        )}
         <div className="reading-grid">
           <table>
             <caption>Activité quotidienne</caption>

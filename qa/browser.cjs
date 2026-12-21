@@ -23,6 +23,13 @@ async function check(page) {
   await page.goto(origin + base + '/user/12/#sessions')
   await page.locator('#sessions:focus').waitFor()
   assert.equal(await page.title(), 'Karl · SportSee')
+  const download = page.waitForEvent('download')
+  await page.locator('.readings a[download]').click()
+  const csv = await download
+  assert.equal(csv.suggestedFilename(), 'sportsee-12-2020-07-01.csv')
+  const lines = require('node:fs').readFileSync(await csv.path(), 'utf8').trim().split('\r\n')
+  assert.equal(lines.length, 8)
+  assert.equal(lines[1], '2020-07-01;80;240;45')
   assert.equal(await page.locator('.keydata-bar').count(), 3)
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
   await page.locator('.day-scrub-btn').first().click()
