@@ -45,3 +45,16 @@ La commande exécute les tests des adaptateurs et produit le build Vite. Le work
 - `frontend/src/components/charts/` contient les visualisations Recharts.
 
 Le chargement vérifie que les quatre réponses appartiennent au profil demandé et que les mesures sont numériques. Une réponse incohérente affiche une possibilité de réessai. Les graphiques associent dates et durées moyennes par jour de semaine en UTC.
+
+## Parcours navigateur facultatif
+
+Avec Node.js 24, depuis la racine du dépôt, Playwright vérifie le parcours à 320 et 1366 px sans serveur ni requêtes externes. Le moteur de test reste séparé de l’application. Utilisez les données de démonstration pour ce parcours.
+
+```sh
+npm install --prefix qa --no-save --package-lock=false playwright-core@1.66.1
+node qa/node_modules/playwright-core/cli.js install chromium --only-shell
+npm --prefix frontend run build
+node qa/browser.cjs
+```
+
+Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.

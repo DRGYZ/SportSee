@@ -1,0 +1,62 @@
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const { chromium } = require('playwright-core')
+
+const origin = 'http://localhost'
+const root = path.resolve(__dirname, '../frontend/dist')
+
+const pages = require('node:fs').readFileSync(path.join(root, 'index.html'), 'utf8').includes('/SportSee/assets/')
+const base = pages ? '/SportSee' : ''
+
+async function check(page) {
+  await page.goto(origin + base + '/settings/')
+  await page.locator('select').selectOption('18')
+  await page.locator('input[type=checkbox]').check()
+  await page.reload()
+  await page.locator('.view-choice ~ a').click()
+  await page.locator('details[open] table').first().waitFor()
+  assert.match(await page.locator('main').innerText(), /Cecilia/)
+  await page.goto(origin + base + '/user/12/')
+  await page.locator('.day-scrub-btn').first().click()
+  assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*45 min/s)
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
+  await page.locator('a[href$="#score"]').click()
+  await page.waitForFunction(() => document.activeElement.id === 'score')
+  await page.locator('a[href$="/community"]').click()
+  await page.locator('.member-stats').nth(1).waitFor()
+}
+
+async function run() {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  })
+  try {
+    for (const width of [320, 1366]) {
+      const page = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' })
+      page.setDefaultTimeout(5000)
+      const errors = []
+      page.on('pageerror', error => errors.push(error.message))
+      // Serve only the checkout. The test never depends on remote services.
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url())
+        if (url.origin !== origin) return route.abort()
+        const relative = decodeURIComponent(url.pathname.slice(base.length))
+        const file = path.resolve(root, '.' + relative, relative.endsWith('/') ? 'index.html' : '')
+        if (!file.startsWith(root + path.sep)) return route.abort()
+        return route.fulfill({ path: file })
+      })
+      await check(page)
+      assert.deepEqual(errors, [])
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await page.close()
+      console.log(width + 'px OK')
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+run().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})
