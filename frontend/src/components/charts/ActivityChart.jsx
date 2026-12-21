@@ -74,7 +74,7 @@ ActivityTooltip.propTypes = {
   payload: PropTypes.arrayOf(PropTypes.shape({ dataKey: PropTypes.string, value: PropTypes.number })),
 };
 
-function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
+function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
   if (safeSessions.length === 0) {
     return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
@@ -112,7 +112,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
     <div className="activity-chart">
       <div className="activity-chart-header">
         <div>
-          <p className="panel-kicker">01 · Croisement Masse × Dépense</p>
+          <p className="panel-kicker">01 · {firstName} · Poids et calories</p>
           <h2 className="activity-chart-title panel-title">Activité quotidienne</h2>
           <p className="chart-adds">
             Sélectionnez une date pour retrouver le même jour sur la courbe des sessions.
@@ -244,6 +244,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
 }
 
 ActivityChart.propTypes = {
+  firstName: PropTypes.string.isRequired,
   averageMinutes: PropTypes.number,
   sessions: PropTypes.arrayOf(
     PropTypes.shape({

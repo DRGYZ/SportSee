@@ -244,6 +244,12 @@ async function check(page) {
   await page.goto(new URL(reading, page.url()).href)
   await page.locator('#activity:focus').waitFor()
   assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*240 kcal/s)
+  assert.match(await page.locator('#activity .panel-kicker').textContent(), /Karl/)
+  await page.goto(origin + base + '/user/12/#activity:2020-07-01:extra')
+  await page.waitForFunction(() => document.querySelector('.day-summary')?.textContent.includes('Aucun relevé'))
+  await page.goto(origin + base + '/user/12/#sessions:08')
+  await page.locator('#sessions:focus').waitFor()
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Jour sans donnée/)
   await page.goto(origin + base + '/home/')
   await page.evaluate(path => {
     history.pushState({}, '', path)

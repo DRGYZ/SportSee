@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import { formatMeasure, sortPerformanceCategories } from "../../models/dashboardInsights";
 
-function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
+function PerformanceRadar({ firstName, categories = [], topLabel = "", lowLabel = "" }) {
   const chartData = sortPerformanceCategories(categories);
 
   if (chartData.length === 0) {
@@ -22,6 +22,7 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
     const maximum = Math.max(1, ...chartData.map(item => item.value));
     return (
       <div className="performance-radar-panel">
+        <p className="panel-kicker perf-kicker">03 · {firstName}</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
         <dl className="performance-list tabular">
           {chartData.map(({ labelFr, value }) => (
@@ -39,7 +40,7 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
   return (
     <div className="performance-radar-panel">
       <div>
-        <p className="panel-kicker perf-kicker">03 · Équilibre · {chartData.length} qualités</p>
+        <p className="panel-kicker perf-kicker">03 · {firstName} · {chartData.length} qualités</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
         <p className="chart-adds perf-adds">
           Plus un point est éloigné du centre, plus le score est élevé.
@@ -83,6 +84,7 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
 }
 
 PerformanceRadar.propTypes = {
+  firstName: PropTypes.string.isRequired,
   categories: PropTypes.arrayOf(
     PropTypes.shape({
       labelFr: PropTypes.string,

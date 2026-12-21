@@ -32,6 +32,7 @@ AverageSessionsTooltip.propTypes = {
 };
 
 function AverageSessionsChart({
+  firstName,
   sessions = [],
   activeDayIndex = null,
   onSelectDay = null,
@@ -87,7 +88,7 @@ function AverageSessionsChart({
       />
       <div className="average-sessions-inner">
         <div>
-          <p className="panel-kicker sessions-kicker">02 · Rythme hebdomadaire</p>
+          <p className="panel-kicker sessions-kicker">02 · {firstName} · Semaine type</p>
           <h2 className="average-sessions-title">Durée moyenne des sessions</h2>
           <p className="chart-adds sessions-adds">
             Sélectionnez un jour pour lire la durée moyenne des séances.
@@ -161,6 +162,7 @@ function AverageSessionsChart({
 }
 
 AverageSessionsChart.propTypes = {
+  firstName: PropTypes.string.isRequired,
   sessions: PropTypes.arrayOf(
     PropTypes.shape({
       day: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),

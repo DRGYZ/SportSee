@@ -74,10 +74,16 @@ function ProfileDashboard({ id }) {
 
   // Run only after the requested profile has mounted, including after a retry.
   // A fragment survives a new tab without sending the reading to the server.
-  const [section, day] = location.hash.slice(1).split(":");
-  const inspection = section === "activity" && /^\d{4}-\d{2}-\d{2}$/.test(day)
-    ? { activityDate: day }
-    : section === "sessions" && /^[1-7]$/.test(day) ? { sessionDay: Number(day) } : null;
+  const fragment = location.hash.slice(1);
+  const [section] = fragment.split(":");
+  // A malformed inspection must never silently select the latest reading.
+  let inspection = null;
+  if (fragment.startsWith("activity:")) {
+    inspection = { activityDate: fragment.slice("activity:".length) };
+  } else if (fragment.startsWith("sessions:")) {
+    const day = fragment.slice("sessions:".length);
+    inspection = { sessionDay: /^[1-7]$/.test(day) ? Number(day) : 0 };
+  }
   const ready = !activeError && targetData?.user.id === Number(id);
   useEffect(() => {
     if (!ready || !location.hash || charts === undefined || reading) return;

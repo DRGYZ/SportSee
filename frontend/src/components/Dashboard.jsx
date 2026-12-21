@@ -221,6 +221,7 @@ function Dashboard({
         <div className="charts-column">
           <article tabIndex={-1} id="activity" className="panel panel-activity anchor-section" aria-label="Graphique d’activité quotidienne">
             <ActivityChart
+              firstName={firstName}
               sessions={activitySessions}
               averageMinutes={averageSessions[sessionIndex]?.sessionLength}
               activeDayIndex={activeDayIndex}
@@ -230,6 +231,7 @@ function Dashboard({
           <div className="small-panels-row">
             <article tabIndex={-1} id="sessions" className="panel panel-small panel-sessions anchor-section">
               <AverageSessionsChart
+                firstName={firstName}
                 sessions={averageSessions}
                 activeDayIndex={sessionIndex}
                 onSelectDay={selectSession}
@@ -239,13 +241,14 @@ function Dashboard({
             </article>
             <article tabIndex={-1} id="performance" className="panel panel-small panel-performance anchor-section">
               <PerformanceRadar
+                firstName={firstName}
                 categories={performanceCategories}
                 topLabel={insights.radarTopLabel}
                 lowLabel={insights.radarLowLabel}
               />
             </article>
             <article tabIndex={-1} id="score" className="panel panel-small panel-score anchor-section">
-              <ScoreRadial percent={insights.scorePercent} label={insights.scoreLabel} remaining={insights.remainingLabel} />
+              <ScoreRadial firstName={firstName} percent={insights.scorePercent} label={insights.scoreLabel} remaining={insights.remainingLabel} />
             </article>
           </div>
         </div>

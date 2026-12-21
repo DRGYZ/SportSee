@@ -4,13 +4,13 @@ import PropTypes from "prop-types";
 const RADIUS = 68;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-function ScoreRadial({ percent, label, remaining }) {
+function ScoreRadial({ firstName, percent, label, remaining }) {
   const dashOffset = CIRCUMFERENCE * (1 - percent / 100);
 
   return (
     <div className="score-radial-chart">
       <div>
-        <p className="panel-kicker">04 · Cap du jour</p>
+        <p className="panel-kicker">04 · {firstName} · Cap du jour</p>
         <h2 className="score-radial-title panel-title">Score d’objectif</h2>
         <p className="chart-adds">
           L’anneau indique la part de votre objectif atteinte aujourd’hui.
@@ -55,6 +55,7 @@ function ScoreRadial({ percent, label, remaining }) {
 }
 
 ScoreRadial.propTypes = {
+  firstName: PropTypes.string.isRequired,
   percent: PropTypes.number.isRequired,
   label: PropTypes.string.isRequired,
   remaining: PropTypes.string.isRequired,
