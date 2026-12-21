@@ -7,7 +7,6 @@ import PerformanceRadar from "./charts/PerformanceRadar";
 import ScoreRadial from "./charts/ScoreRadial";
 import KeyDataCard from "./ui/KeyDataCard";
 import {
-  computeDashboardInsights,
   formatInt,
   matchWeekdays,
 } from "../models/dashboardInsights";
@@ -84,39 +83,12 @@ function DashboardSkeleton({
   performanceCategories = [],
   score = 0,
   keyData = {},
-  targetInsights = null,
+  targetInsights: insights,
   profileDelta = null,
 }) {
-  const animatedInsights = useMemo(
-    () =>
-      computeDashboardInsights({
-        user: { score, keyData },
-        activity: { sessions: activitySessions },
-        averageSessions: { sessions: averageSessions },
-        performance: { categories: performanceCategories },
-      }),
-    [score, keyData, activitySessions, averageSessions, performanceCategories],
-  );
-
-  const resolvedTargetInsights = targetInsights ?? animatedInsights;
   const normalizedUserId = String(userId ?? "12");
 
-  const [daySelection, setDaySelection] = useState({ userId: null, index: 0 });
-  const activeDayIndex =
-    daySelection.userId === normalizedUserId
-      ? daySelection.index
-      : resolvedTargetInsights.defaultDayIndex;
-
-  const handleSelectDay = useCallback(
-    (nextIndex) => {
-      setDaySelection((prev) =>
-        prev.userId === normalizedUserId && prev.index === nextIndex
-          ? prev
-          : { userId: normalizedUserId, index: nextIndex },
-      );
-    },
-    [normalizedUserId],
-  );
+  const [activeDayIndex, handleSelectDay] = useState(insights.defaultDayIndex);
 
   const { sessionForActivity, activityForSession } = useMemo(
     () => matchWeekdays(activitySessions, averageSessions),
@@ -128,11 +100,7 @@ function DashboardSkeleton({
     if (activityIndex >= 0) handleSelectDay(activityIndex);
   }, [activityForSession, handleSelectDay]);
 
-  const roundedWeightDelta = Math.round(animatedInsights.weightDeltaNum);
-  const animatedWeightDeltaText =
-    roundedWeightDelta > 0 ? `+${roundedWeightDelta} kg` : `${roundedWeightDelta} kg`;
-
-  const { proteinShare, carbShare, lipidShare, calorieBarPercent } = animatedInsights.macros;
+  const { proteinShare, carbShare, lipidShare, calorieBarPercent } = insights.macros;
 
   return (
     <section className="dashboard" aria-label={`Tableau de bord de l’athlète ${normalizedUserId}`}>
@@ -141,7 +109,7 @@ function DashboardSkeleton({
           <div className="athlete-eyebrow">
             <span className="dir-tag">Chronomètre &amp; Piste</span>
             <span className="athlete-meta tabular">
-              {age ? `${age} ans · ` : ""}{resolvedTargetInsights.period}
+              {age ? `${age} ans · ` : ""}{insights.period}
             </span>
           </div>
 
@@ -149,7 +117,7 @@ function DashboardSkeleton({
             <span className="dashboard-greeting">Bonjour </span>
             <span className="dashboard-first-name">{firstName}</span>
           </h1>
-          <p className="dashboard-subtitle">{resolvedTargetInsights.heroSubtitle}</p>
+          <p className="dashboard-subtitle">{insights.heroSubtitle}</p>
         </div>
 
         <div className="athlete-controls">
@@ -195,16 +163,16 @@ function DashboardSkeleton({
               <p className="panel-kicker">Ce qui a changé · 7 jours</p>
               <h2 className="panel-title">Poids &amp; Dépense active</h2>
             </div>
-            <WeightSparkline kilograms={animatedInsights.kilograms} />
+            <WeightSparkline kilograms={insights.kilograms} />
           </div>
           <div className="synth-value-row tabular">
-            <span className="synth-value">{animatedWeightDeltaText}</span>
-            <span className="synth-badge">{resolvedTargetInsights.weightRange}</span>
+            <span className="synth-value">{insights.weightDeltaFormatted}</span>
+            <span className="synth-badge">{insights.weightRange}</span>
             <span className="synth-badge is-accent">
-              {`${formatInt(animatedInsights.burnTotal)} kCal / 7j`}
+              {`${formatInt(insights.burnTotal)} kCal / 7j`}
             </span>
           </div>
-          <p className="synth-detail">{resolvedTargetInsights.weightExplain}</p>
+          <p className="synth-detail">{insights.weightExplain}</p>
         </article>
 
         <article className="panel synth-card">
@@ -213,13 +181,13 @@ function DashboardSkeleton({
               <p className="panel-kicker">Cadence · L–D</p>
               <h2 className="panel-title">Volume d’entraînement</h2>
             </div>
-            <span className="synth-badge tabular">{resolvedTargetInsights.activeDaysLabel}</span>
+            <span className="synth-badge tabular">{insights.activeDaysLabel}</span>
           </div>
           <div className="synth-value-row tabular">
-            <span className="synth-value">{`${formatInt(animatedInsights.sessionTotal)} min`}</span>
-            <span className="synth-badge">{resolvedTargetInsights.sessionMeanLabel}</span>
+            <span className="synth-value">{`${formatInt(insights.sessionTotal)} min`}</span>
+            <span className="synth-badge">{insights.sessionMeanLabel}</span>
           </div>
-          <p className="synth-detail">{resolvedTargetInsights.sessionExplain}</p>
+          <p className="synth-detail">{insights.sessionExplain}</p>
         </article>
 
         <article className="panel synth-card">
@@ -228,19 +196,19 @@ function DashboardSkeleton({
               <p className="panel-kicker">Cap quotidien · Score</p>
               <h2 className="panel-title">Avancement objectif</h2>
             </div>
-            <span className="synth-badge is-accent">{resolvedTargetInsights.goalStage}</span>
+            <span className="synth-badge is-accent">{insights.goalStage}</span>
           </div>
           <div className="synth-value-row tabular">
-            <span className="synth-value">{`${animatedInsights.scorePercent}%`}</span>
-            <span className="synth-badge">{`${animatedInsights.remainingPercent}% restant`}</span>
+            <span className="synth-value">{`${insights.scorePercent}%`}</span>
+            <span className="synth-badge">{`${insights.remainingPercent}% restant`}</span>
           </div>
           <div className="mini-goal-track" aria-hidden="true">
             <div
               className="mini-goal-fill"
-              style={{ width: `${animatedInsights.scorePercent}%` }}
+              style={{ width: `${insights.scorePercent}%` }}
             />
           </div>
-          <p className="synth-detail">{resolvedTargetInsights.goalExplain}</p>
+          <p className="synth-detail">{insights.goalExplain}</p>
         </article>
       </div>
 
@@ -260,15 +228,15 @@ function DashboardSkeleton({
                 sessions={averageSessions}
                 activeDayIndex={sessionIndex}
                 onSelectDay={selectSession}
-                totalMinutes={animatedInsights.sessionTotal}
-                activeDaysShort={resolvedTargetInsights.activeDaysShort}
+                totalMinutes={insights.sessionTotal}
+                activeDaysShort={insights.activeDaysShort}
               />
             </article>
             <article tabIndex={-1} id="performance" className="panel panel-small panel-performance anchor-section">
               <PerformanceRadar
                 categories={performanceCategories}
-                topLabel={resolvedTargetInsights.radarTopLabel}
-                lowLabel={resolvedTargetInsights.radarLowLabel}
+                topLabel={insights.radarTopLabel}
+                lowLabel={insights.radarLowLabel}
               />
             </article>
             <article tabIndex={-1} id="score" className="panel panel-small panel-score anchor-section">
@@ -374,7 +342,7 @@ DashboardSkeleton.propTypes = {
     carbohydrateCount: PropTypes.number,
     lipidCount: PropTypes.number,
   }),
-  targetInsights: PropTypes.object,
+  targetInsights: PropTypes.object.isRequired,
   profileDelta: PropTypes.object,
 };
 

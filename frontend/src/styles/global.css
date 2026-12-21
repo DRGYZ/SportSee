@@ -1610,3 +1610,11 @@ body {
   .week-table th, .week-table td { padding: 7px 3px; font-size: .78rem; }
   .week-table th:first-child { width: 2.4rem; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch-delta-banner { animation: reveal-comparison 240ms var(--ease-out-expo); }
+  @keyframes reveal-comparison {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
