@@ -1667,7 +1667,11 @@ body {
 }
 
 /* Follow the reader’s font size when four labels no longer fit. */
-@container (max-width: 20rem) {
+@container (min-width: 20rem) and (max-width: 22rem) {
+  .top-nav { gap: 2px; }
+  .top-nav-link { padding-inline: 1px; }
+}
+@container (width < 20rem) {
   .top-nav { grid-template-columns: 44fr 56fr; }
   .top-nav-link { overflow-wrap: anywhere; }
 }
