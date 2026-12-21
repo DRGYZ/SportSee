@@ -43,3 +43,5 @@ La commande exécute les tests des adaptateurs et produit le build Vite. Le work
 - `frontend/src/services/` contient les fournisseurs de données et les fixtures.
 - `frontend/src/models/` contient les adaptateurs pour les graphiques.
 - `frontend/src/components/charts/` contient les visualisations Recharts.
+
+Le chargement vérifie que les quatre réponses appartiennent au profil demandé et que les mesures sont numériques. Une réponse incohérente affiche une possibilité de réessai. Les graphiques associent dates et durées moyennes par jour de semaine en UTC.
