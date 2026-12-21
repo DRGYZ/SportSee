@@ -72,8 +72,8 @@ function Member({ id, data, reload }) {
       <dl className="member-stats tabular">
         <dt>Objectif du jour</dt><dd>{stats.scoreLabel} %</dd>
         <dt>Jours actifs</dt><dd>{stats.activeDaysLabel}</dd>
-        <dt>Semaine type</dt><dd>{stats.totalDays ? `${formatMeasure(stats.sessionTotal)} min` : "—"}</dd>
-        <dt>Dépense</dt><dd>{stats.kilograms.length ? `${formatMeasure(stats.burnTotal)} kcal` : "—"}</dd>
+        <dt>{stats.totalDays ? stats.coverage : 'Durées'}</dt><dd>{stats.totalDays ? `${formatMeasure(stats.sessionTotal)} min` : "—"}</dd>
+        <dt>Dépense{stats.kilograms.length > 0 && ` · ${stats.kilograms.length} j`}</dt><dd>{stats.kilograms.length ? `${formatMeasure(stats.burnTotal)} kcal` : "—"}</dd>
       </dl>
       <Link className="page-link" to={`/user/${id}`}>Voir le profil de {data.user.firstName}</Link>
     </article>
@@ -133,7 +133,7 @@ function ProfileComparison({ profiles }) {
           ))}
         </div>
       </div>
-      {!rows.length ? <p role="status">{axes ? "Aucun score enregistré." : "Aucune dépense enregistrée."}</p> : (
+      {!rows.length ? <p role="status">{axes ? "Aucun score enregistré." : dated ? "Aucune dépense enregistrée." : "Aucune durée enregistrée."}</p> : (
         <table className="week-table tabular" data-measure={metric}>
           <caption>
             {axes ? (
@@ -153,6 +153,9 @@ function ProfileComparison({ profiles }) {
               <tr key={row.date ?? row.label}>
                 <th scope="row">
                   {row.label}
+                  {totals && sharedCount > 0 && row.values.includes(null) && !row.values.every(value => value === null) && (
+                    <small className="outside-total">Hors total</small>
+                  )}
                   {row.date && <time dateTime={row.date}>{calendarDate.format(new Date(row.date))}</time>}
                 </th>
                 {row.values.map((value, index) => (
@@ -206,8 +209,8 @@ function ProfileComparison({ profiles }) {
 }
 
 export function Community() {
-  const first = useMember("12");
-  const second = useMember("18");
+  const first = useMember(AVAILABLE_USERS[0].id);
+  const second = useMember(AVAILABLE_USERS[1].id);
   return (
     <section className="page-card">
       <title>Communauté · SportSee</title>

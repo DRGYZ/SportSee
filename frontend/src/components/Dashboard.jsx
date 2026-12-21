@@ -159,7 +159,7 @@ function Dashboard({
           <div className="synth-top">
             <div>
               <p className="panel-kicker">Somme des moyennes</p>
-              <h2 className="panel-title">Semaine type</h2>
+              <h2 className="panel-title">{insights.coverage}</h2>
             </div>
             {averageSessions.length > 0 && <span className="synth-badge tabular">{insights.activeDaysLabel}</span>}
           </div>

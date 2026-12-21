@@ -86,6 +86,8 @@ module.exports = async function checkApi(page, app) {
   await page.goto(app + '/community/?mesure=calories')
   const extra = page.locator('tr').filter({ has: page.locator('time[datetime="2020-07-08"]') })
   await extra.waitFor()
+  assert.match(await extra.locator('th').innerText(), /Hors total/)
+  assert.match(await page.locator('.member-stats').first().innerText(), /Dépense · 8 j/)
   assert.deepEqual(await extra.locator('td').allInnerTexts(), ['700,75 kcal', '—'])
   assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
 
@@ -93,10 +95,12 @@ module.exports = async function checkApi(page, app) {
   await page.goto(app + '/community/?mesure=performance')
   const strength = page.locator('tbody tr').filter({ hasText: 'Force' })
   await strength.waitFor()
+  assert.match(await page.locator('.member-stats').first().innerText(), /2 jours renseignés/)
   assert.deepEqual(await strength.locator('td').allInnerTexts(), ['50 pts', '—'])
   assert.match(await page.locator('.week-table caption').innerText(), /5 axes communs/)
   await page.goto(app + '/user/12/#sessions:1')
   await page.locator('#sessions:focus').waitFor()
+  assert.match(await page.locator('.sessions-kicker').textContent(), /2 jours renseignés/)
   const plot = page.locator('.average-sessions-content')
   const monday = await page.locator('.session-days button').first().boundingBox()
   const bounds = await plot.boundingBox()
@@ -138,6 +142,9 @@ module.exports = async function checkApi(page, app) {
 
   await page.goto(app + '/community/?mesure=performance')
   await page.getByText('Aucun score enregistré.').waitFor()
+  assert.equal(await page.locator('.week-compare a[download]').count(), 0)
+  await page.getByRole('button', { name: 'Durée moyenne' }).click()
+  await page.getByText('Aucune durée enregistrée.').waitFor()
   assert.equal(await page.locator('.week-compare a[download]').count(), 0)
   scenario = 'missing'
   await page.goto(app + '/user/18/')

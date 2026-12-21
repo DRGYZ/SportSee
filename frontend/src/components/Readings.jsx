@@ -148,7 +148,7 @@ function Readings({ data, scoreLabel, open }) {
         ]} />
       </div>
       <p className="reading-note">Les durées sont des moyennes par jour de semaine.
-        Leur somme décrit une semaine type, sans mesurer la durée réelle des séances aux dates affichées.</p>
+        Leur somme couvre uniquement les jours renseignés. Elle ne mesure pas la durée réelle des séances aux dates affichées.</p>
     </details>
   );
 }

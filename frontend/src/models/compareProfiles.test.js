@@ -77,3 +77,12 @@ test("comparison and deltas share a Unicode-aware axis key while keeping the fir
   assert.equal(compareProfiles(members, "performance").sharedCount, 0);
   assert.equal(computeProfileDelta(...members).burnRadarChip, "");
 });
+
+test("empty session feeds offer no export while a single measured zero preserves weekdays", () => {
+  const absent = { averageSessions: { sessions: [] } };
+  assert.deepEqual(compareProfiles([absent, absent], "minutes").rows, []);
+  const { rows, sharedCount } = compareProfiles([absent, profiles[0]], "minutes");
+  assert.equal(rows.length, 7);
+  assert.deepEqual(rows[0].values, [null, 0]);
+  assert.equal(sharedCount, 0);
+});

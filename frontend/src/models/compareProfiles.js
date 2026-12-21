@@ -27,8 +27,10 @@ export function compareProfiles(profiles, metric) {
     keys = sortPerformanceCategories(Array.from(labels.values(), labelFr => ({ labelFr })))
       .map(axis => axisKey(axis.labelFr));
   } else {
-    keys = dated ? [...new Set(values.flatMap(map => [...map.keys()]))].sort()
-      : DAY_FULL_LABELS.map((_, index) => index + 1);
+    // Preserve weekday positions for sparse data and CSV labels, but don't
+    // manufacture seven empty rows when neither athlete has any readings.
+    if (dated) keys = [...new Set(values.flatMap(map => [...map.keys()]))].sort();
+    else keys = values.some(map => map.size) ? DAY_FULL_LABELS.map((_, index) => index + 1) : [];
   }
   const rows = keys.map(key => ({
     label: axes ? labels.get(key) : DAY_FULL_LABELS[(dated ? activityWeekday(key) : key) - 1],

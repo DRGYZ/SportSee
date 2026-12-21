@@ -2,7 +2,7 @@ import DayPicker from "./DayPicker";
 import React, { memo, useState } from "react";
 import PropTypes from "prop-types";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { DAY_FULL_LABELS, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
+import { DAY_FULL_LABELS, formatMeasure, sessionCoverage, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
   return sessions.map((session, index) => ({
@@ -88,7 +88,7 @@ function AverageSessionsChart({
       />
       <div className="average-sessions-inner">
         <div>
-          <p className="panel-kicker sessions-kicker">02 · {firstName} · Semaine type</p>
+          <p className="panel-kicker sessions-kicker">02 · {firstName} · {sessionCoverage(safeSessions.length)}</p>
           <h2 className="average-sessions-title">Durée moyenne des sessions</h2>
           <p className="chart-adds sessions-adds">
             Sélectionnez un jour pour lire la durée moyenne des séances.

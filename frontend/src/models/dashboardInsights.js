@@ -140,6 +140,11 @@ function percentLabel(percent) {
   return label;
 }
 
+export function sessionCoverage(totalDays) {
+  return totalDays === 7 ? "Semaine type"
+    : totalDays === 1 ? "1 jour renseigné" : `${totalDays} jours renseignés`;
+}
+
 /**
  * Compute weekly synthesis metrics, chart takeaways, and default scrub target.
  * @param {{ user?: object, activity?: { sessions?: Array }, averageSessions?: { sessions?: Array }, performance?: { categories?: Array } }} dashboard
@@ -275,9 +280,8 @@ export function computeDashboardInsights(dashboard) {
     : "Le score indique la part réalisée de votre objectif du jour.";
 
   const summary = [];
+  const coverage = sessionCoverage(totalDays);
   if (totalDays) {
-    const coverage = totalDays === 7 ? "Semaine type"
-      : totalDays === 1 ? "1 jour renseigné" : `${totalDays} jours renseignés`;
     const days = activeDaysCount === 1 ? "1 jour actif" : `${activeDaysCount} jours actifs`;
     const volume = activeDaysCount ? `${formatMeasure(sessionTotal)} min sur ${days}` : "aucune séance";
     summary.push(`${coverage} · ${volume}`);
@@ -304,6 +308,7 @@ export function computeDashboardInsights(dashboard) {
     defaultDayIndex,
     weightExplain,
     sessionTotal,
+    coverage,
     activeDaysCount,
     totalDays,
     restDaysCount,
