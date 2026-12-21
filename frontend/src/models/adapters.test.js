@@ -11,6 +11,7 @@ import {
   computeProfileDelta,
   formatInt,
   matchWeekdays,
+  activityPeriod,
 } from "./dashboardInsights.js";
 
 test("normalizes both score fields used by the demo profiles", () => {
@@ -172,4 +173,9 @@ test("supports incomplete or unordered records without inventing matches", () =>
   assert.deepEqual(matchWeekdays(activity, averages), {
     sessionForActivity: [1, -1, -1], activityForSession: [-1, 0],
   });
+});
+
+test("derives the displayed period from actual dates, independent of order", () => {
+  assert.match(activityPeriod([{ day: "2025-03-01" }, { day: "2024-12-31" }]), /2024.*2025/);
+  assert.equal(activityPeriod([{ day: "2026-02-31" }]), "Période inconnue");
 });

@@ -106,6 +106,16 @@ export function activityWeekday(day) {
   return mondayFirstIndex + 1;
 }
 
+const frenchPeriod = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+export function activityPeriod(sessions) {
+  const dates = sessions.map(row => row?.day).filter(day => activityWeekday(day) !== null).sort();
+  if (!dates.length) return "Période inconnue";
+  return frenchPeriod.formatRange(new Date(dates[0]), new Date(dates.at(-1)));
+}
+
 export function formatActivityWeekday(day) {
   return DAY_FULL_LABELS[activityWeekday(day) - 1] ?? "—";
 }
@@ -284,6 +294,7 @@ export function computeDashboardInsights(dashboard) {
     radarLowLabel,
     goalExplain,
     heroSubtitle,
+    period: activityPeriod(activitySessions),
     macros,
   };
 }

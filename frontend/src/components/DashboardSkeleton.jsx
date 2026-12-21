@@ -139,10 +139,9 @@ function DashboardSkeleton({
       <header className="dashboard-header">
         <div className="dashboard-header-main">
           <div className="athlete-eyebrow">
-            <span className="route-chip tabular">{`/user/${normalizedUserId}`}</span>
             <span className="dir-tag">Chronomètre &amp; Piste</span>
             <span className="athlete-meta tabular">
-              {age ? `${age} ans · Semaine 01–07 juil.` : "Semaine 01–07 juil."}
+              {age ? `${age} ans · ` : ""}{resolvedTargetInsights.period}
             </span>
           </div>
 
@@ -172,50 +171,22 @@ function DashboardSkeleton({
               <span className="profile-tab-badge tabular">#18</span>
             </Link>
           </div>
-          <Link to={`/user/${encodeURIComponent(normalizedUserId)}`} className="direct-link-btn">
-            <span>Lien direct</span>
-            <span className="tabular">{`/user/${normalizedUserId}`}</span>
-          </Link>
         </div>
       </header>
 
-      <div
-        className={`switch-delta-banner${profileDelta ? " has-delta" : ""}`}
-        role="status"
-        aria-live="polite"
-      >
-        <div className="switch-delta-main">
-          <span className="switch-delta-tag">
-            {profileDelta ? "Transition profil" : "Repère hebdo"}
-          </span>
-          <span>
-            {profileDelta
-              ? `${profileDelta.fromLabel} → ${profileDelta.toLabel} : ${profileDelta.summary}`
-              : `${firstName} (#${normalizedUserId}) — ${resolvedTargetInsights.heroSubtitle}`}
-          </span>
+      {profileDelta && (
+        <div className="switch-delta-banner has-delta" role="status">
+          <div className="switch-delta-main">
+            <span className="switch-delta-tag">Comparaison</span>
+            <span>{profileDelta.fromLabel} → {profileDelta.toLabel}</span>
+          </div>
+          <div className="switch-delta-pills tabular">
+            <span className="delta-chip is-accent">{profileDelta.scoreChip}</span>
+            <span className="delta-chip is-positive">{profileDelta.volumeChip}</span>
+            <span className="delta-chip">{profileDelta.burnRadarChip}</span>
+          </div>
         </div>
-        <div className="switch-delta-pills tabular">
-          {profileDelta ? (
-            <>
-              <span className="delta-chip is-accent">{profileDelta.scoreChip}</span>
-              <span className="delta-chip is-positive">{profileDelta.volumeChip}</span>
-              <span className="delta-chip">{profileDelta.burnRadarChip}</span>
-            </>
-          ) : (
-            <>
-              <span className="delta-chip is-accent">
-                {`Objectif ${resolvedTargetInsights.scorePercent}%`}
-              </span>
-              <span className="delta-chip is-positive">
-                {`${resolvedTargetInsights.weightDeltaFormatted} sur 7j`}
-              </span>
-              <span className="delta-chip">
-                {`${resolvedTargetInsights.sessionTotal} min · ${resolvedTargetInsights.activeDaysShort}`}
-              </span>
-            </>
-          )}
-        </div>
-      </div>
+      )}
 
       <div className="weekly-strip" aria-label="Synthèse hebdomadaire et objectif">
         <article className="panel synth-card">

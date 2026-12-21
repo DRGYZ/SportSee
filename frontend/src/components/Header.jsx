@@ -32,7 +32,7 @@ function Header({ userId = "12" }) {
       <div className="header-meta">
         <span className="source-pill" data-mode={DATA_SOURCE_MODE}>
           <span className="source-dot" aria-hidden="true" />
-          <span>{DATA_SOURCE_MODE === "api" ? "API · Express :3000" : "DEMO · demoData.json"}</span>
+          <span>{DATA_SOURCE_MODE === "api" ? "API · Express" : "Démo locale"}</span>
         </span>
       </div>
     </header>
