@@ -24,6 +24,10 @@ async function check(page) {
   await page.waitForFunction(() => document.activeElement.id === 'score')
   await page.locator('a[href$="/community"]').click()
   await page.locator('.member-stats').nth(1).waitFor()
+  const wednesday = page.locator('.week-table tbody tr').nth(2).locator('td').first()
+  assert.equal(await wednesday.innerText(), '45 min')
+  await page.getByRole('button', { name: 'Calories brûlées' }).click()
+  assert.equal(await wednesday.innerText(), '240 kcal')
 }
 
 async function run() {

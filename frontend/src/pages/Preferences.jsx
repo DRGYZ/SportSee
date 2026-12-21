@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
+import { compareWeek } from "../models/compareWeek";
 import { computeDashboardInsights } from "../models/dashboardInsights";
 
 export function Settings() {
@@ -27,7 +28,7 @@ export function Settings() {
   );
 }
 
-function Member({ id }) {
+function useMember(id) {
   const [data, setData] = useState(null);
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -39,10 +40,14 @@ function Member({ id }) {
     return () => controller.abort();
   }, [id, attempt]);
 
-  if (data === false) return <button className="page-link" onClick={() => {
+  return { id, data, reload: () => {
     setData(null);
-    retry(attempt + 1);
-  }}>Profil {id} indisponible · Réessayer</button>;
+    retry(count => count + 1);
+  } };
+}
+
+function Member({ id, data, reload }) {
+  if (data === false) return <button className="page-link" onClick={reload}>Profil {id} indisponible · Réessayer</button>;
   if (!data) return <p role="status">Chargement du profil {id}…</p>;
   const stats = computeDashboardInsights(data);
   return (
@@ -59,13 +64,59 @@ function Member({ id }) {
   );
 }
 
+function WeekChart({ profiles }) {
+  const [metric, setMetric] = useState("minutes");
+  const unit = metric === "minutes" ? "min" : "kcal";
+  const { days, maximum } = compareWeek(profiles, metric);
+  return (
+    <section className="week-compare" aria-label="Comparaison par jour de semaine">
+      <div className="week-toolbar">
+        <h2 className="panel-title">Jour par jour</h2>
+        <div className="profile-switcher" role="group" aria-label="Mesure">
+          {[["minutes", "Durée moyenne"], ["calories", "Calories brûlées"]].map(([key, label]) => (
+            <button type="button" className={`profile-tab${metric === key ? " is-active" : ""}`}
+              key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <table className="week-table tabular">
+        <caption>Échelle commune de 0 à {maximum} {unit}. Un tiret indique une donnée absente.</caption>
+        <thead><tr>
+          <th scope="col">Jour</th>
+          {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
+        </tr></thead>
+        <tbody>
+          {days.map(day => (
+            <tr key={day.label}>
+              <th scope="row">{day.label}</th>
+              {day.values.map((value, index) => (
+                <td key={profiles[index].user.id}>
+                  <span>{value === null ? "—" : `${value} ${unit}`}</span>
+                  <span className="week-track" aria-hidden="true">
+                    <span style={{ width: `${100 * value / maximum}%` }} />
+                  </span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export function Community() {
+  const first = useMember("12");
+  const second = useMember("18");
   return (
     <section className="page-card">
       <p className="page-kicker">Communauté</p>
       <h1 className="page-title">La semaine des athlètes</h1>
       <p className="page-subtitle">Comparez les deux profils de démonstration sur leurs sept jours de suivi.</p>
-      <div className="profile-picker"><Member id="12" /><Member id="18" /></div>
+      {first.data && second.data && <WeekChart profiles={[first.data, second.data]} />}
+      <div className="profile-picker"><Member {...first} /><Member {...second} /></div>
     </section>
   );
 }
