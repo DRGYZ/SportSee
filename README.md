@@ -42,7 +42,7 @@ Dans le tableau ouvert, « Imprimer le bilan » regroupe l’objectif, les relev
 
 Les identifiants de profil doivent être des entiers positifs en écriture décimale. Le tableau de bord refuse les performances dont les axes sont absents, vides ou en double.
 
-La page charge en parallèle les données et le module des graphiques. Si le module est indisponible, les quatre tableaux s’ouvrent directement. Le bilan reste imprimable et l’activité peut être téléchargée.
+La page charge en parallèle les données et le module des graphiques. Si les données arrivent en premier, « Lire les chiffres sans attendre » ouvre les tableaux. Ils restent en place à l’arrivée des graphiques. « Afficher les graphiques » rejoint ensuite la section du lien initial. Si le module est indisponible, les quatre tableaux s’ouvrent directement. Le bilan reste imprimable et l’activité peut être téléchargée.
 
 Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
 

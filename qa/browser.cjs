@@ -150,6 +150,26 @@ async function check(page) {
   await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
   assert.equal(await page.locator('.day-summary').count(), 0)
 
+  // Hold one request open until the independent interaction succeeds.
+  let release
+  const pending = new Promise(resolve => { release = resolve })
+  await page.route('**/assets/Dashboard-*.js', async route => {
+    await pending
+    await route.fallback()
+  }, { times: 1 })
+  try {
+    await page.goto(origin + base + '/user/12/#score', { waitUntil: 'domcontentloaded' })
+    await page.getByText('Lire les chiffres sans attendre').click()
+    await page.locator('.readings summary:focus').waitFor()
+    assert.equal(await page.locator('.readings[open] table').count(), 4)
+  } finally {
+    release()
+  }
+  await page.getByText('Graphiques prêts').waitFor()
+  assert(await page.locator('.readings summary:focus').isVisible())
+  await page.getByText('Afficher les graphiques').click()
+  await page.locator('#score:focus').waitFor()
+
   // A missing chart chunk must leave the rest of the site usable.
   await page.route('**/assets/Dashboard-*.js', route => route.abort(), { times: 1 })
   await page.goto(origin + base + '/user/18/#score')

@@ -21,7 +21,12 @@ function ProfileDashboard({ id }) {
     );
     return () => { active = false; };
   }, []);
-  const Dashboard = charts?.default;
+  // Once someone starts reading, a late bundle must not move their tables
+  // or steal focus. Offer the charts when they are ready.
+  const location = useLocation();
+  const [readingKey, setReadingKey] = useState(null);
+  const reading = readingKey === location.key;
+  const Dashboard = reading ? null : charts?.default;
   const [dashState, setDashState] = useState({ current: null, previous: null });
   const [errorState, setErrorState] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -64,7 +69,6 @@ function ProfileDashboard({ id }) {
   const activeError = errorState && errorState.failedId === id ? errorState.failure : null;
 
   // Run only after the requested profile has mounted, including after a retry.
-  const location = useLocation();
   // A fragment survives a new tab without sending the reading to the server.
   const [section, day] = location.hash.slice(1).split(":");
   const inspection = section === "activity" && /^\d{4}-\d{2}-\d{2}$/.test(day)
@@ -72,13 +76,17 @@ function ProfileDashboard({ id }) {
     : section === "sessions" && /^[1-7]$/.test(day) ? { sessionDay: Number(day) } : null;
   const ready = !activeError && targetData?.user.id === Number(id);
   useEffect(() => {
-    if (!ready || !location.hash || charts === undefined) return;
+    if (!ready || !location.hash || charts === undefined || reading) return;
     const target = document.getElementById(charts ? section : "chart-error");
     if (!target?.classList.contains("anchor-section")) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }, [location, ready, charts, section]);
+  }, [location, ready, charts, section, reading]);
+
+  useEffect(() => {
+    if (reading && ready) document.querySelector(".readings summary")?.focus();
+  }, [reading, ready]);
 
   if (activeError) {
     const isMissing = activeError.status === 404;
@@ -100,7 +108,17 @@ function ProfileDashboard({ id }) {
     );
   }
 
-  if (!ready || charts === undefined) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
+  if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
+  if (charts === undefined && !reading) return (
+    <section className="page-card">
+      <title>Profil · SportSee</title>
+      <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
+      <p className="page-subtitle" role="status">Chargement des graphiques…</p>
+      <button className="page-link" type="button" onClick={() => setReadingKey(location.key)}>
+        Lire les chiffres sans attendre
+      </button>
+    </section>
+  );
 
   return (
     <>
@@ -121,12 +139,24 @@ function ProfileDashboard({ id }) {
         <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
           <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
           <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
-          <p className="page-subtitle" role="alert">
-            Graphiques indisponibles. Retrouvez les chiffres dans les tableaux ci-dessous.
-          </p>
-          <button className="page-link" type="button" onClick={() => window.location.reload()}>
-            Recharger la page
-          </button>
+          {charts === null ? (
+            <>
+              <p className="page-subtitle" role="alert">
+                Graphiques indisponibles. Retrouvez les chiffres dans les tableaux ci-dessous.
+              </p>
+              <button className="page-link" type="button" onClick={() => window.location.reload()}>
+                Recharger la page
+              </button>
+            </>
+          ) : (
+            <>
+              <p role="status">{charts ? "Graphiques prêts" : "Chargement des graphiques…"}</p>
+              <button className="page-link" type="button" disabled={!charts} onClick={() => {
+                setReadingKey(null);
+                if (!location.hash) document.querySelector("main")?.focus();
+              }}>Afficher les graphiques</button>
+            </>
+          )}
         </section>
       )}
       <Readings
