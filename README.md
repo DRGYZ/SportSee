@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Ouvrez `http://127.0.0.1:5173/`. Les profils Karl et Cecilia sont disponibles dans Accueil. Le frontend utilise les données locales par défaut, comme sur GitHub Pages.
+Ouvrez `http://127.0.0.1:5173/`. [Accueil](docs/screenshots/profils.png) indique le profil par défaut et propose trois comparaisons entre Karl et Cecilia. Le frontend utilise les données locales par défaut, comme sur GitHub Pages.
 
 ## Du relevé à la comparaison
 

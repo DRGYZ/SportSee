@@ -288,11 +288,57 @@ body {
   color: var(--ink);
 }
 
-.profile-tile-description {
-  margin: 10px 0 18px;
-  color: var(--ink-muted);
-  font-size: 0.92rem;
-  line-height: 1.5;
+.roster { overflow-wrap: anywhere; }
+.roster .page-title {
+  font: italic 700 2.75rem/1 "Barlow Condensed", var(--font-sans);
+  text-transform: uppercase;
+}
+.roster-link {
+  display: flex;
+  align-items: center;
+  gap: 5%;
+  padding: clamp(16px, 3vw, 32px);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: linear-gradient(115deg, var(--bg-subtle) 28%, var(--bg-canvas) 28%);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: .9rem;
+}
+.roster-link:is(:hover, :focus-visible) { border-color: var(--accent); }
+.jersey { width: 35%; flex: none; color: var(--accent); }
+.jersey text { font: italic 700 70px "Barlow Condensed", var(--font-sans); }
+.roster-link:nth-child(odd) .jersey { color: var(--bg-dark-card); }
+.roster-id { color: var(--ink-muted); font: 600 .8rem/1.5 var(--font-mono); }
+.roster-link strong {
+  display: block;
+  font: italic 700 2rem/1.1 "Barlow Condensed", var(--font-sans);
+  text-transform: uppercase;
+  margin: 6px 0 18px;
+}
+.roster-compare {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
+.roster-compare h2 { font-size: 1.15rem; margin: 0 auto 0 0; }
+.roster .roster-compare a { margin: 0; gap: 10px; min-height: 44px; }
+.roster-compare a:hover { background: var(--bg-subtle); }
+@media (max-width: 760px) {
+  .roster .page-title { font-size: 2rem; }
+  .roster-link { padding: 12px; gap: 4%; }
+  .roster-id { font-size: .75rem; }
+  .roster-link strong { font-size: 1.55rem; margin: 4px 0 8px; }
+  .roster-compare h2 { width: 100%; }
+  .roster .roster-compare a { flex: auto; }
+}
+@media (forced-colors: active) {
+  .jersey { forced-color-adjust: none; }
 }
 
 .page-link {

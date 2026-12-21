@@ -1,3 +1,4 @@
+import { measures } from "../models/measures";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
@@ -83,12 +84,6 @@ function Member({ id, data, reload }) {
 const calendarDate = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
-
-const measures = {
-  minutes: { label: "Durée moyenne", title: "Durée moyenne par jour de semaine", column: "Jour", unit: "min", exportLabel: "les durées" },
-  calories: { label: "Calories brûlées", title: "Calories brûlées par date", column: "Date", unit: "kcal", exportLabel: "les calories" },
-  performance: { label: "Performance", title: "Performance par axe", column: "Axe", unit: "pts", exportLabel: "les scores" },
-};
 
 function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
