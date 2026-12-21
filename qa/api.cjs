@@ -17,7 +17,7 @@ module.exports = async function checkApi(page, app) {
     const headers = { 'Access-Control-Allow-Origin': '*' }
     const records = fixtures[sources[metric]]
     const record = records?.find(row => String(row.userId ?? row.id) === id)
-    if (!record || scenario === 'missing') return route.fulfill({ status: 404, headers })
+    if (!record || scenario === 'missing' || (scenario === 'partial' && metric === 'activity')) return route.fulfill({ status: 404, headers })
 
     const data = structuredClone(record)
     if (metric === 'activity' && scenario === 'mixed') data.userId = 18
@@ -69,6 +69,13 @@ module.exports = async function checkApi(page, app) {
   await extra.waitFor()
   assert.deepEqual(await extra.locator('td').allInnerTexts(), ['700,75 kcal', '—'])
   assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
+
+  scenario = 'partial'
+  await page.goto(app + '/user/12/')
+  await page.getByRole('heading', { name: 'Tableau de bord indisponible' }).waitFor()
+  scenario = 'extended'
+  await retry.click()
+  await day.waitFor()
 
   scenario = 'empty'
   await page.goto(app + '/user/18/')

@@ -58,6 +58,8 @@ Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activ
 
 ## Utiliser l’API Express
 
+Les quatre requêtes partent ensemble. Seule une réponse 404 du profil indique un athlète introuvable. Si une série de mesures manque, le tableau propose de réessayer et annule les requêtes encore en cours.
+
 Dans un premier terminal, à la racine du dépôt :
 
 ```sh
