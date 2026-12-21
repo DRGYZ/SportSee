@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { activityCsv } from "../models/activityCsv";
+import { WEEKDAYS } from "../models/dashboardInsights";
 
-const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 10 });
 
 function Measures({ title, rows }) {
@@ -65,7 +65,7 @@ function Readings({ data, scoreLabel, open }) {
           </tbody>
         </table>
         <Measures title="Séances · moyennes par jour"
-          rows={averages.map(row => [weekdays[row.day - 1], row.sessionLength, "min"])} />
+          rows={averages.map(row => [WEEKDAYS[row.day - 1], row.sessionLength, "min"])} />
         <Measures title="Performances"
           rows={data.performance.categories.map(row => [row.labelFr, row.value])} />
         <Measures title="Nutrition" rows={[

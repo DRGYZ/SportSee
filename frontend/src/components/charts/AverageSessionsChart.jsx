@@ -2,21 +2,12 @@ import DayPicker from "./DayPicker";
 import React, { memo, useState } from "react";
 import PropTypes from "prop-types";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { DAY_FULL_LABELS, DAY_SHORT_LABELS } from "../../models/dashboardInsights";
-
-function toDayLabel(dayValue, index) {
-  const dayNumber = Number(dayValue);
-  if (Number.isFinite(dayNumber) && dayNumber >= 1 && dayNumber <= 7) {
-    return DAY_SHORT_LABELS[dayNumber - 1];
-  }
-
-  return DAY_SHORT_LABELS[index] ?? "";
-}
+import { DAY_FULL_LABELS, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
   return sessions.map((session, index) => ({
     dayIndex: index,
-    dayLabel: toDayLabel(session?.day, index),
+    weekday: WEEKDAYS[session.day - 1],
     sessionLength: Number(session?.sessionLength ?? 0),
   }));
 }
@@ -151,8 +142,8 @@ function AverageSessionsChart({
           onSelect={onSelectDay}
           days={safeSessions.map((row, index) => ({
             key: row.day,
-            name: `${DAY_FULL_LABELS[row.day - 1]} · ${row.sessionLength} min`,
-            text: chartData[index].dayLabel,
+            name: `${chartData[index].weekday} · ${row.sessionLength} min`,
+            text: chartData[index].weekday.slice(0, 2),
           }))}
         />
         <div className="sessions-foot tabular">

@@ -12,11 +12,12 @@ import {
   YAxis,
 } from "recharts";
 
-import { formatActivityWeekday } from "../../models/dashboardInsights";
+import { activityWeekday, formatActivityWeekday, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
   return sessions.map((session, index) => ({
     dayLabel: String(index + 1),
+    date: session.day.slice(5).split("-").reverse().join("/"),
     weekday: formatActivityWeekday(session?.day),
     kilogram: Number(session?.kilogram ?? 0),
     calories: Number(session?.calories ?? 0),
@@ -130,8 +131,8 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
               onSelect={onSelectDay}
               days={chartData.map((entry, idx) => ({
                 key: safeSessions[idx].day,
-                name: `${entry.weekday} ${safeSessions[idx].day.split("-").reverse().join("/")} · ${entry.kilogram} kg · ${entry.calories} kcal`,
-                text: repeated ? safeSessions[idx].day.slice(5).split("-").reverse().join("/") : entry.weekday.slice(0, 3),
+                name: `${WEEKDAYS[activityWeekday(safeSessions[idx].day) - 1]} ${safeSessions[idx].day.split("-").reverse().join("/")} · ${entry.kilogram} kg · ${entry.calories} kcal`,
+                text: repeated ? entry.date : entry.weekday.slice(0, 3),
               }))}
             />
           </div>
@@ -168,7 +169,10 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
             <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="dayLabel"
-              tickFormatter={value => chartData[Number(value) - 1]?.weekday.slice(0, 3) ?? value}
+              tickFormatter={value => {
+                const row = chartData[Number(value) - 1];
+                return repeated ? row.date : row.weekday.slice(0, 3);
+              }}
               tickLine={false}
               axisLine={false}
               tick={{ fill: "#787F8C", fontSize: 12, fontWeight: 600 }}

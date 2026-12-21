@@ -90,6 +90,8 @@ async function check(page) {
   const session = page.locator('.session-days button[tabindex="0"]')
   await activity.press('Home')
   assert(await activity.evaluate(el => el.matches(':first-child:focus')))
+  assert.deepEqual(await page.locator('.session-days button').allTextContents(), ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'])
+  assert.equal(await page.getByRole('button', { name: /^Mercredi · 45 min/ }).count(), 1)
   await session.press('End')
   assert.match(await page.locator('.day-summary').innerText(), /05\/07\/2020/)
   await session.press('ArrowRight')

@@ -1,4 +1,4 @@
-export const DAY_SHORT_LABELS = ["L", "M", "M", "J", "V", "S", "D"];
+export const WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 export const DAY_FULL_LABELS = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
 export const PERFORMANCE_DISPLAY_ORDER = [
   "Intensité",
