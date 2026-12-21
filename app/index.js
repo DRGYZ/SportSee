@@ -5,8 +5,12 @@ const router = require('./routes')
 
 const app = express()
 app.use(cors())
-const port = 3000
 
 app.use(router)
 
-app.listen(port, () => console.log(`Magic happens on port ${port}`))
+if (require.main === module) {
+    const port = Number(process.env.PORT ?? 3000)
+    const server = app.listen(port, () => console.log(`SportSee API on port ${server.address().port}`))
+}
+
+module.exports = app

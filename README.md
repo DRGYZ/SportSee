@@ -34,10 +34,11 @@ Les deux modes partagent les mêmes données de départ. Le fournisseur de donn�
 ## Vérifier
 
 ```sh
+npm test
 npm --prefix frontend run verify
 ```
 
-La commande exécute les tests des adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette vérification, compile en mode démo sous `/SportSee/` et génère un fichier index.html pour chaque route de démonstration, avec une page de secours pour les autres chemins.
+Après installation des dépendances à la racine et dans `frontend/`, la première commande teste les routes Express sur un port local temporaire. Elle compare les deux profils avec la démo et vérifie les réponses 404. La seconde teste les adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette seconde vérification, compile en mode démo sous `/SportSee/` et génère un fichier index.html pour chaque route de démonstration, avec une page de secours pour les autres chemins.
 
 - `app/` contient les routes Express du projet de départ.
 - `frontend/src/services/` contient les fournisseurs de données et les fixtures.
