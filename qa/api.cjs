@@ -34,6 +34,7 @@ module.exports = async function checkApi(page, app) {
       if (data.data) data.data = []
     }
     if (scenario === 'extended' && id === '12') {
+      if (metric === 'profile') data.userInfos.age = -7
       if (metric === 'activity') {
         data.sessions.unshift({ day: '2020-07-08', kilogram: 80.25, calories: 700.75 })
       }
@@ -49,6 +50,7 @@ module.exports = async function checkApi(page, app) {
   scenario = 'extended'
   await retry.click()
   await page.locator('#activity:focus').waitFor()
+  assert.doesNotMatch(await page.locator('.athlete-meta').innerText(), /ans/)
   const day = page.locator('.day-summary')
   assert.match(await day.innerText(), /08\/07\/2020.*80,25 kg.*700,75 kcal.*45,4 min/s)
   const selected = page.locator('.session-days .is-active')

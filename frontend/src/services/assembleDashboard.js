@@ -17,8 +17,10 @@ export function assembleDashboard(userId, user, activity, averages, performance)
     throw new Error("Les données ne correspondent pas au profil demandé.");
   }
 
+  // Number() alone accepts hexadecimal and binary strings. Measurements
+  // are decimal, whether the API sends a JSON number or decimal text.
   const validNumber = value =>
-    (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
+    (typeof value === "number" || (typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value.trim()))) &&
     Number.isFinite(Number(value)) && Number(value) >= 0;
   const validRows = (rows, keys) => Array.isArray(rows) &&
     rows.every(row => keys.every(key => validNumber(row?.[key])));
@@ -28,6 +30,7 @@ export function assembleDashboard(userId, user, activity, averages, performance)
       !validNumber(score) || Number(score) > 1 ||
       !validRows([user.keyData], ["calorieCount", "proteinCount", "carbohydrateCount", "lipidCount"]) ||
       !validRows(activity.sessions, ["kilogram", "calories"]) ||
+      activity.sessions.some(row => typeof row.day !== "string") ||
       !validRows(averages.sessions, ["day", "sessionLength"]) ||
       !validRows(performance.data, ["value", "kind"])) {
     throw new Error("Les mesures du profil sont incomplètes ou invalides.");
@@ -37,7 +40,8 @@ export function assembleDashboard(userId, user, activity, averages, performance)
   // both the visual comparison and the per-profile deltas misleading.
   const radar = adaptUserPerformance(performance);
   const labels = radar.categories.map(row => axisKey(row.labelFr));
-  if (radar.data.some(({ kind }) => !Number.isSafeInteger(kind) || kind < 1 ||
+  if ((radar.data.length && typeof performance.kind !== "object") ||
+      radar.data.some(({ kind }) => !Number.isSafeInteger(kind) || kind < 1 ||
       typeof performance.kind?.[kind] !== "string") ||
       labels.includes("") || new Set(labels).size !== labels.length) {
     throw new Error("Les axes de performance sont invalides ou dupliqués.");

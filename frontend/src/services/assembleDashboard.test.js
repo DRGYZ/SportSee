@@ -20,6 +20,36 @@ test("assembles both demo profiles without treating zero as missing", () => {
   }
 });
 
+test("keeps optional age separate from required profile measurements", () => {
+  const data = profile();
+  const info = data[0].userInfos;
+  info.firstName = "  Karl  ";
+  for (const age of [undefined, -7, "0x12", "Infinity", 0.4, true, [20]]) {
+    info.age = age;
+    assert.equal(assembleDashboard(12, ...data).user.age, 0);
+  }
+  info.age = " 31 ";
+  const { user } = assembleDashboard(12, ...data);
+  assert.equal(user.age, 31);
+  assert.equal(user.firstName, "Karl");
+});
+
+test("rejects coercible non-decimal readings, wrapped dates and text as an axis map", () => {
+  const data = profile();
+  const row = data[1].sessions[0];
+  for (const invalid of ["0x40", "0b100", "0o20"]) {
+    row.kilogram = invalid;
+    assert.throws(() => assembleDashboard(12, ...data), /invalides/);
+  }
+  row.kilogram = " 80.25 ";
+  assert.equal(assembleDashboard(12, ...data).activity.sessions[0].kilogram, 80.25);
+  row.day = [row.day];
+  assert.throws(() => assembleDashboard(12, ...data), /invalides/);
+  row.day = row.day[0];
+  data[3].kind = "abcdefgh";
+  assert.throws(() => assembleDashboard(12, ...data), /axes/);
+});
+
 test("rejects a mismatched athlete in any of the four responses", () => {
   for (let index = 0; index < 4; index++) {
     const data = profile();

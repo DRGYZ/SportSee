@@ -14,6 +14,8 @@ Les durées moyennes décrivent une semaine type. Par exemple, pour Karl, les ci
 
 Les moyennes sont arrondies au dixième à l’affichage. La comparaison des performances calcule la différence des moyennes avant de l’arrondir. Les axes ex æquo figurent ensemble sous le radar.
 
+L’âge est facultatif. Une valeur négative ou fractionnaire est ignorée. Les mesures sont des nombres ou des chaînes décimales avec un point. Une date dans un tableau ou une mesure écrite en hexadécimal déclenche une erreur avec possibilité de réessayer.
+
 Les mesures décimales de l’API gardent leur précision à l’affichage (jusqu’à dix décimales, avec une virgule). Les sommes sont calculées avant tout arrondi. La dépense quotidienne moyenne reste arrondie à la kilocalorie et la durée moyenne par jour actif au dixième de minute.
 
 Le score affiche 100 % uniquement si l’objectif est atteint. Si les performances ne permettent pas de tracer un radar lisible, des barres indiquent chaque valeur sur une échelle commune.
