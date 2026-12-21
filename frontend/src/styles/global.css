@@ -158,7 +158,7 @@ body {
 }
 
 .left-sidebar {
-  width: 76px;
+  width: 96px;
   background: var(--bg-shell);
   color: #FFFFFF;
   display: flex;
@@ -171,39 +171,39 @@ body {
 }
 
 .sidebar-icon-link {
-  width: 48px;
-  height: 48px;
-  border-radius: 11px;
   display: grid;
   place-items: center;
-  background: #FFFFFF;
+  gap: 5px;
+  width: 100%;
+  color: #d2d7e0;
   text-decoration: none;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
-  transition: transform 160ms var(--ease-out-expo), box-shadow 160ms ease;
+  border-radius: 8px;
 }
 
-.sidebar-icon-link + .sidebar-icon-link {
-  margin-top: 12px;
-}
-
-.sidebar-icon-link:hover,
-.sidebar-icon-link:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 0 0 2px var(--accent);
-  outline: none;
+.sidebar-icon-link + .sidebar-icon-link { margin-top: 16px; }
+.sidebar-icon-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.sidebar-icon-link[aria-current] .sidebar-shortcut-label {
+  text-decoration: underline 2px;
+  text-underline-offset: .2em;
 }
 
 .sidebar-icon-image {
   width: 48px;
   height: 48px;
-  display: block;
+  background: white;
+  border-radius: 11px;
   object-fit: cover;
 }
 
+.sidebar-icon-link:is(:hover, [aria-current]) .sidebar-icon-image {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .sidebar-shortcut-label {
-  display: none;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
 .sidebar-copyright {
@@ -1244,11 +1244,10 @@ body {
   }
 
   .left-sidebar {
-    width: 60px;
+    width: 88px;
     padding: 18px 8px;
   }
 
-  .sidebar-icon-link,
   .sidebar-icon-image {
     width: 42px;
     height: 42px;
@@ -1419,14 +1418,6 @@ body {
     width: 30px;
     height: 30px;
     border-radius: 6px;
-  }
-
-  .sidebar-shortcut-label {
-    display: block;
-    overflow-wrap: anywhere;
-    text-align: center;
-    font-size: 0.6875rem;
-    font-weight: 600;
   }
 
   .sidebar-copyright {
