@@ -28,6 +28,8 @@ Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le
 
 Sous le comparatif, téléchargez la mesure affichée en CSV. Les colonnes indiquent les numéros de profil. Pour retrouver les totaux affichés, filtrez « Jour commun » sur « Oui ». Une cellule vide indique une valeur absente, 0 une mesure enregistrée.
 
+Si plusieurs dates tombent un mercredi, revenir au mercredi sur la courbe des séances retrouve le dernier mercredi consulté dans le profil.
+
 Les sélecteurs sous les titres des graphiques permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.
 
 Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Communauté compare les durées moyennes et les calories brûlées des deux profils sur une échelle commune. Les durées suivent les jours de la semaine. Pour les calories, chaque date a sa propre ligne, même si plusieurs relevés tombent un mercredi. Réglages mémorise le profil à ouvrir à la racine du site, celui des raccourcis et l’ouverture des tableaux accessibles sous les graphiques. Pour vérifier, choisissez Cecilia, activez les tableaux, rechargez et ouvrez Profil. Les chiffres doivent correspondre à Cecilia. Ouvrir un lien direct vers Karl conserve ce choix pour la prochaine visite à la racine.
@@ -106,3 +108,7 @@ node qa/browser.cjs webkit
 ```
 
 Le test utilise les fichiers locaux. Chromium vérifie aussi un parcours tactile émulé à 360 pixels de largeur. Les vérifications sur les moteurs de bureau ne couvrent pas les appareils mobiles réels.
+
+### Tester le mode API sans serveur
+
+Avec la configuration de `frontend/.env.example` active, lancez `npm --prefix frontend run build` puis `node qa/browser.cjs chromium --api`. Playwright intercepte les appels vers `http://localhost:3000` et fournit des variantes des données locales. Le test vérifie un mélange de profils, un nouvel essai, deux mercredis distincts, des valeurs décimales, un historique vide et une réponse 404. Pour retrouver les parcours de démonstration, repassez en mode démo et reconstruisez le frontend.

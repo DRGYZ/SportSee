@@ -90,20 +90,26 @@ function Dashboard({
     () => matchWeekdays(activitySessions, averageSessions),
     [activitySessions, averageSessions],
   );
-  const [{ activeDayIndex, sessionIndex }, setSelection] = useState(() =>
-    initialSelection(activitySessions, averageSessions, { sessionForActivity, activityForSession },
-      insights.defaultDayIndex, inspection),
-  );
+  // The average curve has one point per weekday, but several dates can
+  // correspond to it. Return to the last date inspected for that weekday.
+  const [{ activeDayIndex, sessionIndex }, setSelection] = useState(() => {
+    const start = initialSelection(activitySessions, averageSessions, { sessionForActivity, activityForSession },
+      insights.defaultDayIndex, inspection);
+    const dates = activityForSession.slice();
+    if (start.sessionIndex >= 0) dates[start.sessionIndex] = start.activeDayIndex;
+    return { ...start, dates };
+  });
   const handleSelectDay = useCallback(index => {
-    setSelection({ activeDayIndex: index, sessionIndex: sessionForActivity[index] });
+    const session = sessionForActivity[index];
+    setSelection(current => {
+      const dates = current.dates.slice();
+      if (session >= 0) dates[session] = index;
+      return { dates, activeDayIndex: index, sessionIndex: session };
+    });
   }, [sessionForActivity]);
   const selectSession = useCallback(index => {
-    // The current weekday may be linked to a later date in a multi-week
-    // history. Pressing its active button must not jump to the first week.
-    setSelection(current => current.sessionIndex === index
-      ? current
-      : { activeDayIndex: activityForSession[index], sessionIndex: index });
-  }, [activityForSession]);
+    setSelection(current => ({ ...current, activeDayIndex: current.dates[index], sessionIndex: index }));
+  }, []);
 
   const { proteinShare, carbShare, lipidShare } = insights.macros;
 

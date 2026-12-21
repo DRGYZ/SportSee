@@ -225,12 +225,13 @@ async function checkTouch(page) {
 }
 
 async function run() {
+  const api = process.argv.includes('--api')
   const browser = await browserType.launch({
     executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
   })
   try {
     const cases = [{ width: 320 }, { width: 1366 }]
-    if (engine === 'chromium') cases.push({ width: 360, touch: true })
+    if (!api && engine === 'chromium') cases.push({ width: 360, touch: true })
     for (const { width, touch = false } of cases) {
       const page = await browser.newPage({ viewport: { width, height: 820 }, hasTouch: touch, reducedMotion: 'reduce' })
       page.setDefaultTimeout(5000)
@@ -245,7 +246,9 @@ async function run() {
         if (!file.startsWith(root + path.sep)) return route.abort()
         return route.fulfill({ path: file })
       })
-      if (touch) {
+      if (api) {
+        await require('./api.cjs')(page, origin + base)
+      } else if (touch) {
         await checkTouch(page)
       } else {
         await check(page)
@@ -253,7 +256,7 @@ async function run() {
       assert.deepEqual(errors, [])
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await page.close()
-      console.log(engine, width + 'px', touch ? 'touch OK' : 'OK')
+      console.log(engine, width + 'px', api ? 'API OK' : touch ? 'touch OK' : 'OK')
     }
   } finally {
     await browser.close()

@@ -1,0 +1,70 @@
+const assert = require('node:assert/strict')
+const fixtures = require('../frontend/src/services/mock/demoData.json')
+
+const sources = {
+  profile: 'users',
+  activity: 'activity',
+  'average-sessions': 'averageSessions',
+  performance: 'performance',
+}
+
+// Exercise the compiled HTTP provider without starting Express or modifying
+// the shared fixtures. The parent test aborts every other external request.
+module.exports = async function checkApi(page, app) {
+  let scenario = 'mixed'
+  await page.route('http://localhost:3000/user/**', route => {
+    const [, , id, metric = 'profile'] = new URL(route.request().url()).pathname.split('/')
+    const headers = { 'Access-Control-Allow-Origin': '*' }
+    const records = fixtures[sources[metric]]
+    const record = records?.find(row => String(row.userId ?? row.id) === id)
+    if (!record || scenario === 'missing') return route.fulfill({ status: 404, headers })
+
+    const data = structuredClone(record)
+    if (metric === 'activity' && scenario === 'mixed') data.userId = 18
+    if (scenario === 'empty') {
+      if (data.sessions) data.sessions = []
+      if (data.data) data.data = []
+    }
+    if (scenario === 'extended' && id === '12') {
+      if (metric === 'activity') {
+        data.sessions.unshift({ day: '2020-07-08', kilogram: 80.25, calories: 700.75 })
+      }
+      if (metric === 'average-sessions') data.sessions.find(row => row.day === 3).sessionLength = 45.4
+    }
+    return route.fulfill({ headers, json: { data } })
+  })
+
+  await page.goto(app + '/user/12/#activity:2020-07-08')
+  const retry = page.getByRole('button', { name: 'Réessayer' })
+  await retry.waitFor()
+  assert.equal(await page.locator('.day-summary').count(), 0)
+  scenario = 'extended'
+  await retry.click()
+  await page.locator('#activity:focus').waitFor()
+  const day = page.locator('.day-summary')
+  assert.match(await day.innerText(), /08\/07\/2020.*80,25 kg.*700,75 kcal.*45,4 min/s)
+  const selected = page.locator('.session-days .is-active')
+  await selected.press('ArrowRight')
+  assert.match(await day.innerText(), /02\/07\/2020/)
+  await selected.press('ArrowLeft')
+  await selected.click()
+  assert.match(await day.innerText(), /08\/07\/2020/)
+  await page.locator('.readings summary').click()
+  assert.match(await page.locator('.reading-grid').innerText(), /80,25.*700,75.*45,4/s)
+
+  await page.goto(app + '/community/?mesure=calories')
+  const extra = page.locator('tr').filter({ has: page.locator('time[datetime="2020-07-08"]') })
+  await extra.waitFor()
+  assert.deepEqual(await extra.locator('td').allInnerTexts(), ['700,75 kcal', '—'])
+  assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
+
+  scenario = 'empty'
+  await page.goto(app + '/user/18/')
+  await page.locator('.weekly-strip').waitFor()
+  assert.equal(await page.locator('.day-summary').count(), 0)
+  assert.equal(await page.locator('.readings a[download]').count(), 0)
+
+  scenario = 'missing'
+  await page.reload()
+  await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
+}
