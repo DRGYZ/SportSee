@@ -1,18 +1,26 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed-latin-700-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
-  --bg-canvas: #F4F3EE;
+  --bg-canvas: #F2F4F6;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #EAE8E0;
+  --bg-subtle: #E9EDF1;
   --bg-shell: #0D0F12;
   --bg-dark-card: #1C2026;
   --ink: #111317;
   --ink-muted: #525866;
   --ink-soft: #606875;
-  --border: #E4E2DA;
-  --border-strong: #D0CDC2;
+  --border: #DCE1E6;
+  --border-strong: #C6CBD3;
   --accent: #E11D24;
   --accent-soft: rgba(225, 29, 36, 0.1);
   --accent-ink: #B91C1C;
-  --card-shadow: 0 1px 2px rgba(17, 19, 23, 0.04), 0 8px 24px rgba(17, 19, 23, 0.04);
+  --card-shadow: 0 2px 3px rgb(17 19 23 / 3%);
   --radius-lg: 14px;
   --radius-md: 10px;
   --radius-sm: 6px;
@@ -356,26 +364,27 @@ body {
   margin-bottom: 6px;
 }
 
-.dir-tag {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-size: 0.72rem;
-  font-weight: 700;
+.athlete-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 12px;
+  margin-left: 3px;
+  transform: skewX(-24deg);
+  background: repeating-linear-gradient(90deg, var(--accent) 0 5px, transparent 5px 8px);
 }
 
 .athlete-meta {
-  font-size: 0.78rem;
+  font: 600 .78rem var(--font-mono);
   color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
 }
 
 .dashboard-title {
   margin: 0;
-  font-size: clamp(1.85rem, 2.5vw, 2.4rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  font: italic 700 clamp(2.5rem, 4vw, 3.75rem)/.98 "Barlow Condensed", var(--font-sans);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-greeting {
@@ -386,16 +395,17 @@ body {
   color: var(--accent);
 }
 
-.weekly-toggle, .dashboard-subtitle { display: none; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.weekly-toggle { display: none; }
 
 .day-summary b { white-space: nowrap; }
-
-.dashboard-subtitle {
-  margin: 6px 0 0;
-  font-size: 0.92rem;
-  line-height: 1.45;
-  color: var(--ink-muted);
-}
 
 .athlete-controls {
   display: flex;
@@ -556,87 +566,64 @@ body {
   font-weight: 600;
 }
 
-/* Weekly 3-Card Synthesis Strip */
+/* One scoreboard, with a separate scale for each measurement. */
 .weekly-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.synth-card {
-  padding: 15px 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 9px;
-}
-
-.synth-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.synth-sparkline {
-  flex-shrink: 0;
-}
-
-.synth-value-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.synth-value {
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.synth-badge {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--bg-subtle);
-  color: var(--ink-muted);
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  flex-shrink: 0;
-}
-
-.synth-badge.is-accent {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-
-.synth-detail {
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.42;
-  color: var(--ink-muted);
-}
-
-.mini-goal-track {
-  width: 100%;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--bg-subtle);
+  border-radius: var(--radius-lg);
+  background: #39404A;
+  gap: 1px;
   overflow: hidden;
 }
 
-.mini-goal-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), #FB7185);
-  transition: width 320ms var(--ease-out-expo);
+.synth-card {
+  min-width: 0;
+  background: var(--bg-dark-card);
+  color: white;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-wrap: anywhere;
 }
+
+.synth-card .panel-kicker { color: #B5BEC9; }
+.synth-card .panel-title { color: white; font-size: 1rem; }
+.synth-card .synth-detail { color: #CDD2DA; margin-top: auto; }
+.session-split { display: grid; justify-items: end; gap: 3px; }
+
+.synth-top,
+.synth-value-row {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+
+.synth-top { justify-content: space-between; }
+.synth-value {
+  font: italic 700 2.45rem/1 "Barlow Condensed", var(--font-sans);
+}
+
+.synth-badge {
+  font: 600 .75rem var(--font-mono);
+  color: #D7DCE4;
+}
+
+.synth-badge.is-accent { color: #FF9595; }
+.synth-detail {
+  margin: 0;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+
+.mini-goal-track {
+  height: 8px;
+  background: #424A54;
+  mask-image: repeating-linear-gradient(90deg, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+}
+
+.mini-goal-fill { height: 100%; background: #FF6064; }
 
 /* ============================================================
    MAIN ASYMMETRIC GRID (1440px: Charts Left + Nutrition Right)
@@ -744,7 +731,7 @@ body {
 }
 
 .day-scrub-btn.is-active {
-  background: #2563EB;
+  background: var(--ink);
   color: #FFFFFF;
 }
 
@@ -1083,10 +1070,10 @@ body {
 /* ============================================================
    RIGHT COLUMN: KEYDATA NUTRITION CARDS
    ============================================================ */
-.keydata-column {
+.panel.keydata-column {
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-width: 0;
 }
 
@@ -1124,10 +1111,11 @@ body {
 .macro-cards-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .keydata-card {
+  min-width: 0;
+  border-top: 1px solid var(--border);
   padding: 14px 16px;
 }
 
@@ -1308,9 +1296,7 @@ body {
     padding: 15px 16px;
   }
 
-  .weekly-strip {
-    gap: 12px;
-  }
+  .synth-card { padding: 15px 16px; }
 
   .dashboard-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1331,10 +1317,6 @@ body {
   .score-foot {
     font-size: 0.64rem;
     letter-spacing: -0.02em;
-  }
-
-  .keydata-column {
-    gap: 12px;
   }
 
   .macro-cards-list {
@@ -1368,7 +1350,7 @@ body {
 }
 
 @media (max-width: 820px) {
-  .dashboard-subtitle { display: block; }
+
 
   .weekly-toggle {
     display: flex;
@@ -1376,19 +1358,22 @@ body {
     justify-content: space-between;
     flex-wrap: wrap;
     min-height: 44px;
-    gap: 6px;
-    padding: 10px 12px;
-    color: var(--ink);
-    background: var(--bg-surface);
-    border: 1px solid var(--border-strong);
+    gap: 10px 6px;
+    padding: 12px;
+    color: white;
+    background: var(--bg-dark-card);
+    border: 1px solid transparent;
     border-radius: 11px;
-    font: inherit;
-    font-size: .8125rem;
-    font-weight: 700;
+    font: 600 .75rem var(--font-sans);
+    text-align: left;
     cursor: pointer;
   }
 
-  .weekly-toggle span { color: var(--accent-ink); }
+  .weekly-toggle strong {
+    display: block;
+    font: italic 700 1.5rem "Barlow Condensed", var(--font-sans);
+  }
+  .weekly-action { color: #FF9595; }
   .weekly-toggle[aria-expanded="false"] + .weekly-strip { display: none; }
 
   .top-header {
@@ -1759,6 +1744,7 @@ body {
   .fuel-split-bar { display: none; }
   .recharts-polar-grid path, .score-radial-svg circle:first-child { stroke: GrayText; }
   .score-radial-svg circle[stroke-dasharray]:not([stroke="transparent"]) { stroke: CanvasText; }
+  .mini-goal-track { mask-image: none; }
   .mini-goal-track, .keydata-bar, .week-track { outline: 1px solid CanvasText; }
   .mini-goal-fill, .keydata-bar-fill, .week-track span {
     forced-color-adjust: none;

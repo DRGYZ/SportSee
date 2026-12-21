@@ -180,7 +180,7 @@ async function check(page) {
   assert(await page.locator('.dashboard').isHidden())
   assert(await page.locator('.reading-actions').isHidden())
   assert.match(await page.locator('.report-heading').innerText(), /12 %/)
-  assert.doesNotMatch(await page.locator('body').innerText(), /Karl|Cecilia/)
+  assert.doesNotMatch(await page.locator('body').innerText(), /Karl|Cecilia/i)
   await checkPaper(page, 'individual report')
   await page.emulateMedia({ media: 'screen' })
   assert.equal(await page.locator('.keydata-bar').count(), 3)
@@ -388,7 +388,7 @@ async function check(page) {
   try {
     await page.goto(origin + base + '/user/12/#score', { waitUntil: 'domcontentloaded' })
     await page.getByText('Lire les chiffres sans attendre').waitFor()
-    assert.equal(await page.locator('.dashboard-first-name').innerText(), 'Karl')
+    assert.equal(await page.locator('.dashboard-first-name').textContent(), 'Karl')
     await page.locator('.profile-switcher a[href$="/user/18"]').click()
     await page.getByText('Cecilia', { exact: true }).waitFor()
     await page.goBack({ waitUntil: 'commit' })

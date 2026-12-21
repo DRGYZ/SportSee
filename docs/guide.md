@@ -80,3 +80,5 @@ Dans `frontend/`, copiez `.env.example` vers `.env`, puis démarrez ou redémarr
 Les deux modes partagent les mêmes données de départ. Le fournisseur de données appelle en parallèle les quatre sources du profil, puis les adaptateurs convertissent les champs utilisés par les graphiques, dont `todayScore` et `score`.
 
 Le chargement vérifie que les quatre réponses appartiennent au profil demandé et que les mesures sont numériques. Une réponse incohérente affiche une possibilité de réessai. Les graphiques associent dates et durées moyennes par jour de semaine en UTC.
+
+La police de titre Barlow Condensed est servie localement au format WOFF2 (@fontsource/barlow-condensed@5.3.1, [licence SIL OFL](../frontend/public/fonts/barlow-OFL.txt)).

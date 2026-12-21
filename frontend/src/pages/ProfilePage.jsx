@@ -146,7 +146,6 @@ function ProfileDashboard({ id }) {
           <header className="dashboard-header">
             <div className="dashboard-header-main">
               <div className="athlete-eyebrow">
-                <span className="dir-tag">Chronomètre &amp; Piste</span>
                 <span className="athlete-meta tabular">
                   {age ? `${age} ans · ` : ""}{targetInsights.period}
                 </span>
@@ -156,7 +155,7 @@ function ProfileDashboard({ id }) {
                 <span className="dashboard-greeting">Bonjour </span>
                 <span className="dashboard-first-name">{firstName}</span>
               </h1>
-              <p className="dashboard-subtitle">{targetInsights.heroSubtitle}</p>
+              <p className="sr-only">{targetInsights.heroSubtitle}</p>
             </div>
 
             <ProfileSwitcher userId={id} />

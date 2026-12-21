@@ -49,20 +49,20 @@ const WeightSparkline = React.memo(function WeightSparkline({ kilograms }) {
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0F766E" stopOpacity="0.24" />
-          <stop offset="100%" stopColor="#0F766E" stopOpacity="0" />
+          <stop offset="0%" stopColor="#65E2CB" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#65E2CB" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={areaStr} fill={`url(#${gradId})`} />
       <polyline
         fill="none"
-        stroke="#0F766E"
+        stroke="#65E2CB"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         points={polylineStr}
       />
-      <circle cx={lastPt.x} cy={lastPt.y} r="3" fill="#0F766E" />
+      <circle cx={lastPt.x} cy={lastPt.y} r="3" fill="#65E2CB" />
     </svg>
   );
 });
@@ -82,6 +82,7 @@ function Dashboard({
   inspection = null,
 }) {
   const [expanded, setExpanded] = useState(false);
+  const peak = Math.max(1, ...averageSessions.map(row => row.sessionLength));
 
   const { sessionForActivity, activityForSession } = useMemo(
     () => matchWeekdays(activitySessions, averageSessions),
@@ -128,16 +129,19 @@ function Dashboard({
 
       <button type="button" className="weekly-toggle" aria-expanded={expanded}
         aria-controls="weekly-details" onClick={() => setExpanded(!expanded)}>
-        {expanded ? "Masquer le détail" : "Détail du bilan"}
-        <span className="tabular">Objectif · {insights.scoreLabel} %</span>
-        <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+        <span>Poids<strong>{activitySessions.length
+          ? formatMeasure(activitySessions.at(-1).kilogram) + " kg" : "—"}</strong></span>
+        <span>{insights.coverage}<strong>{averageSessions.length
+          ? formatMeasure(insights.sessionTotal) + " min" : "—"}</strong></span>
+        <span>Objectif<strong>{insights.scoreLabel} %</strong></span>
+        <span className="weekly-action">{expanded ? "Masquer" : "Détail"} <b aria-hidden="true">{expanded ? "−" : "+"}</b></span>
       </button>
       <div className="weekly-strip" id="weekly-details" role="region" aria-label="Synthèse hebdomadaire et objectif">
-        <article className="panel synth-card">
+        <article className="synth-card">
           <div className="synth-top">
             <div>
-              <p className="panel-kicker">Ce qui a changé · {activitySessions.length} relevé{activitySessions.length === 1 ? "" : "s"}</p>
-              <h2 className="panel-title">Poids &amp; Dépense active</h2>
+              <p className="panel-kicker">{activitySessions.length} relevé{activitySessions.length === 1 ? "" : "s"}</p>
+              <h2 className="panel-title">Poids et dépense</h2>
             </div>
             <WeightSparkline kilograms={insights.kilograms} />
           </div>
@@ -155,28 +159,37 @@ function Dashboard({
           <p className="synth-detail">{insights.weightExplain}</p>
         </article>
 
-        <article className="panel synth-card">
+        <article className="synth-card">
           <div className="synth-top">
             <div>
               <p className="panel-kicker">Somme des moyennes</p>
               <h2 className="panel-title">{insights.coverage}</h2>
             </div>
-            {averageSessions.length > 0 && <span className="synth-badge tabular">{insights.activeDaysLabel}</span>}
+            {averageSessions.length > 0 && <div className="session-split">
+              <svg width="74" height="28" viewBox="0 0 74 28" aria-hidden="true">
+                {averageSessions.map(({ day, sessionLength }) => {
+                  const height = 28 * sessionLength / peak;
+                  return <rect key={day} x={(day - 1) * 11} y={28 - Math.max(height, 2)}
+                    rx="1" width="7" height={Math.max(height, 2)} fill={height ? "#FF6567" : "#89909B"} />;
+                })}
+              </svg>
+            </div>}
           </div>
           {averageSessions.length > 0 && (
             <div className="synth-value-row tabular">
               <span className="synth-value">{`${formatMeasure(insights.sessionTotal)} min`}</span>
+              <span className="synth-badge">{insights.activeDaysLabel}</span>
               {insights.sessionMeanLabel && <span className="synth-badge">{insights.sessionMeanLabel}</span>}
             </div>
           )}
           <p className="synth-detail">{insights.sessionExplain}</p>
         </article>
 
-        <article className="panel synth-card">
+        <article className="synth-card">
           <div className="synth-top">
             <div>
-              <p className="panel-kicker">Cap quotidien · Score</p>
-              <h2 className="panel-title">Avancement objectif</h2>
+              <p className="panel-kicker">Progression</p>
+              <h2 className="panel-title">Objectif du jour</h2>
             </div>
             <span className="synth-badge is-accent">{insights.goalStage}</span>
           </div>
@@ -230,8 +243,8 @@ function Dashboard({
           </div>
         </div>
 
-        <aside className="keydata-column" aria-label="Bilan nutritionnel quotidien">
-          <div className="panel nutrition-header-card">
+        <aside className="panel keydata-column" aria-label="Bilan nutritionnel quotidien">
+          <div className="nutrition-header-card">
             <p className="panel-kicker">Nutrition</p>
             <h2 className="panel-title">Apports quotidiens</h2>
             <p className="chart-adds">
@@ -250,7 +263,7 @@ function Dashboard({
           </div>
 
           <div className="macro-cards-list">
-            <article className="panel keydata-card">
+            <article className="keydata-card">
               <KeyDataCard
                 label="Calories"
                 value={keyData.calorieCount}
@@ -258,7 +271,7 @@ function Dashboard({
                 type="calories"
               />
             </article>
-            <article className="panel keydata-card">
+            <article className="keydata-card">
               <KeyDataCard
                 label="Protéines"
                 value={keyData.proteinCount}
@@ -268,7 +281,7 @@ function Dashboard({
                 barPercent={proteinShare}
               />
             </article>
-            <article className="panel keydata-card">
+            <article className="keydata-card">
               <KeyDataCard
                 label="Glucides"
                 value={keyData.carbohydrateCount}
@@ -278,7 +291,7 @@ function Dashboard({
                 barPercent={carbShare}
               />
             </article>
-            <article className="panel keydata-card">
+            <article className="keydata-card">
               <KeyDataCard
                 label="Lipides"
                 value={keyData.lipidCount}

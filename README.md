@@ -4,6 +4,8 @@ Tableau de bord sportif réalisé pour OpenClassrooms. Le frontend React et Rech
 
 [Démo publiée](https://drgyz.github.io/SportSee/) · [Guide détaillé](docs/guide.md) · [Tests navigateur](qa/README.md)
 
+![Synthèse de Karl, activité quotidienne et apports nutritionnels](docs/screenshots/accueil.jpg)
+
 ## Démarrer la démo
 
 Depuis la racine du dépôt, utilisez Node.js 24 et npm.
