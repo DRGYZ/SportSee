@@ -15,7 +15,7 @@ export default function DayPicker({ label, days, selected, onSelect, className, 
   }, [selected]);
 
   function navigate(event, index) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     const next = {
       ArrowLeft: (index + days.length - 1) % days.length,
       ArrowRight: (index + 1) % days.length,

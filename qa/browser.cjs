@@ -195,9 +195,11 @@ async function check(page) {
   const activity = page.locator('.day-scrubber-group button[tabindex="0"]')
   const session = page.locator('.session-days button[tabindex="0"]')
   await audit(page, 'Activité')
-  assert(await activity.evaluate(button => button.dispatchEvent(new KeyboardEvent('keydown', {
-    key: 'ArrowLeft', altKey: true, cancelable: true, bubbles: true,
-  }))))
+  for (const modifier of ['altKey', 'shiftKey']) {
+    assert(await activity.evaluate((button, key) => button.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'ArrowLeft', [key]: true, cancelable: true, bubbles: true,
+    })), modifier))
+  }
   await activity.press('Home')
   assert(await activity.evaluate(el => el.matches(':first-child:focus')))
   assert.deepEqual(await page.locator('.session-days button').allTextContents(), ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'])
