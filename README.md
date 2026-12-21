@@ -73,11 +73,12 @@ Le chargement vérifie que les quatre réponses appartiennent au profil demandé
 ## Vérifier
 
 ```sh
-npm test
-npm --prefix frontend run verify
+npm ci
+npm --prefix frontend ci
+npm run verify
 ```
 
-Après installation des dépendances à la racine et dans `frontend/`, la première commande teste les routes Express sur un port local temporaire. Elle compare les deux profils avec la démo et vérifie les réponses 404. La seconde teste les adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette seconde vérification, compile en mode démo sous `/SportSee/` et génère un fichier index.html pour chaque route de démonstration, avec une page de secours pour les autres chemins.
+La vérification lance `npm test` pour tester les routes Express sur un port local temporaire. Elle compare les deux profils avec la démo et vérifie les réponses 404. Puis `npm --prefix frontend run verify` teste les adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette seconde vérification, compile en mode démo sous `/SportSee/` et génère un fichier index.html pour chaque route de démonstration, avec une page de secours pour les autres chemins.
 
 ## Parcours navigateur facultatif
 
@@ -89,6 +90,8 @@ node qa/node_modules/playwright-core/cli.js install chromium --only-shell
 npm --prefix frontend run build
 node qa/browser.cjs
 ```
+
+Pour contrôler aussi l’accessibilité de quatre écrans à chaque largeur de bureau, ajoutez `axe-core@4.13.0` à la commande d’installation de Playwright et lancez `node qa/browser.cjs chromium --axe`. Un échec indique la règle et les éléments concernés. Ces contrôles automatiques ne remplacent pas un essai au clavier et au lecteur d’écran.
 
 Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
 

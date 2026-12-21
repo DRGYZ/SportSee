@@ -10,6 +10,19 @@ const root = path.resolve(__dirname, '../frontend/dist')
 const pages = require('node:fs').readFileSync(path.join(root, 'index.html'), 'utf8').includes('/SportSee/assets/')
 const base = pages ? '/SportSee' : ''
 
+async function audit(page, state) {
+  if (!process.argv.includes('--axe')) return
+  if (!await page.evaluate(() => Boolean(window.axe))) {
+    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') })
+  }
+  const issues = await page.evaluate(async () => {
+    const { violations } = await window.axe.run()
+    return violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => [node.target, node.failureSummary]) }))
+  })
+  console.log(engine, page.viewportSize().width, state, 'axe', issues.length)
+  assert.deepEqual(issues, [])
+}
+
 async function check(page) {
   await page.route('**/assets/index-*.js', route => route.abort(), { times: 1 })
   const direct = origin + base + '/user/12/#activity'
@@ -32,6 +45,7 @@ async function check(page) {
   await page.goto(origin + base + '/settings/')
   const skip = page.locator('.skip-link')
   await skip.waitFor({ state: 'attached' })
+  await audit(page, 'Réglages')
   await page.keyboard.press('Tab')
   await page.locator('.skip-link:focus').waitFor()
   await page.keyboard.press('Enter')
@@ -88,6 +102,7 @@ async function check(page) {
   await spacing.evaluate(el => el.remove())
   const activity = page.locator('.day-scrubber-group button[tabindex="0"]')
   const session = page.locator('.session-days button[tabindex="0"]')
+  await audit(page, 'Activité')
   await activity.press('Home')
   assert(await activity.evaluate(el => el.matches(':first-child:focus')))
   assert.deepEqual(await page.locator('.session-days button').allTextContents(), ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'])
@@ -115,6 +130,8 @@ async function check(page) {
   const julyFirst = page.locator('.week-table tr').filter({ has: page.locator('time[datetime="2020-07-01"]') })
   assert.equal(await julyFirst.locator('td').first().innerText(), '240 kcal')
 
+  assert.equal(await page.locator('.profile-tab.is-active').first().evaluate(el => getComputedStyle(el).transitionDuration), '0s')
+  await audit(page, 'Comparaison')
   const exported = page.waitForEvent('download')
   await page.locator('.week-compare a[download]').click()
   const file = await exported
@@ -188,6 +205,7 @@ async function check(page) {
   assert(await page.locator('.readings a[download]').isVisible())
   assert.match(await page.locator('#chart-error').innerText(), /Cecilia/)
   assert(await page.locator('.top-nav').isVisible())
+  await audit(page, 'Module indisponible')
   await reload.click()
   await page.locator('#score:focus').waitFor()
   assert.equal(await page.title(), 'Cecilia · SportSee')

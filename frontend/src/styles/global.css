@@ -423,7 +423,6 @@ body {
   align-items: center;
   gap: 7px;
   white-space: nowrap;
-  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .profile-tab:hover {
@@ -732,7 +731,6 @@ body {
   padding: 3px 7px;
   border-radius: 5px;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .day-scrub-btn:hover {
@@ -1551,7 +1549,7 @@ body {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     animation-duration: 0.01ms !important;
   }
 }
