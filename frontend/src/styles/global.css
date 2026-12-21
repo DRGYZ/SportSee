@@ -1722,3 +1722,21 @@ body {
   .reading-grid caption { text-align: left; color: black; }
   .reading-note { font-size: 10pt; }
 }
+
+.startup {
+  margin: 12vh auto;
+  max-width: 32rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+.startup h1 { margin: 0 0 1rem; }
+.startup button {
+  margin-top: 1rem;
+  padding: .8rem 1rem;
+  border: 0;
+  border-radius: .6rem;
+  background: #191c24;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}

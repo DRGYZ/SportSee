@@ -11,6 +11,12 @@ const pages = require('node:fs').readFileSync(path.join(root, 'index.html'), 'ut
 const base = pages ? '/SportSee' : ''
 
 async function check(page) {
+  await page.route('**/assets/index-*.js', route => route.abort(), { times: 1 })
+  const direct = origin + base + '/user/12/#activity'
+  await page.goto(direct)
+  await page.getByRole('button', { name: 'Recharger la page' }).click()
+  await page.locator('#activity:focus').waitFor()
+  assert.equal(page.url(), direct)
   await page.goto(origin + base + '/settings/')
   const skip = page.locator('.skip-link')
   await skip.waitFor({ state: 'attached' })
