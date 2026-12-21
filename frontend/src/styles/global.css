@@ -869,8 +869,27 @@ body {
 .average-sessions-content {
   position: relative;
   width: 100%;
-  height: 148px;
+  height: 116px;
 }
+
+.session-days {
+  display: flex;
+  gap: 2px;
+}
+.session-days .day-scrub-btn {
+  flex: 1;
+  padding-inline: 0;
+  color: white;
+  font-weight: 700;
+}
+.session-days .day-scrub-btn:is(:hover, .is-active) { background: white; color: #a20e16; }
+.session-days .day-scrub-btn:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.day-scrubber-group.dated-days {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 20rem;
+}
+.dated-days .day-scrub-btn { flex: 1 0 3.25rem; }
 
 .sessions-active-pill {
   position: absolute;

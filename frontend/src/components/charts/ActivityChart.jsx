@@ -1,3 +1,4 @@
+import DayPicker from "./DayPicker";
 import React, { memo } from "react";
 import PropTypes from "prop-types";
 import {
@@ -77,6 +78,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
   }
 
   const chartData = toChartData(safeSessions);
+  const repeated = new Set(chartData.map(row => row.weekday)).size < chartData.length;
   const kilogramScale = getKilogramScale(chartData);
   const maxDayIndex = chartData.length - 1;
   const resolvedDayIndex =
@@ -121,20 +123,17 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
           </div>
 
           <div className="activity-scrubber-row">
-            <div className="day-scrubber-group" role="group" aria-label="Inspecter un jour">
-              {chartData.map((entry, idx) => (
-                <button
-                  key={entry.dayLabel}
-                  type="button"
-                  className={`day-scrub-btn${idx === resolvedDayIndex ? " is-active" : ""}`}
-                  aria-label={`${entry.weekday} ${safeSessions[idx].day} · ${entry.kilogram} kg · ${entry.calories} kcal`}
-                  aria-pressed={idx === resolvedDayIndex}
-                  onClick={() => onSelectDay?.(idx)}
-                >
-                  {entry.weekday === "—" ? entry.dayLabel : entry.weekday.slice(0, 3)}
-                </button>
-              ))}
-            </div>
+            <DayPicker
+              className={repeated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
+              label="Inspecter un jour avec les flèches gauche et droite"
+              selected={resolvedDayIndex}
+              onSelect={onSelectDay}
+              days={chartData.map((entry, idx) => ({
+                key: safeSessions[idx].day,
+                name: `${entry.weekday} ${safeSessions[idx].day.split("-").reverse().join("/")} · ${entry.kilogram} kg · ${entry.calories} kcal`,
+                text: repeated ? safeSessions[idx].day.slice(5).split("-").reverse().join("/") : entry.weekday.slice(0, 3),
+              }))}
+            />
           </div>
         </div>
       </div>

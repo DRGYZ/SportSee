@@ -1,3 +1,4 @@
+import DayPicker from "./DayPicker";
 import React, { memo, useState } from "react";
 import PropTypes from "prop-types";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -113,7 +114,7 @@ function AverageSessionsChart({
             </div>
           ) : null}
 
-          <ResponsiveContainer width="100%" height={148}>
+          <ResponsiveContainer width="100%" height={116}>
             <LineChart
               data={chartData}
               margin={{ top: 20, right: 8, left: 8, bottom: 4 }}
@@ -121,14 +122,7 @@ function AverageSessionsChart({
               onClick={handleMouseMove}
               onMouseLeave={() => setHoverX(null)}
             >
-              <XAxis
-                dataKey="dayIndex"
-                tickFormatter={(index) => chartData[index]?.dayLabel ?? ""}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: "rgba(255,255,255,0.78)", fontSize: 12, fontWeight: 600 }}
-                padding={{ left: 6, right: 6 }}
-              />
+              <XAxis dataKey="dayIndex" hide />
               <YAxis hide domain={["dataMin - 10", "dataMax + 14"]} />
               <Tooltip content={<AverageSessionsTooltip />} animationDuration={0} cursor={false} />
               <Line
@@ -150,6 +144,17 @@ function AverageSessionsChart({
           </ResponsiveContainer>
         </div>
 
+        <DayPicker
+          label="Choisir le jour des séances avec les flèches gauche et droite"
+          className="session-days"
+          selected={activeSession ? resolvedDayIndex : -1}
+          onSelect={onSelectDay}
+          days={safeSessions.map((row, index) => ({
+            key: row.day,
+            name: `${DAY_FULL_LABELS[row.day - 1]} · ${row.sessionLength} min`,
+            text: chartData[index].dayLabel,
+          }))}
+        />
         <div className="sessions-foot tabular">
           <span data-testid="sessions-day-readout">
             {activeSession
