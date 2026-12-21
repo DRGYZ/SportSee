@@ -196,7 +196,15 @@ async function check(page) {
   const session = page.locator('.session-days button[tabindex="0"]')
   await audit(page, 'Activité')
   const measures = page.getByRole('group', { name: 'Mesures du graphique' })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const chartArea = page.locator('.activity-chart-content')
+  const activityBox = await chartArea.boundingBox()
+  // Scrolling can dispatch mousemove under a stationary cursor in WebKit.
+  await page.mouse.move(activityBox.x + activityBox.width * .3, page.viewportSize().height / 2 - 40)
   const before = await page.locator('.day-summary').innerText()
+  await chartArea.evaluate(node => node.scrollIntoView({ block: 'center' }))
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await page.locator('.day-summary').innerText(), before)
   for (const [label, mass, energy, tick] of [
     ['Calories (kcal)', 0, 7, '390'],
     ['Poids (kg)', 7, 0, '82'],

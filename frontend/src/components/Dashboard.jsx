@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import ActivityChart from "./charts/ActivityChart";
 import AverageSessionsChart from "./charts/AverageSessionsChart";
@@ -73,6 +73,29 @@ function Dashboard({
   inspection = null,
 }) {
   const [expanded, setExpanded] = useState(false);
+  // WebKit can dispatch mousemove when a chart scrolls beneath a stationary
+  // pointer. Compare viewport coordinates before Recharts receives the event.
+  // movementX/Y alone would also exclude the first real move into the window.
+  const pointer = useRef({});
+  useEffect(() => {
+    function remember({ clientX, clientY }) {
+      pointer.current.x = clientX;
+      pointer.current.y = clientY;
+    }
+    function forget() { pointer.current = {}; }
+    document.addEventListener("mousemove", remember);
+    document.addEventListener("mouseleave", forget);
+    return () => {
+      document.removeEventListener("mousemove", remember);
+      document.removeEventListener("mouseleave", forget);
+    };
+  }, []);
+  function ignoreStationary(event) {
+    if (event.clientX === pointer.current.x && event.clientY === pointer.current.y) {
+      event.stopPropagation();
+    }
+  }
+
   const days = activitySpan(activitySessions);
   const peak = Math.max(1, ...averageSessions.map(row => row.sessionLength));
 
@@ -200,7 +223,7 @@ function Dashboard({
       </div>
 
       <div className="dashboard-grid">
-        <div className="charts-column">
+        <div className="charts-column" onMouseMoveCapture={ignoreStationary}>
           <article tabIndex={-1} id="activity" className="panel panel-activity anchor-section" aria-label="Graphique d’activité quotidienne">
             <ActivityChart
               firstName={firstName}
