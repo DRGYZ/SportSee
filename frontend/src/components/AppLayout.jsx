@@ -9,7 +9,7 @@ function readPreferences() {
   try {
     stored = localStorage.getItem(preferencesKey);
   } catch {
-    return { profile: "12", tables: false, temporary: true };
+    return { profile: "12", tables: false, light: false, temporary: true };
   }
   let saved;
   try {
@@ -17,7 +17,12 @@ function readPreferences() {
   } catch {
     // Invalid settings can be replaced on the next change.
   }
-  return { tables: saved?.tables === true, profile: saved?.profile === "18" ? "18" : "12", temporary: false };
+  return {
+    tables: saved?.tables === true,
+    light: saved?.light === true,
+    profile: saved?.profile === "18" ? "18" : "12",
+    temporary: false,
+  };
 }
 
 function AppLayout() {

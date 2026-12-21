@@ -62,7 +62,7 @@ async function check(page) {
     frame.remove()
   })
   await page.waitForFunction(() => document.querySelector('select')?.value === '18')
-  await page.locator('input[type=checkbox]').check()
+  await page.getByLabel('Ouvrir les tableaux').check()
   await page.reload()
   await page.locator('.view-choice ~ a').click()
   await page.locator('details[open] table').first().waitFor()
@@ -197,6 +197,27 @@ async function check(page) {
   }, base + '/user/0xc')
   await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
   assert.equal(await page.locator('.day-summary').count(), 0)
+
+  // A cold lightweight profile must not request the chart chunk.
+  await page.goto(origin + base + '/settings/')
+  await page.getByLabel('Mode léger').check()
+  const chartRequests = []
+  const track = request => {
+    if (request.url().includes('/assets/Dashboard-')) chartRequests.push(request.url())
+  }
+  page.on('request', track)
+  await page.goto(origin + base + '/user/12/')
+  await page.getByText('Mode léger', { exact: false }).waitFor()
+  assert.equal(await page.locator('.readings[open] table').count(), 4)
+  assert.deepEqual(chartRequests, [])
+  await page.getByText('Afficher les graphiques').click()
+  await page.locator('.dashboard').waitFor()
+  assert.equal(chartRequests.length, 1)
+  page.off('request', track)
+  await page.goto(origin + base + '/user/12/#activity')
+  await page.locator('#activity:focus').waitFor()
+  await page.goto(origin + base + '/settings/')
+  await page.getByLabel('Mode léger').uncheck()
 
   // Hold one request open until the independent interaction succeeds.
   let release

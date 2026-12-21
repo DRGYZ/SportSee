@@ -25,6 +25,11 @@ export function Settings() {
           onChange={event => update({ ...preferences, tables: event.target.checked })} />
         Ouvrir les tableaux de données sous les graphiques
       </label>
+      <label className="view-choice">
+        <input type="checkbox" checked={preferences.light}
+          onChange={event => update({ ...preferences, light: event.target.checked })} />
+        Mode léger · Charger les graphiques uniquement sur demande
+      </label>
       <Link className="page-link" to={`/user/${preferences.profile}`}>Voir mon profil</Link>
     </section>
   );

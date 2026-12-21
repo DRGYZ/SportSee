@@ -12,21 +12,24 @@ function ProfileDashboard({ id }) {
   const { preferences } = useOutletContext();
   // Fetch charts and readings independently. A missing chart bundle should
   // not prevent the visitor from reading, printing or exporting the data.
+  const location = useLocation();
+  const [requestedKey, setRequestedKey] = useState(null);
+  const light = preferences.light && !location.hash && requestedKey !== location.key;
   const [charts, setCharts] = useState(undefined);
   useEffect(() => {
+    if (light) return;
     let active = true;
     import("../components/Dashboard").then(
       module => { if (active) setCharts(module); },
       () => { if (active) setCharts(null); },
     );
     return () => { active = false; };
-  }, []);
+  }, [light]);
   // Once someone starts reading, a late bundle must not move their tables
   // or steal focus. Offer the charts when they are ready.
-  const location = useLocation();
   const [readingKey, setReadingKey] = useState(null);
   const reading = readingKey === location.key;
-  const Dashboard = reading ? null : charts?.default;
+  const Dashboard = light || reading ? null : charts?.default;
   const [dashState, setDashState] = useState({ current: null, previous: null });
   const [errorState, setErrorState] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -109,7 +112,7 @@ function ProfileDashboard({ id }) {
   }
 
   if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
-  if (charts === undefined && !reading) return (
+  if (charts === undefined && !reading && !light && requestedKey !== location.key) return (
     <section className="page-card">
       <title>Profil · SportSee</title>
       <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
@@ -139,7 +142,16 @@ function ProfileDashboard({ id }) {
         <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
           <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
           <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
-          {charts === null ? (
+          {light ? (
+            <>
+              <p className="page-subtitle">Mode léger · Les tableaux sont ouverts. Les graphiques restent disponibles sur demande.</p>
+              <button className="page-link" type="button" onClick={() => {
+                setReadingKey(null);
+                setRequestedKey(location.key);
+                document.querySelector("main")?.focus();
+              }}>Afficher les graphiques</button>
+            </>
+          ) : charts === null ? (
             <>
               <p className="page-subtitle" role="alert">
                 Graphiques indisponibles. Retrouvez les chiffres dans les tableaux ci-dessous.
