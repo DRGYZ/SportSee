@@ -10,6 +10,21 @@ const root = path.resolve(__dirname, '../frontend/dist')
 const pages = require('node:fs').readFileSync(path.join(root, 'index.html'), 'utf8').includes('/SportSee/assets/')
 const base = pages ? '/SportSee' : ''
 
+// Chromium emits readable page dictionaries. Check pagination without
+// writing files or adding a PDF parser to the project.
+async function checkPaper(page, label) {
+  if (engine !== 'chromium' || page.viewportSize().width !== 320) return
+  await page.evaluate(() => document.fonts.ready)
+  for (const format of ['A4', 'Letter']) {
+    const pdf = await page.pdf({
+      format, margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' },
+    })
+    const count = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length
+    assert.equal(count, 1, label + ' on ' + format)
+    console.log(format, label, count)
+  }
+}
+
 async function audit(page, state) {
   if (!process.argv.includes('--axe')) return
   if (!await page.evaluate(() => Boolean(window.axe))) {
@@ -107,6 +122,7 @@ async function check(page) {
   assert(await page.locator('.reading-actions').isHidden())
   assert.match(await page.locator('.report-heading').innerText(), /12 %/)
   assert.doesNotMatch(await page.locator('body').innerText(), /Karl|Cecilia/)
+  await checkPaper(page, 'individual report')
   await page.emulateMedia({ media: 'screen' })
   assert.equal(await page.locator('.keydata-bar').count(), 3)
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
@@ -190,6 +206,7 @@ async function check(page) {
   assert(await page.locator('.week-table').isVisible())
   assert(await page.locator('.profile-picker').isHidden())
   assert(await page.locator('.week-compare .reading-actions').isHidden())
+  await checkPaper(page, 'comparison')
   await page.emulateMedia({ media: 'screen' })
   assert(await page.getByText('Imprimer le comparatif').isVisible())
   const exported = page.waitForEvent('download')
