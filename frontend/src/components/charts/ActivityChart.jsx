@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { activityWeekday, formatActivityWeekday, WEEKDAYS } from "../../models/dashboardInsights";
+import { activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
   return sessions.map((session, index) => ({
@@ -57,12 +57,12 @@ function ActivityTooltip({ active, payload }) {
   }
 
   const kilogramValue = payload.find((item) => item.dataKey === "kilogram")?.value;
-  const caloriesValue = Math.round(payload.find((item) => item.dataKey === "calories")?.value ?? 0);
+  const caloriesValue = payload.find((item) => item.dataKey === "calories")?.value ?? 0;
 
   return (
     <div className="activity-tooltip" aria-hidden="true">
-      <p>{`${kilogramValue} kg`}</p>
-      <p>{`${caloriesValue} kcal`}</p>
+      <p>{`${formatMeasure(kilogramValue)} kg`}</p>
+      <p>{`${formatMeasure(caloriesValue)} kcal`}</p>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
               onSelect={onSelectDay}
               days={chartData.map((entry, idx) => ({
                 key: safeSessions[idx].day,
-                name: `${WEEKDAYS[activityWeekday(safeSessions[idx].day) - 1]} ${safeSessions[idx].day.split("-").reverse().join("/")} · ${entry.kilogram} kg · ${entry.calories} kcal`,
+                name: `${WEEKDAYS[activityWeekday(safeSessions[idx].day) - 1]} ${safeSessions[idx].day.split("-").reverse().join("/")} · ${formatMeasure(entry.kilogram)} kg · ${formatMeasure(entry.calories)} kcal`,
                 text: repeated ? entry.date : entry.weekday.slice(0, 3),
               }))}
             />
@@ -143,8 +143,8 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
         {activePoint ? (
           <>
             <strong>{activePoint.weekday} {String(safeSessions[resolvedDayIndex].day).split("-").reverse().join("/")}</strong>
-            <span>{activePoint.kilogram} kg · {Math.round(activePoint.calories)} kcal</span>
-            <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${Math.round(averageMinutes)} min`}</b></span>
+            <span>{formatMeasure(activePoint.kilogram)} kg · {formatMeasure(activePoint.calories)} kcal</span>
+            <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${formatMeasure(averageMinutes)} min`}</b></span>
           </>
         ) : "Aucun relevé d’activité pour le jour sélectionné."}
       </div>

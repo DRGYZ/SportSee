@@ -32,6 +32,8 @@ Les sélecteurs sous les titres des graphiques permettent de parcourir les jours
 
 Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Communauté compare les durées moyennes et les calories brûlées des deux profils sur une échelle commune. Les durées suivent les jours de la semaine. Pour les calories, chaque date a sa propre ligne, même si plusieurs relevés tombent un mercredi. Réglages mémorise le profil à ouvrir à la racine du site, celui des raccourcis et l’ouverture des tableaux accessibles sous les graphiques. Pour vérifier, choisissez Cecilia, activez les tableaux, rechargez et ouvrez Profil. Les chiffres doivent correspondre à Cecilia. Ouvrir un lien direct vers Karl conserve ce choix pour la prochaine visite à la racine.
 
+Les mesures décimales de l’API gardent leur précision à l’affichage (jusqu’à dix décimales, avec une virgule). Les sommes sont calculées avant tout arrondi. La dépense quotidienne moyenne reste arrondie à la kilocalorie et la durée moyenne par jour actif au dixième de minute.
+
 Le score affiche 100 % uniquement si l’objectif est atteint. Si les performances ne permettent pas de tracer un radar lisible, des barres indiquent chaque valeur sur une échelle commune.
 
 Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les journées absentes ne sont pas comptées comme du repos. Lors d’un changement de profil, seuls les écarts portant sur les mêmes dates, jours de semaine ou axes de performance sont affichés.

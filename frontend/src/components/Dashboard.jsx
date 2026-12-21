@@ -7,7 +7,7 @@ import PerformanceRadar from "./charts/PerformanceRadar";
 import ScoreRadial from "./charts/ScoreRadial";
 import KeyDataCard from "./ui/KeyDataCard";
 import {
-  formatInt,
+  formatMeasure,
   matchWeekdays,
   initialSelection,
 } from "../models/dashboardInsights";
@@ -169,11 +169,11 @@ function Dashboard({
           {activitySessions.length > 0 && (
             <div className="synth-value-row tabular">
               <span className="synth-value">
-                {activitySessions.length === 1 ? `${activitySessions[0].kilogram} kg` : insights.weightDeltaFormatted}
+                {activitySessions.length === 1 ? `${formatMeasure(activitySessions[0].kilogram)} kg` : insights.weightDeltaFormatted}
               </span>
               {insights.weightRange && <span className="synth-badge">{insights.weightRange}</span>}
               <span className="synth-badge is-accent">
-                {`${formatInt(insights.burnTotal)} kcal / ${activitySessions.length} j`}
+                {`${formatMeasure(insights.burnTotal)} kcal / ${activitySessions.length} j`}
               </span>
             </div>
           )}
@@ -190,7 +190,7 @@ function Dashboard({
           </div>
           {averageSessions.length > 0 && (
             <div className="synth-value-row tabular">
-              <span className="synth-value">{`${formatInt(insights.sessionTotal)} min`}</span>
+              <span className="synth-value">{`${formatMeasure(insights.sessionTotal)} min`}</span>
               {insights.sessionMeanLabel && <span className="synth-badge">{insights.sessionMeanLabel}</span>}
             </div>
           )}

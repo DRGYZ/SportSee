@@ -9,7 +9,7 @@ import {
   computeDashboardInsights,
   computeMacroShares,
   computeProfileDelta,
-  formatInt,
+  formatMeasure,
   matchWeekdays,
   initialSelection,
   activityPeriod,
@@ -106,8 +106,9 @@ test("computes weekly synthesis insights, macro shares, and profile deltas from 
   assert.equal(reverseDelta.volumeChip, "Volume -72 min (280 → 208 min)");
   assert.equal(reverseDelta.burnRadarChip, "Dépense -210 kcal · Radar -42 pts");
 
-  assert.equal(formatInt(0), "0");
-  assert.equal(formatInt(1930), "1\u00A0930");
+  assert.equal(formatMeasure(0), "0");
+  assert.equal(formatMeasure(-0), "0");
+  assert.equal(formatMeasure(1930), "1\u202F930");
   assert.deepEqual(computeMacroShares({}), {
     proteinShare: 0,
     carbShare: 0,
@@ -200,7 +201,7 @@ test("missing readings are distinct from a single weigh-in and a measured rest d
     averageSessions: { sessions: [{ day: 3, sessionLength: 0 }] },
   });
   assert.equal(single.weightDeltaFormatted, "—");
-  assert.match(single.heroSubtitle, /70.5 kg/);
+  assert.match(single.heroSubtitle, /70,5 kg/);
   assert.equal(single.activeDaysLabel, "0 / 1 j actifs");
   assert.equal(single.sessionMeanLabel, "");
 });
@@ -271,4 +272,20 @@ test("activity and average session highlights describe ties without inventing a 
   assert.match(computeDashboardInsights({ activity }).weightExplain, /8 juil.*2020/);
   activity.sessions.push({ day: "2020-07-09", calories: 180 });
   assert.match(computeDashboardInsights({ activity }).heroSubtitle, /180 kcal .2 jours/);
+});
+
+test("fractional measurements agree across chart summaries and readings", () => {
+  const stats = computeDashboardInsights({
+    activity: { sessions: [
+      { day: "2020-07-01", kilogram: 70.24, calories: 100.1 },
+      { day: "2020-07-02", kilogram: 70.26, calories: 210.2 },
+    ] },
+    averageSessions: { sessions: [{ day: 1, sessionLength: 0.3 }] },
+  });
+  assert.equal(stats.weightDeltaFormatted, "+0,02 kg");
+  assert.equal(formatMeasure(stats.burnTotal), "310,3");
+  assert.match(stats.weightExplain, /210,2 kcal/);
+  assert.match(stats.sessionExplain, /0,3 min/);
+  assert.match(stats.heroSubtitle, /0,3 min/);
+  assert.equal(formatMeasure(0.1 + 0.2), "0,3");
 });

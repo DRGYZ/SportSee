@@ -39,14 +39,10 @@ export function sortPerformanceCategories(categories) {
     });
 }
 
-/**
- * Format a numeric value using a non-breaking space thousands separator.
- * @param {number} value
- * @returns {string}
- */
-export function formatInt(value) {
-  const numeric = Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0;
-  return numeric.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+// Keep the same precision in charts, reports and accessible labels.
+const measurement = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 10 });
+export function formatMeasure(value) {
+  return measurement.format(Object.is(value, -0) ? 0 : value);
 }
 
 // Energy shares among the reported macros. The API calorie total is a
@@ -158,15 +154,14 @@ export function computeDashboardInsights(dashboard) {
   const calories = activitySessions.map((s) => Number(s?.calories ?? 0));
   const startKg = kilograms[0] ?? 0;
   const endKg = kilograms[kilograms.length - 1] ?? 0;
-  const weightDeltaNum = Number((endKg - startKg).toFixed(1));
+  const weightDeltaNum = Number((endKg - startKg).toFixed(10));
   const weightDeltaFormatted = kilograms.length < 2 ? "—" :
-    weightDeltaNum > 0 ? `+${weightDeltaNum} kg` : `${weightDeltaNum} kg`;
-  const weightRange = kilograms.length < 2 ? "" : `${startKg} → ${endKg} kg`;
+    weightDeltaNum > 0 ? `+${formatMeasure(weightDeltaNum)} kg` : `${formatMeasure(weightDeltaNum)} kg`;
+  const weightRange = kilograms.length < 2 ? "" : `${formatMeasure(startKg)} → ${formatMeasure(endKg)} kg`;
 
-  const burnSum = calories.reduce((sum, val) => sum + val, 0);
-  const burnTotal = Math.round(burnSum);
+  const burnTotal = calories.reduce((sum, val) => sum + val, 0);
   const burnAverage = activitySessions.length
-    ? Math.round(burnSum / activitySessions.length)
+    ? Math.round(burnTotal / activitySessions.length)
     : 0;
 
   let peakBurnIndex = calories.length > 0 ? 0 : -1;
@@ -180,7 +175,7 @@ export function computeDashboardInsights(dashboard) {
     }
   }
 
-  const peakBurnCalories = peakBurnIndex >= 0 ? Math.round(calories[peakBurnIndex]) : 0;
+  const peakBurnCalories = peakBurnIndex >= 0 ? calories[peakBurnIndex] : 0;
   const peakBurnDayName = formatActivityWeekday(activitySessions[peakBurnIndex]?.day);
   const defaultDayIndex =
     peakBurnIndex >= 0
@@ -193,8 +188,8 @@ export function computeDashboardInsights(dashboard) {
     i !== peakBurnIndex && formatActivityWeekday(row.day) === peakBurnDayName);
   const when = repeatedWeekday && activityWeekday(peakDate) ? frenchPeriod.format(new Date(peakDate)) : peakBurnDayName;
   const burnHighlight = peakCount === calories.length
-    ? `${peakBurnCalories} kcal à chaque relevé`
-    : `maximum de ${peakBurnCalories} kcal (${peakCount > 1 ? peakCount + " jours" : when})`;
+    ? `${formatMeasure(peakBurnCalories)} kcal à chaque relevé`
+    : `maximum de ${formatMeasure(peakBurnCalories)} kcal (${peakCount > 1 ? peakCount + " jours" : when})`;
   const weightExplain = kilograms.length === 1
     ? "Un second relevé est nécessaire pour calculer l’évolution du poids."
     : activitySessions.length > 0
@@ -203,15 +198,14 @@ export function computeDashboardInsights(dashboard) {
 
   // Session Volume & Rhythm (L–D)
   const lengths = avgSessions.map((s) => Number(s?.sessionLength ?? 0));
-  const sessionSum = lengths.reduce((sum, val) => sum + val, 0);
-  const sessionTotal = Math.round(sessionSum);
+  const sessionTotal = lengths.reduce((sum, val) => sum + val, 0);
   const activeDaysCount = lengths.filter((val) => val > 0).length;
   const totalDays = lengths.length;
   const restDaysCount = Math.max(0, totalDays - activeDaysCount);
   const activeDaysLabel = !totalDays ? "—" : `${activeDaysCount} / ${totalDays} j actifs`;
   const activeDaysShort = `${activeDaysCount}/${totalDays} j`;
   const sessionMeanValue =
-    activeDaysCount > 0 ? (sessionSum / activeDaysCount).toFixed(1) : "0.0";
+    activeDaysCount > 0 ? (sessionTotal / activeDaysCount).toFixed(1) : "0.0";
   const sessionMeanLabel = !activeDaysCount ? "" : `${sessionMeanValue.replace(".", ",")} min / jour actif`;
 
   let peakSessionIndex = lengths.length > 0 ? 0 : -1;
@@ -221,7 +215,7 @@ export function computeDashboardInsights(dashboard) {
     }
   }
   const peakSessionLength =
-    peakSessionIndex >= 0 ? Math.round(lengths[peakSessionIndex]) : 0;
+    peakSessionIndex >= 0 ? lengths[peakSessionIndex] : 0;
   const peakSessionDayName =
     DAY_FULL_LABELS[avgSessions[peakSessionIndex]?.day - 1] ?? "—";
 
@@ -231,7 +225,7 @@ export function computeDashboardInsights(dashboard) {
     const longest = avgSessions.filter(row => row.sessionLength === lengths[peakSessionIndex])
       .map(row => DAY_FULL_LABELS[row.day - 1]);
     const days = longest.length === totalDays ? "chaque jour renseigné" : longest.join(", ");
-    sessionExplain = `${rest} · durée maximale de ${peakSessionLength} min (${days}).`;
+    sessionExplain = `${rest} · durée maximale de ${formatMeasure(peakSessionLength)} min (${days}).`;
   } else if (totalDays) {
     sessionExplain = "Aucune séance sur les jours renseignés.";
   }
@@ -264,20 +258,20 @@ export function computeDashboardInsights(dashboard) {
   );
 
   const uniform = topCategory && topCategory.value === lowCategory.value;
-  const radarTopLabel = uniform ? "Score commun · " + Math.round(topCategory.value) : topCategory
-    ? `Pic : ${topCategory.labelFr} ${Math.round(topCategory.value)}`
+  const radarTopLabel = uniform ? "Score commun · " + formatMeasure(topCategory.value) : topCategory
+    ? `Pic : ${topCategory.labelFr} ${formatMeasure(topCategory.value)}`
     : "—";
   const radarLowLabel = uniform ? "" : lowCategory
-    ? `Creux : ${lowCategory.labelFr} ${Math.round(lowCategory.value)}`
+    ? `Creux : ${lowCategory.labelFr} ${formatMeasure(lowCategory.value)}`
     : "—";
   const goalExplain = clampedScore === 1
     ? "Vous avez atteint votre objectif du jour."
     : "Le score indique la part réalisée de votre objectif du jour.";
 
   const summary = [];
-  if (totalDays) summary.push(`Semaine type · ${activeDaysCount}/${totalDays} j actifs (${sessionTotal} min)`);
+  if (totalDays) summary.push(`Semaine type · ${activeDaysCount}/${totalDays} j actifs (${formatMeasure(sessionTotal)} min)`);
   if (kilograms.length > 1) summary.push(`évolution de masse de ${weightDeltaFormatted} (${weightRange})`);
-  if (kilograms.length === 1) summary.push(`poids relevé de ${endKg} kg`);
+  if (kilograms.length === 1) summary.push(`poids relevé de ${formatMeasure(endKg)} kg`);
   if (calories.length > 1) summary.push(burnHighlight);
   const heroSubtitle = summary.length ? summary.join(" · ") + "." : "Aucune donnée d’activité ou de séance disponible.";
   const macros = computeMacroShares(user.keyData ?? {});
@@ -326,8 +320,8 @@ export function computeDashboardInsights(dashboard) {
 }
 
 function fmtSigned(value, unit) {
-  const sign = value > 0 ? "+" : "";
-  return unit ? `${sign}${value} ${unit}` : `${sign}${value}`;
+  value = Number(value.toFixed(10));
+  return `${value > 0 ? "+" : ""}${formatMeasure(value)} ${unit}`;
 }
 
 /**
@@ -371,7 +365,7 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
     currentDashboard.activity?.sessions, row => row.day);
   const sameAxes = sameKeys(previousDashboard.performance?.categories,
     currentDashboard.performance?.categories, row => row.labelFr);
-  const volumeChip = !sameWeekdays ? "" : `Volume ${fmtSigned(sessionDiff, "min")} (${prev.sessionTotal} → ${curr.sessionTotal} min)`;
+  const volumeChip = !sameWeekdays ? "" : `Volume ${fmtSigned(sessionDiff, "min")} (${formatMeasure(prev.sessionTotal)} → ${formatMeasure(curr.sessionTotal)} min)`;
   const burnRadarChip = [
     sameDates && `Dépense ${fmtSigned(burnDiff, "kcal")}`,
     sameAxes && `Radar ${fmtSigned(radarDiff, "pts")}`,

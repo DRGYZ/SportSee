@@ -1,8 +1,6 @@
 import React, { memo } from "react";
 import { activityCsv } from "../models/activityCsv";
-import { WEEKDAYS } from "../models/dashboardInsights";
-
-const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 10 });
+import { WEEKDAYS, formatMeasure } from "../models/dashboardInsights";
 
 function Measures({ title, rows }) {
   return (
@@ -13,7 +11,7 @@ function Measures({ title, rows }) {
         {rows.map(([label, value, unit]) => (
           <tr key={label}>
             <th scope="row">{label}</th>
-            <td>{number.format(value)}{unit && " " + unit}</td>
+            <td>{formatMeasure(value)}{unit && " " + unit}</td>
           </tr>
         ))}
       </tbody>
@@ -58,8 +56,8 @@ function Readings({ data, scoreLabel, open }) {
             {activity.map(row => (
               <tr key={row.day}>
                 <th scope="row"><time dateTime={row.day}>{row.day.split("-").reverse().join("/")}</time></th>
-                <td>{number.format(row.kilogram)}</td>
-                <td>{number.format(row.calories)}</td>
+                <td>{formatMeasure(row.kilogram)}</td>
+                <td>{formatMeasure(row.calories)}</td>
               </tr>
             ))}
           </tbody>

@@ -3,7 +3,7 @@ import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
 import { comparisonCsv } from "../models/activityCsv";
 import { compareWeek } from "../models/compareWeek";
-import { computeDashboardInsights } from "../models/dashboardInsights";
+import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsights";
 
 export function Settings() {
   const { preferences, update, temporary } = useOutletContext();
@@ -58,8 +58,8 @@ function Member({ id, data, reload }) {
       <dl className="member-stats tabular">
         <dt>Objectif du jour</dt><dd>{stats.scoreLabel} %</dd>
         <dt>Jours actifs</dt><dd>{stats.activeDaysLabel}</dd>
-        <dt>Semaine type</dt><dd>{stats.totalDays ? `${stats.sessionTotal} min` : "—"}</dd>
-        <dt>Dépense</dt><dd>{stats.kilograms.length ? `${stats.burnTotal.toLocaleString("fr-FR")} kcal` : "—"}</dd>
+        <dt>Semaine type</dt><dd>{stats.totalDays ? `${formatMeasure(stats.sessionTotal)} min` : "—"}</dd>
+        <dt>Dépense</dt><dd>{stats.kilograms.length ? `${formatMeasure(stats.burnTotal)} kcal` : "—"}</dd>
       </dl>
       <Link className="page-link" to={`/user/${id}`}>Voir le profil de {data.user.firstName}</Link>
     </article>
@@ -102,7 +102,7 @@ function WeekChart({ profiles }) {
             {sharedCount ? (
               <strong>{dated ? "Total des dépenses" : "Somme des moyennes"} sur {sharedCount} {coverage}. </strong>
             ) : <strong>Aucun jour en commun. </strong>}
-            Échelle commune de 0 à {maximum} {unit}. Un tiret indique une donnée absente.
+            Échelle commune de 0 à {formatMeasure(maximum)} {unit}. Un tiret indique une donnée absente.
             Ouvrez une valeur pour la retrouver sur le graphique.
           </caption>
           <thead><tr>
@@ -122,9 +122,9 @@ function WeekChart({ profiles }) {
                       <Link
                         className="reading-link"
                         to={`/user/${profiles[index].user.id}/#${day.date ? "activity:" + day.date : "sessions:" + (row + 1)}`}
-                        aria-label={`${value} ${unit} · ${profiles[index].user.firstName} · ${day.date || day.label}`}
+                        aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${day.date || day.label}`}
                       >
-                        {value} {unit}
+                        {formatMeasure(value)} {unit}
                       </Link>
                     )}
                     <span className="week-track" aria-hidden="true">
@@ -139,7 +139,7 @@ function WeekChart({ profiles }) {
             <tfoot><tr>
               <th scope="row">Total</th>
               {totals.map((total, index) => (
-                <td key={profiles[index].user.id}>{total.toLocaleString("fr-FR")} {unit}</td>
+                <td key={profiles[index].user.id}>{formatMeasure(total)} {unit}</td>
               ))}
             </tr></tfoot>
           )}

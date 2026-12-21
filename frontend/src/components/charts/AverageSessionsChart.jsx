@@ -2,7 +2,7 @@ import DayPicker from "./DayPicker";
 import React, { memo, useState } from "react";
 import PropTypes from "prop-types";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { DAY_FULL_LABELS, WEEKDAYS } from "../../models/dashboardInsights";
+import { DAY_FULL_LABELS, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
   return sessions.map((session, index) => ({
@@ -17,7 +17,7 @@ function AverageSessionsTooltip({ active, payload }) {
     return null;
   }
 
-  const minutes = Math.round(payload[0]?.value ?? 0);
+  const minutes = formatMeasure(payload[0]?.value ?? 0);
 
   return (
     <div className="average-sessions-tooltip tabular" aria-hidden="true">
@@ -101,7 +101,7 @@ function AverageSessionsChart({
               style={{ left: `${pillLeft}%` }}
               aria-hidden="true"
             >
-              {`${Math.round(activeSession.sessionLength)} min`}
+              {`${formatMeasure(activeSession.sessionLength)} min`}
             </div>
           ) : null}
 
@@ -142,17 +142,17 @@ function AverageSessionsChart({
           onSelect={onSelectDay}
           days={safeSessions.map((row, index) => ({
             key: row.day,
-            name: `${chartData[index].weekday} · ${row.sessionLength} min`,
+            name: `${chartData[index].weekday} · ${formatMeasure(row.sessionLength)} min`,
             text: chartData[index].weekday.slice(0, 2),
           }))}
         />
         <div className="sessions-foot tabular">
           <span data-testid="sessions-day-readout">
             {activeSession
-              ? `${DAY_FULL_LABELS[safeSessions[resolvedDayIndex].day - 1] ?? "—"} : ${Math.round(activeSession.sessionLength)} min`
+              ? `${DAY_FULL_LABELS[safeSessions[resolvedDayIndex].day - 1] ?? "—"} : ${formatMeasure(activeSession.sessionLength)} min`
               : "Jour sans donnée"}
           </span>
-          <span>{`${Math.round(computedTotal)} min · ${computedDaysShort}`}</span>
+          <span>{`${formatMeasure(computedTotal)} min · ${computedDaysShort}`}</span>
         </div>
       </div>
     </div>
