@@ -118,13 +118,25 @@ async function check(page) {
   assert.equal(await page.title(), 'Cecilia · SportSee')
 }
 
+async function checkTouch(page) {
+  await page.goto(origin + base + '/community/')
+  const reading = page.locator('.reading-link').first()
+  await reading.waitFor()
+  assert((await reading.boundingBox()).height >= 44)
+  await reading.tap()
+  await page.locator('#sessions:focus').waitFor()
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Lun.*30 min/)
+}
+
 async function run() {
   const browser = await browserType.launch({
     executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
   })
   try {
-    for (const width of [320, 1366]) {
-      const page = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' })
+    const cases = [{ width: 320 }, { width: 1366 }]
+    if (engine === 'chromium') cases.push({ width: 360, touch: true })
+    for (const { width, touch = false } of cases) {
+      const page = await browser.newPage({ viewport: { width, height: 820 }, hasTouch: touch, reducedMotion: 'reduce' })
       page.setDefaultTimeout(5000)
       const errors = []
       page.on('pageerror', error => errors.push(error.message))
@@ -137,11 +149,15 @@ async function run() {
         if (!file.startsWith(root + path.sep)) return route.abort()
         return route.fulfill({ path: file })
       })
-      await check(page)
+      if (touch) {
+        await checkTouch(page)
+      } else {
+        await check(page)
+      }
       assert.deepEqual(errors, [])
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await page.close()
-      console.log(engine, width + 'px OK')
+      console.log(engine, width + 'px', touch ? 'touch OK' : 'OK')
     }
   } finally {
     await browser.close()
