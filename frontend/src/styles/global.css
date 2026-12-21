@@ -997,6 +997,16 @@ body {
   color: #CBD5E1;
 }
 
+.performance-list { margin: auto 0; overflow-wrap: anywhere; }
+.performance-list div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  padding-block: 10px;
+}
+.performance-list dd { margin: 0; }
+.performance-list span { grid-column: 1 / -1; height: 6px; background: #ff5962; border-radius: 4px; }
+
 .performance-radar-empty {
   margin: 0;
   font-size: 0.9rem;
@@ -1027,6 +1037,8 @@ body {
 
 .score-radial-svg {
   display: block;
+  width: min(100%, 10rem);
+  height: auto;
 }
 
 .score-radial-center {
@@ -1048,8 +1060,10 @@ body {
   color: var(--ink);
 }
 
+.score-radial-percent.precise { font-size: 1.125rem; }
+
 .score-radial-label {
-  max-width: 84px;
+  max-width: 6rem;
   margin: 4px 0 0;
   font-size: 0.72rem;
   font-weight: 500;

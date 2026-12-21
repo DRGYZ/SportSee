@@ -115,14 +115,13 @@ function ProfileDashboard({ id }) {
         activitySessions={targetData.activity.sessions}
         averageSessions={targetData.averageSessions.sessions}
         performanceCategories={targetData.performance.categories}
-        score={targetData.user.score}
         keyData={targetData.user.keyData}
         targetInsights={targetInsights}
         profileDelta={profileDelta}
       /> : (
         <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
           <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
-          <p>Objectif du jour atteint à {targetInsights.scorePercent} %</p>
+          <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
           <p className="page-subtitle" role="alert">
             Graphiques indisponibles. Retrouvez les chiffres dans les tableaux ci-dessous.
           </p>
@@ -149,7 +148,7 @@ function ProfileDashboard({ id }) {
         </div>
         <div className="report-heading">
           <h1>SportSee · Bilan individuel</h1>
-          <p>Objectif du jour atteint à {targetInsights.scorePercent} %</p>
+          <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
         </div>
         <div className="reading-grid">
           <table>

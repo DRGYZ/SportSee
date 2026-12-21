@@ -127,6 +127,16 @@ export function matchWeekdays(activity, averages) {
   };
 }
 
+const percentFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+
+// Keep the two endpoints reserved for real zero and completed goals.
+function percentLabel(percent) {
+  const label = percentFormat.format(percent);
+  if (percent > 0 && label === "0") return "< 0,1";
+  if (percent < 100 && label === "100") return "> 99,9";
+  return label;
+}
+
 /**
  * Compute weekly synthesis metrics, chart takeaways, and default scrub target.
  * @param {{ user?: object, activity?: { sessions?: Array }, averageSessions?: { sessions?: Array }, performance?: { categories?: Array } }} dashboard
@@ -153,9 +163,10 @@ export function computeDashboardInsights(dashboard) {
     weightDeltaNum > 0 ? `+${weightDeltaNum} kg` : `${weightDeltaNum} kg`;
   const weightRange = kilograms.length < 2 ? "" : `${startKg} → ${endKg} kg`;
 
-  const burnTotal = Math.round(calories.reduce((sum, val) => sum + val, 0));
+  const burnSum = calories.reduce((sum, val) => sum + val, 0);
+  const burnTotal = Math.round(burnSum);
   const burnAverage = activitySessions.length
-    ? Math.round(burnTotal / activitySessions.length)
+    ? Math.round(burnSum / activitySessions.length)
     : 0;
 
   let peakBurnIndex = calories.length > 0 ? 0 : -1;
@@ -184,14 +195,15 @@ export function computeDashboardInsights(dashboard) {
 
   // Session Volume & Rhythm (L–D)
   const lengths = avgSessions.map((s) => Number(s?.sessionLength ?? 0));
-  const sessionTotal = Math.round(lengths.reduce((sum, val) => sum + val, 0));
+  const sessionSum = lengths.reduce((sum, val) => sum + val, 0);
+  const sessionTotal = Math.round(sessionSum);
   const activeDaysCount = lengths.filter((val) => val > 0).length;
   const totalDays = lengths.length;
   const restDaysCount = Math.max(0, totalDays - activeDaysCount);
   const activeDaysLabel = !totalDays ? "—" : `${activeDaysCount} / ${totalDays} j actifs`;
   const activeDaysShort = `${activeDaysCount}/${totalDays} j`;
   const sessionMeanValue =
-    activeDaysCount > 0 ? (sessionTotal / activeDaysCount).toFixed(1) : "0.0";
+    activeDaysCount > 0 ? (sessionSum / activeDaysCount).toFixed(1) : "0.0";
   const sessionMeanLabel = !activeDaysCount ? "" : `${sessionMeanValue.replace(".", ",")} min / jour actif`;
 
   let peakSessionIndex = lengths.length > 0 ? 0 : -1;
@@ -215,14 +227,12 @@ export function computeDashboardInsights(dashboard) {
 
   // Goal Progress & Performance Radar
   const clampedScore = Math.max(0, Math.min(1, Number(user.score ?? 0) || 0));
-  const scorePercent = Math.round(clampedScore * 100);
-  const remainingPercent = Math.max(0, 100 - scorePercent);
-  const goalStage =
-    scorePercent >= 70
-      ? "Objectif proche"
-      : scorePercent >= 25
-        ? "En progression"
-        : "Démarrage";
+  const scorePercent = clampedScore * 100;
+  const scoreLabel = percentLabel(scorePercent);
+  const remainingLabel = percentLabel(100 - scorePercent);
+  const goalStage = clampedScore === 1 ? "Objectif atteint"
+    : clampedScore >= 0.7 ? "Objectif proche"
+    : clampedScore >= 0.25 ? "En progression" : "Démarrage";
 
   const sortedCategories = sortPerformanceCategories(perfCategories);
 
@@ -242,16 +252,16 @@ export function computeDashboardInsights(dashboard) {
     null,
   );
 
-  const radarTopLabel = topCategory
+  const uniform = topCategory && topCategory.value === lowCategory.value;
+  const radarTopLabel = uniform ? "Score commun · " + Math.round(topCategory.value) : topCategory
     ? `Pic : ${topCategory.labelFr} ${Math.round(topCategory.value)}`
     : "—";
-  const radarLowLabel = lowCategory
+  const radarLowLabel = uniform ? "" : lowCategory
     ? `Creux : ${lowCategory.labelFr} ${Math.round(lowCategory.value)}`
     : "—";
-  const goalExplain =
-    topCategory && lowCategory
-      ? `Dominante ${topCategory.labelFr} (${Math.round(topCategory.value)}) · marge de progression sur ${lowCategory.labelFr} (${Math.round(lowCategory.value)}).`
-      : "Complétez vos séances pour situer vos qualités athlétiques.";
+  const goalExplain = clampedScore === 1
+    ? "Vous avez atteint votre objectif du jour."
+    : "Le score indique la part réalisée de votre objectif du jour.";
 
   const summary = [];
   if (totalDays) summary.push(`Semaine type · ${activeDaysCount}/${totalDays} j actifs (${sessionTotal} min)`);
@@ -289,7 +299,8 @@ export function computeDashboardInsights(dashboard) {
     peakSessionDayName,
     sessionExplain,
     scorePercent,
-    remainingPercent,
+    scoreLabel,
+    remainingLabel,
     goalStage,
     radarMean,
     topCategory,
@@ -326,6 +337,9 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
   const curr = computeDashboardInsights(currentDashboard);
 
   const scoreDiff = curr.scorePercent - prev.scorePercent;
+  const points = scoreDiff !== 0 && percentFormat.format(Math.abs(scoreDiff)) === "0"
+    ? (scoreDiff > 0 ? "hausse < 0,1 pt" : "baisse < 0,1 pt")
+    : `${scoreDiff > 0 ? "+" : ""}${percentFormat.format(scoreDiff)} pts`;
   const sessionDiff = curr.sessionTotal - prev.sessionTotal;
   const burnDiff = curr.burnTotal - prev.burnTotal;
   const radarDiff = curr.radarMean - prev.radarMean;
@@ -333,7 +347,7 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
   const fromLabel = `${previousDashboard.user?.firstName ?? "Athlète"} (#${previousDashboard.user?.id ?? "?"})`;
   const toLabel = `${currentDashboard.user?.firstName ?? "Athlète"} (#${currentDashboard.user?.id ?? "?"})`;
 
-  const scoreChip = `Objectif ${fmtSigned(scoreDiff, "pts")} (${prev.scorePercent}% → ${curr.scorePercent}%)`;
+  const scoreChip = `Objectif ${points} (${prev.scoreLabel}% → ${curr.scoreLabel}%)`;
   // Only compare like-for-like observations. Missing days aren't days of rest.
   function sameKeys(rows, others, key) {
     if (!rows?.length || rows.length !== others?.length) return false;

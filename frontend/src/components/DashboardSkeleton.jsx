@@ -82,7 +82,6 @@ function DashboardSkeleton({
   activitySessions = [],
   averageSessions = [],
   performanceCategories = [],
-  score = 0,
   keyData = {},
   targetInsights: insights,
   profileDelta = null,
@@ -210,8 +209,8 @@ function DashboardSkeleton({
             <span className="synth-badge is-accent">{insights.goalStage}</span>
           </div>
           <div className="synth-value-row tabular">
-            <span className="synth-value">{`${insights.scorePercent}%`}</span>
-            <span className="synth-badge">{`${insights.remainingPercent}% restant`}</span>
+            <span className="synth-value">{`${insights.scoreLabel}%`}</span>
+            <span className="synth-badge">{`${insights.remainingLabel}% restant`}</span>
           </div>
           <div className="mini-goal-track" aria-hidden="true">
             <div
@@ -251,7 +250,7 @@ function DashboardSkeleton({
               />
             </article>
             <article tabIndex={-1} id="score" className="panel panel-small panel-score anchor-section">
-              <ScoreRadial score={score} />
+              <ScoreRadial percent={insights.scorePercent} label={insights.scoreLabel} remaining={insights.remainingLabel} />
             </article>
           </div>
         </div>
@@ -344,7 +343,6 @@ DashboardSkeleton.propTypes = {
       value: PropTypes.number,
     }),
   ),
-  score: PropTypes.number,
   keyData: PropTypes.shape({
     calorieCount: PropTypes.number,
     proteinCount: PropTypes.number,

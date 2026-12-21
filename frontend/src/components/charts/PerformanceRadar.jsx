@@ -16,13 +16,24 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
     return <p className="performance-radar-empty">Aucune donnée de performance disponible.</p>;
   }
 
-  let resolvedTop = topLabel;
-  let resolvedLow = lowLabel;
-  if (!resolvedTop || !resolvedLow) {
-    const topCat = chartData.reduce((best, c) => (!best || c.value > best.value ? c : best), null);
-    const lowCat = chartData.reduce((worst, c) => (!worst || c.value < worst.value ? c : worst), null);
-    resolvedTop = resolvedTop || (topCat ? `Pic : ${topCat.labelFr} ${Math.round(topCat.value)}` : "—");
-    resolvedLow = resolvedLow || (lowCat ? `Creux : ${lowCat.labelFr} ${Math.round(lowCat.value)}` : "—");
+  // One or two points cannot form a radar polygon. A list also keeps
+  // additional API categories and longer labels readable on small screens.
+  if (chartData.length < 3 || chartData.length > 6 || chartData.some(item => item.labelFr.length > 10)) {
+    const maximum = Math.max(1, ...chartData.map(item => item.value));
+    return (
+      <div className="performance-radar-panel">
+        <h2 className="panel-title perf-title">Profil de performance</h2>
+        <dl className="performance-list tabular">
+          {chartData.map(({ labelFr, value }) => (
+            <div key={labelFr}>
+              <dt>{labelFr}</dt>
+              <dd>{value.toLocaleString("fr-FR")}</dd>
+              <span aria-hidden="true" style={{ width: `${100 * value / maximum}%` }} />
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
   }
 
   return (
@@ -64,8 +75,8 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
       </div>
 
       <div className="radar-foot tabular">
-        <span>{resolvedTop}</span>
-        <span>{resolvedLow}</span>
+        <span>{topLabel}</span>
+        {lowLabel && <span>{lowLabel}</span>}
       </div>
     </div>
   );

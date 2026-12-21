@@ -232,3 +232,28 @@ test("community links target a specific reading even across repeated days or inc
   assert.deepEqual(select({ activityDate: "2020-07-03" }), { activeDayIndex: -1, sessionIndex: -1 });
   assert.deepEqual(select(null), { activeDayIndex: 0, sessionIndex: 1 });
 });
+
+test("a rounded display cannot turn a partial goal into a completed one", () => {
+  const progress = score => computeDashboardInsights({ user: { score } });
+  assert.equal(progress(0).scoreLabel, "0");
+  assert.equal(progress(0.0001).scoreLabel, "< 0,1");
+  assert.equal(progress(0.125).scoreLabel, "12,5");
+  assert.equal(progress(0.999).remainingLabel, "0,1");
+  assert.equal(progress(0.9999).scoreLabel, "> 99,9");
+  assert.equal(progress(0.9999).remainingLabel, "< 0,1");
+  assert.equal(progress(0.9999).goalStage, "Objectif proche");
+  assert.equal(progress(1).goalStage, "Objectif atteint");
+  assert.equal(progress(1).remainingLabel, "0");
+});
+
+test("averages use unrounded totals and equal scores do not name a weakest axis", () => {
+  const stats = computeDashboardInsights({
+    activity: { sessions: [{ calories: 1.4 }, { calories: 1.4 }] },
+    averageSessions: { sessions: [{ day: 1, sessionLength: 3.2 }, { day: 2, sessionLength: 3.2 }] },
+    performance: { categories: ["Cardio", "Vitesse", "Force"].map(labelFr => ({ labelFr, value: 80 })) },
+  });
+  assert.equal(stats.burnAverage, 1);
+  assert.equal(stats.sessionMeanLabel, "3,2 min / jour actif");
+  assert.equal(stats.radarTopLabel, "Score commun · 80");
+  assert.equal(stats.radarLowLabel, "");
+});
