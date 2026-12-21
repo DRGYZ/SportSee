@@ -187,10 +187,18 @@ export function computeDashboardInsights(dashboard) {
       ? peakBurnIndex
       : Math.max(0, activitySessions.length - 1);
 
+  const peakCount = calories.filter(value => value === calories[peakBurnIndex]).length;
+  const peakDate = activitySessions[peakBurnIndex]?.day;
+  const repeatedWeekday = peakDate && activitySessions.some((row, i) =>
+    i !== peakBurnIndex && formatActivityWeekday(row.day) === peakBurnDayName);
+  const when = repeatedWeekday && activityWeekday(peakDate) ? frenchPeriod.format(new Date(peakDate)) : peakBurnDayName;
+  const burnHighlight = peakCount === calories.length
+    ? `${peakBurnCalories} kcal à chaque relevé`
+    : `maximum de ${peakBurnCalories} kcal (${peakCount > 1 ? peakCount + " jours" : when})`;
   const weightExplain = kilograms.length === 1
     ? "Un second relevé est nécessaire pour calculer l’évolution du poids."
     : activitySessions.length > 0
-      ? `Pic de charge à ${peakBurnCalories} kcal (${peakBurnDayName}) et moyenne quotidienne de ${burnAverage} kcal.`
+      ? `Moyenne quotidienne de ${burnAverage} kcal · ${burnHighlight}.`
       : "Aucun relevé de poids ou de dépense disponible.";
 
   // Session Volume & Rhythm (L–D)
@@ -220,7 +228,10 @@ export function computeDashboardInsights(dashboard) {
   let sessionExplain = "Aucune durée moyenne disponible.";
   if (activeDaysCount > 0) {
     const rest = restDaysCount ? `${restDaysCount} j sans séance` : "Tous les jours renseignés sont actifs";
-    sessionExplain = `${rest} · durée maximale de ${peakSessionLength} min (${peakSessionDayName}).`;
+    const longest = avgSessions.filter(row => row.sessionLength === lengths[peakSessionIndex])
+      .map(row => DAY_FULL_LABELS[row.day - 1]);
+    const days = longest.length === totalDays ? "chaque jour renseigné" : longest.join(", ");
+    sessionExplain = `${rest} · durée maximale de ${peakSessionLength} min (${days}).`;
   } else if (totalDays) {
     sessionExplain = "Aucune séance sur les jours renseignés.";
   }
@@ -267,7 +278,7 @@ export function computeDashboardInsights(dashboard) {
   if (totalDays) summary.push(`Semaine type · ${activeDaysCount}/${totalDays} j actifs (${sessionTotal} min)`);
   if (kilograms.length > 1) summary.push(`évolution de masse de ${weightDeltaFormatted} (${weightRange})`);
   if (kilograms.length === 1) summary.push(`poids relevé de ${endKg} kg`);
-  if (calories.length > 1) summary.push(`pic à ${peakBurnCalories} kcal (${peakBurnDayName})`);
+  if (calories.length > 1) summary.push(burnHighlight);
   const heroSubtitle = summary.length ? summary.join(" · ") + "." : "Aucune donnée d’activité ou de séance disponible.";
   const macros = computeMacroShares(user.keyData ?? {});
 

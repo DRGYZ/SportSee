@@ -257,3 +257,18 @@ test("averages use unrounded totals and equal scores do not name a weakest axis"
   assert.equal(stats.radarTopLabel, "Score commun · 80");
   assert.equal(stats.radarLowLabel, "");
 });
+
+test("activity and average session highlights describe ties without inventing a unique peak", () => {
+  const activity = { sessions: [
+    { day: "2020-07-01", calories: 0 },
+    { day: "2020-07-08", calories: 0 },
+  ] };
+  const averageSessions = { sessions: fixtures.averageSessions[1].sessions };
+  const flat = computeDashboardInsights({ activity, averageSessions });
+  assert.match(flat.heroSubtitle, /0 kcal à chaque relevé/);
+  assert.match(flat.sessionExplain, /Mer\., Sam\., Dim\./);
+  activity.sessions[1].calories = 180;
+  assert.match(computeDashboardInsights({ activity }).weightExplain, /8 juil.*2020/);
+  activity.sessions.push({ day: "2020-07-09", calories: 180 });
+  assert.match(computeDashboardInsights({ activity }).heroSubtitle, /180 kcal .2 jours/);
+});
