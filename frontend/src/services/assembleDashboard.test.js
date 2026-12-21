@@ -34,3 +34,29 @@ test("rejects invalid measurements before adapters can turn them into zero or Na
     assert.throws(() => assembleDashboard(12, ...data), /invalides/);
   }
 });
+
+test("orders sparse responses by date and weekday without rewriting source rows", () => {
+  const data = profile();
+  for (const series of data.slice(1, 3)) {
+    series.sessions.splice(2, 1);
+    series.sessions.reverse();
+  }
+  const original = structuredClone(data);
+  const { activity, averageSessions } = assembleDashboard(12, ...data);
+  assert.deepEqual(averageSessions.sessions.map(row => row.day), [1, 2, 4, 5, 6, 7]);
+  assert.equal(activity.sessions[0].day, "2020-07-01");
+  assert.equal(activity.sessions.at(-1).day, "2020-07-07");
+  assert.deepEqual(data, original);
+});
+
+test("rejects impossible dates, duplicate observations and out-of-range scores", () => {
+  for (const [series, value] of [[1, "2020-02-30"], [1, "2020-07-02"], [1, null],
+    [2, 0], [2, 1.5], [2, "2"], [2, 8]]) {
+    const data = profile();
+    data[series].sessions[0].day = value;
+    assert.throws(() => assembleDashboard(12, ...data), /invalides/);
+  }
+  const data = profile();
+  data[0].todayScore = 12;
+  assert.throws(() => assembleDashboard(12, ...data), /invalides/);
+});

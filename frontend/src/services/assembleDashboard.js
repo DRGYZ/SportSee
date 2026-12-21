@@ -1,3 +1,4 @@
+import { activityWeekday } from "../models/dashboardInsights.js";
 import { adaptUserMainData } from "../models/userAdapter.js";
 import { adaptUserActivity } from "../models/activityAdapter.js";
 import { adaptUserAverageSessions } from "../models/averageSessionsAdapter.js";
@@ -18,7 +19,9 @@ export function assembleDashboard(userId, user, activity, averages, performance)
   const validRows = (rows, keys) => Array.isArray(rows) &&
     rows.every(row => keys.every(key => validNumber(row?.[key])));
 
-  if (!user.userInfos?.firstName || !validNumber(user.todayScore ?? user.score) ||
+  const score = user.todayScore ?? user.score;
+  if (typeof user.userInfos?.firstName !== "string" || !user.userInfos.firstName.trim() ||
+      !validNumber(score) || Number(score) > 1 ||
       !validRows([user.keyData], ["calorieCount", "proteinCount", "carbohydrateCount", "lipidCount"]) ||
       !validRows(activity.sessions, ["kilogram", "calories"]) ||
       !validRows(averages.sessions, ["day", "sessionLength"]) ||
@@ -26,10 +29,23 @@ export function assembleDashboard(userId, user, activity, averages, performance)
     throw new Error("Les mesures du profil sont incomplètes ou invalides.");
   }
 
+  // Sort newly adapted rows, leaving the shared fixtures and API payload untouched.
+  const dated = adaptUserActivity(activity);
+  const weekly = adaptUserAverageSessions(averages);
+  const dates = dated.sessions.map(row => row.day);
+  const days = weekly.sessions.map(row => row.day);
+  if (dates.some(date => activityWeekday(date) === null) ||
+      days.some(day => !Number.isInteger(day) || day < 1 || day > 7) ||
+      new Set(dates).size !== dates.length || new Set(days).size !== days.length) {
+    throw new Error("Les dates ou jours de suivi sont invalides ou dupliqués.");
+  }
+  dated.sessions.sort((a, b) => a.day.localeCompare(b.day));
+  weekly.sessions.sort((a, b) => a.day - b.day);
+
   return {
     user: adaptUserMainData(user),
-    activity: adaptUserActivity(activity),
-    averageSessions: adaptUserAverageSessions(averages),
+    activity: dated,
+    averageSessions: weekly,
     performance: adaptUserPerformance(performance),
   };
 }

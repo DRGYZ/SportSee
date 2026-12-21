@@ -160,7 +160,7 @@ function DashboardSkeleton({
         <article className="panel synth-card">
           <div className="synth-top">
             <div>
-              <p className="panel-kicker">Ce qui a changé · 7 jours</p>
+              <p className="panel-kicker">Ce qui a changé · {activitySessions.length} relevé{activitySessions.length === 1 ? "" : "s"}</p>
               <h2 className="panel-title">Poids &amp; Dépense active</h2>
             </div>
             <WeightSparkline kilograms={insights.kilograms} />
@@ -169,7 +169,7 @@ function DashboardSkeleton({
             <span className="synth-value">{insights.weightDeltaFormatted}</span>
             <span className="synth-badge">{insights.weightRange}</span>
             <span className="synth-badge is-accent">
-              {`${formatInt(insights.burnTotal)} kcal / 7j`}
+              {`${formatInt(insights.burnTotal)} kcal / ${activitySessions.length} j`}
             </span>
           </div>
           <p className="synth-detail">{insights.weightExplain}</p>

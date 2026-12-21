@@ -129,7 +129,7 @@ export function computeDashboardInsights(dashboard) {
     ? dashboard.performance.categories
     : [];
 
-  // Weight & Active Dépense (7 days)
+  // Weight and energy expenditure
   const kilograms = activitySessions.map((s) => Number(s?.kilogram ?? 0));
   const calories = activitySessions.map((s) => Number(s?.calories ?? 0));
   const startKg = kilograms[0] ?? 0;
