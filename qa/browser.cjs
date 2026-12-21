@@ -349,6 +349,31 @@ async function check(page) {
     assert.deepEqual(new URL(page.url()).searchParams.getAll('mesure'), ['calories'])
   }
 
+  // Simulate a browser's data saver without changing the machine settings.
+  await page.addInitScript(() => {
+    if (location.search === '?save-data') {
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+    }
+  })
+  const saving = origin + base + '/settings/?save-data'
+  await page.goto(saving)
+  const lightMode = page.getByLabel('Mode léger')
+  await lightMode.waitFor()
+  assert(await lightMode.isChecked())
+  await page.locator('select').selectOption('12')
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sportsee-view')).light), undefined)
+  await page.locator('.view-choice ~ a').click()
+  await page.getByText('Afficher les graphiques').waitFor()
+  assert.equal(await page.locator('.readings[open] table').count(), 4)
+  assert(!await page.evaluate(() => performance.getEntriesByType('resource').some(r => r.name.includes('/assets/Dashboard-'))))
+  await page.goto(saving)
+  await lightMode.uncheck()
+  await page.reload()
+  await lightMode.waitFor()
+  assert(!await lightMode.isChecked())
+  await page.locator('.view-choice ~ a').click()
+  await page.locator('#activity').waitFor()
+
   // A cold lightweight profile must not request the chart chunk.
   await page.goto(origin + base + '/settings/')
   await page.getByLabel('Mode léger').check()

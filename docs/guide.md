@@ -30,7 +30,7 @@ Le total calorique affiché vient du profil. Les pourcentages du panneau Nutriti
 
 Sur les petits écrans, « Détail du bilan » ouvre les cartes de poids, de durée et d’objectif au-dessus des graphiques.
 
-Le **mode léger** de Réglages ouvre directement les quatre tableaux sans télécharger le module des graphiques. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité exportable. « Afficher les graphiques » les charge pour cette visite. Un raccourci vers un graphique ou un relevé précis ouvre directement la vue graphique, sans changer le réglage.
+Le **mode léger** de Réglages ouvre directement les quatre tableaux sans télécharger le module des graphiques. Si le navigateur signale l’économie de données à l’ouverture du site, ce mode est actif par défaut. Votre choix explicite dans Réglages est prioritaire. Changer de profil ou de réseau n’interrompt pas la consultation. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité exportable. « Afficher les graphiques » les charge pour cette visite. Un raccourci vers un graphique ou un relevé précis ouvre directement la vue graphique, sans changer le réglage.
 
 Sous les graphiques, ouvrez le tableau des chiffres pour télécharger l’activité en CSV. Le fichier contient les dates, le poids, les calories brûlées et la durée moyenne associée au jour de semaine. Une moyenne absente laisse une case vide. Le nom de l’athlète et son âge sont exclus.
 

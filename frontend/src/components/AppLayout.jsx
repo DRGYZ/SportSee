@@ -9,7 +9,7 @@ function readPreferences() {
   try {
     stored = localStorage.getItem(preferencesKey);
   } catch {
-    return { profile: "12", tables: false, light: false, temporary: true };
+    return { profile: "12", tables: false, temporary: true };
   }
   let saved;
   try {
@@ -19,7 +19,7 @@ function readPreferences() {
   }
   return {
     tables: saved?.tables === true,
-    light: saved?.light === true,
+    light: typeof saved?.light === "boolean" ? saved.light : undefined,
     profile: saved?.profile === "18" ? "18" : "12",
     temporary: false,
   };
@@ -38,7 +38,11 @@ function AppLayout() {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [location]);
   const [settings, setSettings] = useState(readPreferences);
-  const { temporary, ...preferences } = settings;
+  const { temporary, ...saved } = settings;
+  // Read once per page load so a network change cannot displace a chart
+  // someone is inspecting. Never persist an inferred choice.
+  const [saveData] = useState(() => navigator.connection?.saveData === true);
+  const preferences = { ...saved, light: saved.light ?? saveData };
   useEffect(() => {
     function refresh(event) {
       if (event.key === preferencesKey || event.key === null) setSettings(readPreferences());
@@ -47,7 +51,8 @@ function AppLayout() {
     return () => window.removeEventListener("storage", refresh);
   }, []);
 
-  function update(next) {
+  function update(change) {
+    const next = { ...saved, ...change };
     try {
       localStorage.setItem(preferencesKey, JSON.stringify(next));
       setSettings({ ...next, temporary: false });

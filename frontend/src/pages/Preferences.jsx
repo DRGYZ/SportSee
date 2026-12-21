@@ -17,7 +17,7 @@ export function Settings() {
         {temporary ? "Choix temporaires, stockage indisponible." : "Vos choix sont enregistrés dans ce navigateur."}
       </p>
       <label className="view-choice">Profil à l’ouverture et pour les raccourcis
-        <select value={preferences.profile} onChange={event => update({ ...preferences, profile: event.target.value })}>
+        <select value={preferences.profile} onChange={event => update({ profile: event.target.value })}>
           {AVAILABLE_USERS.map(user => (
             <option key={user.id} value={user.id}>{user.name}</option>
           ))}
@@ -25,12 +25,12 @@ export function Settings() {
       </label>
       <label className="view-choice">
         <input type="checkbox" checked={preferences.tables}
-          onChange={event => update({ ...preferences, tables: event.target.checked })} />
+          onChange={event => update({ tables: event.target.checked })} />
         Ouvrir les tableaux de données sous les graphiques
       </label>
       <label className="view-choice">
         <input type="checkbox" checked={preferences.light}
-          onChange={event => update({ ...preferences, light: event.target.checked })} />
+          onChange={event => update({ light: event.target.checked })} />
         Mode léger · Charger les graphiques uniquement sur demande
       </label>
       <Link className="page-link" to={`/user/${preferences.profile}`}>Voir mon profil</Link>
