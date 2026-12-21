@@ -275,7 +275,7 @@ function DashboardSkeleton({
 
       <div className="dashboard-grid">
         <div className="charts-column">
-          <article id="activity" className="panel panel-activity anchor-section" aria-label="Graphique d’activité quotidienne">
+          <article tabIndex={-1} id="activity" className="panel panel-activity anchor-section" aria-label="Graphique d’activité quotidienne">
             <ActivityChart
               sessions={activitySessions}
               averageMinutes={averageSessions[sessionIndex]?.sessionLength}
@@ -284,7 +284,7 @@ function DashboardSkeleton({
             />
           </article>
           <div className="small-panels-row">
-            <article id="sessions" className="panel panel-small panel-sessions anchor-section">
+            <article tabIndex={-1} id="sessions" className="panel panel-small panel-sessions anchor-section">
               <AverageSessionsChart
                 sessions={averageSessions}
                 activeDayIndex={sessionIndex}
@@ -293,14 +293,14 @@ function DashboardSkeleton({
                 activeDaysShort={resolvedTargetInsights.activeDaysShort}
               />
             </article>
-            <article id="performance" className="panel panel-small panel-performance anchor-section">
+            <article tabIndex={-1} id="performance" className="panel panel-small panel-performance anchor-section">
               <PerformanceRadar
                 categories={performanceCategories}
                 topLabel={resolvedTargetInsights.radarTopLabel}
                 lowLabel={resolvedTargetInsights.radarLowLabel}
               />
             </article>
-            <article id="score" className="panel panel-small panel-score anchor-section">
+            <article tabIndex={-1} id="score" className="panel panel-small panel-score anchor-section">
               <ScoreRadial score={score} />
             </article>
           </div>

@@ -6,7 +6,7 @@
   --bg-dark-card: #1C2026;
   --ink: #111317;
   --ink-muted: #525866;
-  --ink-soft: #787F8C;
+  --ink-soft: #606875;
   --border: #E4E2DA;
   --border-strong: #D0CDC2;
   --accent: #E11D24;
@@ -469,7 +469,7 @@ body {
 }
 
 .profile-tab.is-active .profile-tab-badge {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .direct-link-btn {
@@ -1621,3 +1621,5 @@ body {
 .day-summary strong, .day-summary b { color: var(--ink); }
 .day-scrub-btn { min-height: 34px; }
 @media (max-width: 760px) { .day-scrub-btn { min-height: 44px; } }
+
+.anchor-section:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }

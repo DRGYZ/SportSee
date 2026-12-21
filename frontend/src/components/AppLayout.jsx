@@ -21,6 +21,7 @@ function HashScrollManager() {
 
       if (targetElement) {
         const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        targetElement.focus({ preventScroll: true });
         targetElement.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
         return;
       }
@@ -38,7 +39,7 @@ function HashScrollManager() {
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [location.hash, location.pathname]);
+  }, [location.hash, location.pathname, location.key]);
 
   return null;
 }
