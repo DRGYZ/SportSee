@@ -275,9 +275,15 @@ export function computeDashboardInsights(dashboard) {
     : "Le score indique la part réalisée de votre objectif du jour.";
 
   const summary = [];
-  if (totalDays) summary.push(`Semaine type · ${activeDaysCount}/${totalDays} j actifs (${formatMeasure(sessionTotal)} min)`);
-  if (kilograms.length > 1) summary.push(`évolution de masse de ${weightDeltaFormatted} (${weightRange})`);
-  if (kilograms.length === 1) summary.push(`poids relevé de ${formatMeasure(endKg)} kg`);
+  if (totalDays) {
+    const coverage = totalDays === 7 ? "Semaine type"
+      : totalDays === 1 ? "1 jour renseigné" : `${totalDays} jours renseignés`;
+    const days = activeDaysCount === 1 ? "1 jour actif" : `${activeDaysCount} jours actifs`;
+    const volume = activeDaysCount ? `${formatMeasure(sessionTotal)} min sur ${days}` : "aucune séance";
+    summary.push(`${coverage} · ${volume}`);
+  }
+  if (kilograms.length > 1) summary.push(`Poids · ${weightRange} (${weightDeltaFormatted})`);
+  if (kilograms.length === 1) summary.push(`Relevé unique · ${formatMeasure(endKg)} kg et ${formatMeasure(burnTotal)} kcal`);
   if (calories.length > 1) summary.push(burnHighlight);
   const heroSubtitle = summary.length ? summary.join(" · ") + "." : "Aucune donnée d’activité ou de séance disponible.";
   const macros = computeMacroShares(user.keyData ?? {});

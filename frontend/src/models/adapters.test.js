@@ -201,9 +201,18 @@ test("missing readings are distinct from a single weigh-in and a measured rest d
     averageSessions: { sessions: [{ day: 3, sessionLength: 0 }] },
   });
   assert.equal(single.weightDeltaFormatted, "—");
-  assert.match(single.heroSubtitle, /70,5 kg/);
+  assert.match(single.heroSubtitle, /1 jour renseigné · aucune séance/);
+  assert.match(single.heroSubtitle, /70,5 kg et 0 kcal/);
   assert.equal(single.activeDaysLabel, "0 / 1 j actifs");
   assert.equal(single.sessionMeanLabel, "");
+});
+
+test("the introduction distinguishes a partial sample from a typical week", () => {
+  const averageSessions = { sessions: [{ day: 1, sessionLength: 45 }, { day: 2, sessionLength: 0 }] };
+  const partial = computeDashboardInsights({ averageSessions });
+  assert.equal(partial.heroSubtitle, "2 jours renseignés · 45 min sur 1 jour actif.");
+  const week = computeDashboardInsights({ averageSessions: fixtures.averageSessions[0] });
+  assert.equal(week.heroSubtitle, "Semaine type · 208 min sur 5 jours actifs.");
 });
 
 test("profile changes only compare identical sets of dates, weekdays and axes", () => {
