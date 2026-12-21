@@ -68,7 +68,14 @@ async function check(page) {
   const wednesday = page.locator('.week-table tbody tr').nth(2).locator('td').first()
   assert.equal(await wednesday.innerText(), '45 min')
   await page.getByRole('button', { name: 'Calories brûlées' }).click()
-  assert.equal(await wednesday.innerText(), '240 kcal')
+  const julyFirst = page.locator('.week-table tr').filter({ has: page.locator('time[datetime="2020-07-01"]') })
+  assert.equal(await julyFirst.locator('td').first().innerText(), '240 kcal')
+
+  const larger = await page.addStyleTag({ content:
+    'html{font-size:150%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '24px')
+  assert(await page.locator('.week-table').evaluate(table => table.scrollWidth <= table.clientWidth))
+  await larger.evaluate(el => el.remove())
 
   // A missing chart chunk must leave the rest of the site usable.
   await page.route('**/assets/ProfilePage-*.js', route => route.abort(), { times: 1 })

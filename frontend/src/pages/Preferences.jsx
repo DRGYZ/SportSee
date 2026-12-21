@@ -65,6 +65,10 @@ function Member({ id, data, reload }) {
   );
 }
 
+const calendarDate = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
 function WeekChart({ profiles }) {
   const [metric, setMetric] = useState("minutes");
   const unit = metric === "minutes" ? "min" : "kcal";
@@ -82,28 +86,33 @@ function WeekChart({ profiles }) {
           ))}
         </div>
       </div>
-      <table className="week-table tabular">
-        <caption>Échelle commune de 0 à {maximum} {unit}. Un tiret indique une donnée absente.</caption>
-        <thead><tr>
-          <th scope="col">Jour</th>
-          {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
-        </tr></thead>
-        <tbody>
-          {days.map(day => (
-            <tr key={day.label}>
-              <th scope="row">{day.label}</th>
-              {day.values.map((value, index) => (
-                <td key={profiles[index].user.id}>
-                  <span>{value === null ? "—" : `${value} ${unit}`}</span>
-                  <span className="week-track" aria-hidden="true">
-                    <span style={{ width: `${100 * value / maximum}%` }} />
-                  </span>
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {!days.length ? <p role="status">Aucune dépense enregistrée.</p> : (
+        <table className="week-table tabular">
+          <caption>Échelle commune de 0 à {maximum} {unit}. Un tiret indique une donnée absente.</caption>
+          <thead><tr>
+            <th scope="col">{metric === "minutes" ? "Jour" : "Date"}</th>
+            {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
+          </tr></thead>
+          <tbody>
+            {days.map(day => (
+              <tr key={day.date ?? day.label}>
+                <th scope="row">
+                  {day.label}
+                  {day.date && <time dateTime={day.date}>{calendarDate.format(new Date(day.date))}</time>}
+                </th>
+                {day.values.map((value, index) => (
+                  <td key={profiles[index].user.id}>
+                    <span>{value === null ? "—" : `${value} ${unit}`}</span>
+                    <span className="week-track" aria-hidden="true">
+                      <span style={{ width: `${100 * value / maximum}%` }} />
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }
@@ -116,7 +125,7 @@ export function Community() {
       <title>Communauté · SportSee</title>
       <p className="page-kicker">Communauté</p>
       <h1 className="page-title">La semaine des athlètes</h1>
-      <p className="page-subtitle">Comparez les deux profils de démonstration sur leurs sept jours de suivi.</p>
+      <p className="page-subtitle">Comparez les durées moyennes par jour de semaine et les calories brûlées à chaque date.</p>
       {first.data && second.data && <WeekChart profiles={[first.data, second.data]} />}
       <div className="profile-picker"><Member {...first} /><Member {...second} /></div>
     </section>
