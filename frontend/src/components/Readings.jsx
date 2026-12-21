@@ -49,9 +49,11 @@ function Readings({ data, scoreLabel, open }) {
   const [saved] = useState(() => reportRange(id, sessions));
   const [start, setStart] = useState(saved?.start ?? 0);
   const [end, setEnd] = useState(saved?.end ?? sessions.length - 1);
-  const recent = recentWeekStart(sessions);
-  const months = activityMonths(sessions);
-  const selectedMonth = months.find(range => range.start === start && range.end === end);
+  // A year-long report can outweigh the charts by thousands of DOM nodes.
+  // Leave short reports searchable with Find, and retain a long report after
+  // its first opening so folding it cannot lose the chosen range.
+  const expanded = open || Boolean(saved);
+  const [visited, setVisited] = useState(expanded || sessions.length <= 31);
   const filtered = start !== 0 || end !== sessions.length - 1;
   useEffect(() => {
     function rememberReport() {
@@ -68,19 +70,39 @@ function Readings({ data, scoreLabel, open }) {
         // Restricting history should never stop the report or CSV download.
       }
     }
+    function handleToggle() {
+      if (details.current?.open) setVisited(true);
+      rememberReport();
+    }
     const panel = details.current;
     if (filtered || window.history.state?.report) rememberReport();
-    panel.addEventListener("toggle", rememberReport);
-    return () => panel.removeEventListener("toggle", rememberReport);
+    panel.addEventListener("toggle", handleToggle);
+    return () => panel.removeEventListener("toggle", handleToggle);
   }, [key, id, sessions, start, end, filtered]);
+  return (
+    <details className="page-card readings tabular" ref={details} open={expanded}>
+      <summary>Consulter les chiffres des graphiques</summary>
+      {(expanded || visited) && <ReportContent
+        data={data} scoreLabel={scoreLabel}
+        start={start} end={end} setStart={setStart} setEnd={setEnd}
+      />}
+    </details>
+  );
+}
+
+function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
+  const { sessions } = data.activity;
+  const filtered = start !== 0 || end !== sessions.length - 1;
+  const recent = recentWeekStart(sessions);
+  const months = activityMonths(sessions);
+  const selectedMonth = months.find(range => range.start === start && range.end === end);
   const activity = filtered ? sessions.slice(start, end + 1) : sessions;
   const suffix = filtered ? `_${activity.at(-1).day}` : "";
   const { sessions: averages } = data.averageSessions;
   const nutrition = data.user.keyData;
 
   return (
-    <details className="page-card readings tabular" ref={details} open={open || Boolean(saved)}>
-      <summary>Consulter les chiffres des graphiques</summary>
+    <>
       {sessions.length > 1 && (
         <div className="report-range" role="group" aria-label="Période de l’activité quotidienne">
           <strong>Activité à imprimer ou télécharger</strong>
@@ -176,7 +198,7 @@ function Readings({ data, scoreLabel, open }) {
       </div>
       <p className="reading-note">Les durées sont des moyennes par jour de semaine.
         Leur somme couvre uniquement les jours renseignés. Elle ne mesure pas la durée réelle des séances aux dates affichées.</p>
-    </details>
+    </>
   );
 }
 
