@@ -303,13 +303,31 @@ async function check(page) {
   await page.goto(origin + base + '/settings/')
   await page.getByLabel('Mode léger').uncheck()
 
+  // A deep link should not pull focus away after the visitor moves on.
+  async function holdCharts() {
+    let release
+    const pending = new Promise(resolve => { release = resolve })
+    await page.route('**/assets/Dashboard-*.js', async route => {
+      await pending
+      await route.fallback()
+    }, { times: 1 })
+    return release
+  }
+  const resumeCharts = await holdCharts()
+  const otherProfile = page.locator('.profile-switcher a[href$="/user/18"]')
+  try {
+    await page.goto(origin + base + '/user/12/?delayed#score', { waitUntil: 'domcontentloaded' })
+    await page.getByText('Lire les chiffres sans attendre').waitFor()
+    await otherProfile.focus()
+  } finally {
+    resumeCharts()
+  }
+  await page.locator('#score').waitFor()
+  await page.waitForLoadState()
+  assert(await otherProfile.evaluate(el => el === document.activeElement))
+
   // Hold one request open until the independent interaction succeeds.
-  let release
-  const pending = new Promise(resolve => { release = resolve })
-  await page.route('**/assets/Dashboard-*.js', async route => {
-    await pending
-    await route.fallback()
-  }, { times: 1 })
+  const release = await holdCharts()
   try {
     await page.goto(origin + base + '/user/12/#score', { waitUntil: 'domcontentloaded' })
     await page.getByText('Lire les chiffres sans attendre').waitFor()

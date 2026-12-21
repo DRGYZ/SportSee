@@ -1,5 +1,5 @@
 import ProfileSwitcher from "../components/ProfileSwitcher";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import {
   computeDashboardInsights,
@@ -85,8 +85,21 @@ function ProfileDashboard({ id }) {
     inspection = { sessionDay: /^[1-7]$/.test(day) ? Number(day) : 0 };
   }
   const ready = !activeError && targetData?.user.id === Number(id);
+  // Delayed data or charts must not interrupt someone already navigating.
+  // A new shortcut, retry or explicit return from the tables can still focus.
+  const movedFocus = useRef(null);
+  useEffect(() => {
+    if (!location.hash || reading || activeError || (ready && charts !== undefined)) return;
+    function rememberFocus(event) {
+      movedFocus.current = { location, element: event.target };
+    }
+    document.addEventListener("focusin", rememberFocus);
+    return () => document.removeEventListener("focusin", rememberFocus);
+  }, [location, reading, activeError, ready, charts]);
+
   useEffect(() => {
     if (!ready || !location.hash || charts === undefined || reading) return;
+    if (movedFocus.current?.location === location && movedFocus.current.element === document.activeElement) return;
     const target = document.getElementById(charts ? section : "chart-error");
     if (!target?.classList.contains("anchor-section")) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
