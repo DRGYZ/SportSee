@@ -28,6 +28,8 @@ Le total de la comparaison ne retient que les jours renseignés pour les deux pr
 
 Au-delà de sept relevés, choisissez la période au-dessus du graphique d’activité. Les flèches passent d’une période à l’autre, Début et Fin rejoignent les deux extrémités de l’historique. Les échelles restent fixes et le tableau conserve toutes les dates.
 
+Dans Communauté, « Performance » compare les axes du radar à échelle commune. Les axes sont rapprochés par nom, même si les réponses de l’API sont ordonnées différemment. Un tiret indique un score absent, distinct du zéro. Les points des différentes aptitudes ne sont pas cumulés. Le lien `community/?mesure=performance` ouvre aussi ce tableau imprimable et exportable en CSV.
+
 Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le relevé choisi. Le lien fonctionne aussi dans un nouvel onglet. Par exemple, `#activity:2020-07-01` cible le 1er juillet et `#sessions:3` la moyenne du mercredi. Le retour navigateur retrouve la mesure comparée.
 
 « Imprimer le comparatif » reprend la mesure choisie, les prénoms et les totaux des jours communs. Les deux colonnes se distinguent même en noir et blanc.

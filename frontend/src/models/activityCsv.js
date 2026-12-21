@@ -22,15 +22,23 @@ export function activityCsv(activity, averages) {
   ]);
 }
 
-// Export the same rows as the table. The final column makes it possible
-// to reproduce the shared totals without counting unmatched measurements.
-export function comparisonCsv(days, metric, ids) {
+// Unlike dates and weekdays, custom performance labels originate in the API.
+// Keep each label in one text cell even when opened in a spreadsheet.
+function axisCell(label) {
+  const text = label.replace(/[\r\n]+/g, " ").trim();
+  const safe = /^[=+@-]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+export function comparisonCsv(rows, metric, ids) {
   const dated = metric === "calories";
-  const unit = dated ? "kcal" : "min";
+  const axes = metric === "performance";
+  const unit = axes ? "pts" : dated ? "kcal" : "min";
+  const key = axes ? "Axe" : dated ? "Date" : "Jour de semaine";
   return encodeRows([
-    [dated ? "Date" : "Jour de semaine", ...ids.map(id => `Profil ${id} (${unit})`), "Jour commun"].join(";"),
-    ...days.map(({ date, values }, index) => [
-      date ?? WEEKDAYS[index],
+    [key, ...ids.map(id => `Profil ${id} (${unit})`), axes ? "Axe commun" : "Jour commun"].join(";"),
+    ...rows.map(({ date, label, values }, index) => [
+      axes ? axisCell(label) : date ?? WEEKDAYS[index],
       ...values.map(number),
       values.every(value => value != null) ? "Oui" : "Non",
     ].join(";")),

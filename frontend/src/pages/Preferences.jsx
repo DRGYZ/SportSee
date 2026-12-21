@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
 import { comparisonCsv } from "../models/activityCsv";
-import { compareWeek } from "../models/compareWeek";
+import { compareProfiles } from "../models/compareProfiles";
 import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsights";
 
 export function Settings() {
@@ -70,28 +70,36 @@ const calendarDate = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
 
-function WeekChart({ profiles }) {
+const measures = {
+  minutes: { label: "Durée moyenne", title: "Durée moyenne par jour de semaine", column: "Jour", unit: "min", exportLabel: "les durées" },
+  calories: { label: "Calories brûlées", title: "Calories brûlées par date", column: "Date", unit: "kcal", exportLabel: "les calories" },
+  performance: { label: "Performance", title: "Performance par axe", column: "Axe", unit: "pts", exportLabel: "les scores" },
+};
+
+function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
-  const metric = params.get("mesure") === "calories" ? "calories" : "minutes";
+  const requested = params.get("mesure");
+  const metric = requested && Object.hasOwn(measures, requested) ? requested : "minutes";
+  const { unit, title, column, exportLabel } = measures[metric];
+  const axes = metric === "performance";
   function setMetric(nextMetric) {
     const next = new URLSearchParams(params);
-    if (nextMetric === "calories") next.set("mesure", "calories");
+    if (nextMetric !== "minutes") next.set("mesure", nextMetric);
     else next.delete("mesure");
     setParams(next, { replace: true });
   }
-  const unit = metric === "minutes" ? "min" : "kcal";
-  const { days, maximum, sharedCount, totals } = compareWeek(profiles, metric);
+  const { rows, maximum, sharedCount, totals } = compareProfiles(profiles, metric);
   const dated = metric === "calories";
   const coverage = sharedCount === 1 ? "jour commun" : "jours communs";
   return (
-    <section className="week-compare" aria-label={dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
+    <section className="week-compare" aria-label={axes ? title : dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
       <div className="report-heading">
-        <h1>SportSee · {dated ? "Calories brûlées par date" : "Durée moyenne par jour de semaine"}</h1>
+        <h1>SportSee · {title}</h1>
       </div>
       <div className="week-toolbar">
-        <h2 className="panel-title">Jour par jour</h2>
+        <h2 className="panel-title">{axes ? "Axe par axe" : "Jour par jour"}</h2>
         <div className="profile-switcher" role="group" aria-label="Mesure">
-          {[["minutes", "Durée moyenne"], ["calories", "Calories brûlées"]].map(([key, label]) => (
+          {Object.entries(measures).map(([key, { label }]) => (
             <button type="button" className={`profile-tab${metric === key ? " is-active" : ""}`}
               key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
               {label}
@@ -99,33 +107,35 @@ function WeekChart({ profiles }) {
           ))}
         </div>
       </div>
-      {!days.length ? <p role="status">Aucune dépense enregistrée.</p> : (
-        <table className="week-table tabular">
+      {!rows.length ? <p role="status">{axes ? "Aucun score enregistré." : "Aucune dépense enregistrée."}</p> : (
+        <table className="week-table tabular" data-measure={metric}>
           <caption>
-            {sharedCount ? (
+            {axes ? (
+              <strong>{sharedCount} {sharedCount === 1 ? "axe commun" : "axes communs"}. </strong>
+            ) : sharedCount ? (
               <strong>{dated ? "Total des dépenses" : "Somme des moyennes"} sur {sharedCount} {coverage}. </strong>
             ) : <strong>Aucun jour en commun. </strong>}
             Échelle commune de 0 à {formatMeasure(maximum)} {unit}. Un tiret indique une donnée absente.
-            <span className="week-help"> Ouvrez une valeur pour la retrouver sur le graphique.</span>
+            <span className="week-help">{axes ? " Ouvrez un score pour consulter le radar du profil." : " Ouvrez une valeur pour la retrouver sur le graphique."}</span>
           </caption>
           <thead><tr>
-            <th scope="col">{metric === "minutes" ? "Jour" : "Date"}</th>
+            <th scope="col">{column}</th>
             {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
           </tr></thead>
           <tbody>
-            {days.map((day, row) => (
-              <tr key={day.date ?? day.label}>
+            {rows.map((row, indexInWeek) => (
+              <tr key={row.date ?? row.label}>
                 <th scope="row">
-                  {day.label}
-                  {day.date && <time dateTime={day.date}>{calendarDate.format(new Date(day.date))}</time>}
+                  {row.label}
+                  {row.date && <time dateTime={row.date}>{calendarDate.format(new Date(row.date))}</time>}
                 </th>
-                {day.values.map((value, index) => (
+                {row.values.map((value, index) => (
                   <td key={profiles[index].user.id}>
                     {value === null ? "—" : (
                       <Link
                         className="reading-link"
-                        to={`/user/${profiles[index].user.id}/#${day.date ? "activity:" + day.date : "sessions:" + (row + 1)}`}
-                        aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${day.date || day.label}`}
+                        to={`/user/${profiles[index].user.id}/#${axes ? "performance" : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
+                        aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${row.date || row.label}`}
                       >
                         {formatMeasure(value)} {unit}
                       </Link>
@@ -138,7 +148,7 @@ function WeekChart({ profiles }) {
               </tr>
             ))}
           </tbody>
-          {sharedCount > 0 && (
+          {totals && sharedCount > 0 && (
             <tfoot><tr>
               <th scope="row">Total</th>
               {totals.map((total, index) => (
@@ -148,12 +158,12 @@ function WeekChart({ profiles }) {
           )}
         </table>
       )}
-      {days.length > 0 && (
+      {rows.length > 0 && (
         <div className="reading-actions">
           <a className="page-link page-link-secondary"
-            href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(days, metric, profiles.map(profile => profile.user.id)))}`}
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(rows, metric, profiles.map(profile => profile.user.id)))}`}
             download={`sportsee-comparatif-${metric}.csv`}>
-            Télécharger les {dated ? "calories" : "durées"} (CSV)
+            Télécharger {exportLabel} (CSV)
           </a>
           <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>
             Imprimer le comparatif
@@ -172,8 +182,8 @@ export function Community() {
       <title>Communauté · SportSee</title>
       <p className="page-kicker">Communauté</p>
       <h1 className="page-title">La semaine des athlètes</h1>
-      <p className="page-subtitle">Comparez les durées moyennes par jour de semaine et les calories brûlées à chaque date.</p>
-      {first.data && second.data && <WeekChart profiles={[first.data, second.data]} />}
+      <p className="page-subtitle">Comparez les durées moyennes par jour de semaine, les calories brûlées à chaque date et les scores par axe.</p>
+      {first.data && second.data && <ProfileComparison profiles={[first.data, second.data]} />}
       <div className="profile-picker"><Member {...first} /><Member {...second} /></div>
     </section>
   );

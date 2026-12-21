@@ -1615,7 +1615,13 @@ body {
   border-radius: var(--radius-lg);
 }
 .week-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
-.week-toolbar .profile-tab { justify-content: center; }
+.week-toolbar .profile-tab { justify-content: center; white-space: normal; }
+.week-toolbar .profile-switcher { flex-wrap: wrap; }
+.week-table[data-measure="performance"] th:first-child { width: 32%; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .week-toolbar .profile-switcher { display: flex; width: 100%; }
+  .week-toolbar .profile-tab { flex: 1 1 5rem; }
+}
 .week-table { margin-top: 1rem; width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .85rem; }
 .week-table caption { caption-side: bottom; text-align: left; color: var(--ink-muted); margin-top: .75rem; }
 .week-table th:first-child { width: 3.25rem; text-align: left; }

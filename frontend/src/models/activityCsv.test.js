@@ -25,3 +25,13 @@ test("comparison export keeps dates, decimal commas, real zeroes and common cove
   ]);
   assert.match(comparisonCsv([{ values: [null, null] }], "minutes", [12, 18]), /Lundi;;;Non/);
 });
+
+test("custom axis labels remain single text fields in the score export", () => {
+  const csv = comparisonCsv([
+    { label: ' =1;"test"\naxe', values: [0, null] },
+  ], "performance", [12, 18]);
+  assert.deepEqual(csv.trim().split("\r\n"), [
+    "Axe;Profil 12 (pts);Profil 18 (pts);Axe commun",
+    `"'=1;""test"" axe";0;;Non`,
+  ]);
+});
