@@ -17,6 +17,18 @@ async function check(page) {
   await page.getByRole('button', { name: 'Recharger la page' }).click()
   await page.locator('#activity:focus').waitFor()
   assert.equal(page.url(), direct)
+  // Simulate denied access before the layout even reads preferences.
+  await page.addInitScript(() => {
+    if (location.search === '?blocked') Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Unavailable', 'SecurityError') },
+    })
+  })
+  await page.goto(origin + base + '/settings/?blocked')
+  await page.getByText('Choix temporaires', { exact: false }).waitFor()
+  await page.locator('select').selectOption('18')
+  await page.locator('.view-choice ~ a').click()
+  await page.locator('.dashboard').waitFor()
+  assert.match(await page.locator('main').innerText(), /Cecilia/)
   await page.goto(origin + base + '/settings/')
   const skip = page.locator('.skip-link')
   await skip.waitFor({ state: 'attached' })
@@ -24,12 +36,26 @@ async function check(page) {
   await page.locator('.skip-link:focus').waitFor()
   await page.keyboard.press('Enter')
   await page.locator('main:focus').waitFor()
-  await page.locator('select').selectOption('18')
+  // A second document on the same origin updates the saved preferences.
+  await page.evaluate(async () => {
+    const frame = document.createElement('iframe')
+    frame.hidden = true
+    frame.src = location.href
+    const ready = new Promise(resolve => { frame.onload = resolve })
+    document.body.append(frame)
+    await ready
+    frame.contentWindow.localStorage.setItem('sportsee-view', JSON.stringify({ profile: '18', tables: false }))
+    frame.remove()
+  })
+  await page.waitForFunction(() => document.querySelector('select')?.value === '18')
   await page.locator('input[type=checkbox]').check()
   await page.reload()
   await page.locator('.view-choice ~ a').click()
   await page.locator('details[open] table').first().waitFor()
   assert.match(await page.locator('main').innerText(), /Cecilia/)
+  await page.goto(origin + base + '/')
+  await page.locator('.dashboard').waitFor()
+  assert.equal(new URL(page.url()).pathname, base + '/user/18/')
   await page.goto(origin + base + '/user/12/#sessions')
   await page.locator('#sessions:focus').waitFor()
   assert.equal(await page.title(), 'Karl · SportSee')

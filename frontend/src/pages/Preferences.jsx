@@ -13,7 +13,7 @@ export function Settings() {
       <p className="page-subtitle" role="status">
         {temporary ? "Choix temporaires, stockage indisponible." : "Vos choix sont enregistrés dans ce navigateur."}
       </p>
-      <label className="view-choice">Profil des raccourcis hors tableau de bord
+      <label className="view-choice">Profil à l’ouverture et pour les raccourcis
         <select value={preferences.profile} onChange={event => update({ ...preferences, profile: event.target.value })}>
           <option value="12">Karl</option>
           <option value="18">Cecilia</option>

@@ -3,6 +3,23 @@ import { Outlet, useLocation, useMatch } from "react-router-dom";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 
+const preferencesKey = "sportsee-view";
+function readPreferences() {
+  let stored;
+  try {
+    stored = localStorage.getItem(preferencesKey);
+  } catch {
+    return { profile: "12", tables: false, temporary: true };
+  }
+  let saved;
+  try {
+    saved = JSON.parse(stored);
+  } catch {
+    // Invalid settings can be replaced on the next change.
+  }
+  return { tables: saved?.tables === true, profile: saved?.profile === "18" ? "18" : "12", temporary: false };
+}
+
 function AppLayout() {
   const location = useLocation();
   const main = useRef(null);
@@ -14,22 +31,22 @@ function AppLayout() {
     main.current.focus({ preventScroll: true });
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [location]);
-  const [preferences, setPreferences] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("sportsee-view"));
-      return { tables: saved?.tables === true, profile: saved?.profile === "18" ? "18" : "12" };
-    } catch {
-      return { tables: false, profile: "12" };
+  const [settings, setSettings] = useState(readPreferences);
+  const { temporary, ...preferences } = settings;
+  useEffect(() => {
+    function refresh(event) {
+      if (event.key === preferencesKey || event.key === null) setSettings(readPreferences());
     }
-  });
-  const [temporary, setTemporary] = useState(false);
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
+
   function update(next) {
-    setPreferences(next);
     try {
-      localStorage.setItem("sportsee-view", JSON.stringify(next));
-      setTemporary(false);
+      localStorage.setItem(preferencesKey, JSON.stringify(next));
+      setSettings({ ...next, temporary: false });
     } catch {
-      setTemporary(true);
+      setSettings({ ...next, temporary: true });
     }
   }
   const currentUserId = useMatch("/user/:id")?.params.id ?? preferences.profile;
