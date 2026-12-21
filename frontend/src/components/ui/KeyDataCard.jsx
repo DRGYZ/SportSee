@@ -29,7 +29,7 @@ function KeyDataIcon({ type }) {
 function KeyDataCard({ label, value = 0, unit, type, shareLabel = "", barPercent = null }) {
   const numericValue = Number.isFinite(Number(value)) ? Number(value) : 0;
   const clampedBar =
-    barPercent === null ? null : Math.max(4, Math.min(100, Math.round(Number(barPercent) || 0)));
+    barPercent === null ? null : Math.max(0, Math.min(100, Math.round(Number(barPercent) || 0)));
 
   return (
     <div className="keydata-card-content">

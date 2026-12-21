@@ -31,7 +31,7 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
         <p className="panel-kicker perf-kicker">03 · Équilibre 6 qualités</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
         <p className="chart-adds perf-adds">
-          <strong>Ce qu’il apporte :</strong> cartographie forces dominantes et axes à renforcer.
+          Plus un point est éloigné du centre, plus le score est élevé.
         </p>
       </div>
 

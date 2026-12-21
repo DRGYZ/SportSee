@@ -46,6 +46,8 @@ La commande exécute les tests des adaptateurs et produit le build Vite. Le work
 
 Le chargement vérifie que les quatre réponses appartiennent au profil demandé et que les mesures sont numériques. Une réponse incohérente affiche une possibilité de réessai. Les graphiques associent dates et durées moyennes par jour de semaine en UTC.
 
+Le total calorique affiché vient du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
+
 ## Parcours navigateur facultatif
 
 Avec Node.js 24, depuis la racine du dépôt, Playwright vérifie le parcours à 320 et 1366 px sans serveur ni requêtes externes. Le moteur de test reste séparé de l’application. Utilisez les données de démonstration pour ce parcours.

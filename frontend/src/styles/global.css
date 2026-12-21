@@ -1191,10 +1191,6 @@ body {
   transition: width 320ms var(--ease-out-expo);
 }
 
-.keydata-bar-calories {
-  background: var(--accent);
-}
-
 .keydata-bar-proteins {
   background: #3B82F6;
 }

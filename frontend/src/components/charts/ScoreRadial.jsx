@@ -24,7 +24,7 @@ function ScoreRadial({ score = 0 }) {
         <p className="panel-kicker">04 · Cap du jour</p>
         <h2 className="score-radial-title panel-title">Score d’objectif</h2>
         <p className="chart-adds">
-          <strong>Ce qu’il apporte :</strong> mesure l’avancement journalier réalisé vs restant.
+          L’anneau indique la part de votre objectif atteinte aujourd’hui.
         </p>
       </div>
 

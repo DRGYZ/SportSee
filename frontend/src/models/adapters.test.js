@@ -77,7 +77,6 @@ test("computes weekly synthesis insights, macro shares, and profile deltas from 
     proteinShare: 28,
     carbShare: 52,
     lipidShare: 20,
-    calorieBarPercent: 69,
   });
 
   const ceciliaInsights = computeDashboardInsights(cecilia);
@@ -97,13 +96,13 @@ test("computes weekly synthesis insights, macro shares, and profile deltas from 
   assert.equal(delta.toLabel, "Cecilia (#18)");
   assert.equal(delta.scoreChip, "Objectif +18 pts (12% → 30%)");
   assert.equal(delta.volumeChip, "Volume +72 min (208 → 280 min)");
-  assert.equal(delta.burnRadarChip, "Burn +210 kCal · Radar +42 pts");
+  assert.equal(delta.burnRadarChip, "Dépense +210 kcal · Radar +42 pts");
   assert.equal(computeProfileDelta(karl, karl), null);
 
   const reverseDelta = computeProfileDelta(cecilia, karl);
   assert.equal(reverseDelta.scoreChip, "Objectif -18 pts (30% → 12%)");
   assert.equal(reverseDelta.volumeChip, "Volume -72 min (280 → 208 min)");
-  assert.equal(reverseDelta.burnRadarChip, "Burn -210 kCal · Radar -42 pts");
+  assert.equal(reverseDelta.burnRadarChip, "Dépense -210 kcal · Radar -42 pts");
 
   assert.equal(formatInt(0), "0");
   assert.equal(formatInt(1930), "1\u00A0930");
@@ -111,7 +110,6 @@ test("computes weekly synthesis insights, macro shares, and profile deltas from 
     proteinShare: 0,
     carbShare: 0,
     lipidShare: 0,
-    calorieBarPercent: 0,
   });
 
   const emptyInsights = computeDashboardInsights({});
@@ -178,4 +176,14 @@ test("supports incomplete or unordered records without inventing matches", () =>
 test("derives the displayed period from actual dates, independent of order", () => {
   assert.match(activityPeriod([{ day: "2025-03-01" }, { day: "2024-12-31" }]), /2024.*2025/);
   assert.equal(activityPeriod([{ day: "2026-02-31" }]), "Période inconnue");
+});
+
+test("rounded shares never invent a missing macro or exceed 100 percent", () => {
+  for (let proteinCount = 0; proteinCount <= 200; proteinCount++) {
+    const shares = computeMacroShares({ proteinCount, carbohydrateCount: 200 - proteinCount });
+    assert.equal(shares.lipidShare, 0);
+    assert.equal(shares.proteinShare + shares.carbShare, 100);
+  }
+  assert.deepEqual(computeMacroShares({ proteinCount: 9, carbohydrateCount: 9, lipidCount: 4 }),
+    { proteinShare: 34, carbShare: 33, lipidShare: 33 });
 });

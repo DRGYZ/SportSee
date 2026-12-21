@@ -100,7 +100,7 @@ function DashboardSkeleton({
     if (activityIndex >= 0) handleSelectDay(activityIndex);
   }, [activityForSession, handleSelectDay]);
 
-  const { proteinShare, carbShare, lipidShare, calorieBarPercent } = insights.macros;
+  const { proteinShare, carbShare, lipidShare } = insights.macros;
 
   return (
     <section className="dashboard" aria-label={`Tableau de bord de l’athlète ${normalizedUserId}`}>
@@ -169,7 +169,7 @@ function DashboardSkeleton({
             <span className="synth-value">{insights.weightDeltaFormatted}</span>
             <span className="synth-badge">{insights.weightRange}</span>
             <span className="synth-badge is-accent">
-              {`${formatInt(insights.burnTotal)} kCal / 7j`}
+              {`${formatInt(insights.burnTotal)} kcal / 7j`}
             </span>
           </div>
           <p className="synth-detail">{insights.weightExplain}</p>
@@ -247,10 +247,10 @@ function DashboardSkeleton({
 
         <aside className="keydata-column" aria-label="Bilan nutritionnel quotidien">
           <div className="panel nutrition-header-card">
-            <p className="panel-kicker">Carburant · KeyData</p>
+            <p className="panel-kicker">Nutrition</p>
             <h2 className="panel-title">Apports quotidiens</h2>
             <p className="chart-adds">
-              <strong>Ce qu’il apporte :</strong> relie la charge d’entraînement aux apports P/G/L.
+              Parts de l’énergie calculées à partir des protéines, glucides et lipides.
             </p>
             <div className="fuel-split-mini">
               <div className="fuel-split-bar" aria-hidden="true">
@@ -269,10 +269,8 @@ function DashboardSkeleton({
               <KeyDataCard
                 label="Calories"
                 value={keyData.calorieCount}
-                unit="kCal"
+                unit="kcal"
                 type="calories"
-                shareLabel="base/j"
-                barPercent={calorieBarPercent}
               />
             </article>
             <article className="panel keydata-card">

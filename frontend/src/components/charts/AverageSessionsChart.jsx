@@ -98,8 +98,7 @@ function AverageSessionsChart({
           <p className="panel-kicker sessions-kicker">02 · Rythme hebdomadaire</p>
           <h2 className="average-sessions-title">Durée moyenne des sessions</h2>
           <p className="chart-adds sessions-adds">
-            <strong>Ce qu’il apporte :</strong> révèle les jours de récupération et les pics
-            d’endurance (L–D).
+            Sélectionnez un jour pour lire la durée moyenne des séances.
           </p>
         </div>
 

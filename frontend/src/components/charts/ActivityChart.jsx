@@ -60,7 +60,7 @@ function ActivityTooltip({ active, payload }) {
   return (
     <div className="activity-tooltip" aria-hidden="true">
       <p>{`${kilogramValue} kg`}</p>
-      <p>{`${caloriesValue} kCal`}</p>
+      <p>{`${caloriesValue} kcal`}</p>
     </div>
   );
 }
@@ -116,7 +116,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
             </span>
             <span className="activity-legend-item">
               <span className="activity-legend-dot activity-legend-kcal" />
-              Calories brûlées (kCal)
+              Calories brûlées (kcal)
             </span>
           </div>
 

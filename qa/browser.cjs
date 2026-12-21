@@ -18,6 +18,8 @@ async function check(page) {
   assert.match(await page.locator('main').innerText(), /Cecilia/)
   await page.goto(origin + base + '/user/12/#sessions')
   await page.locator('#sessions:focus').waitFor()
+  assert.equal(await page.locator('.keydata-bar').count(), 3)
+  assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
   await page.locator('.day-scrub-btn').first().click()
   assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*45 min/s)
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
