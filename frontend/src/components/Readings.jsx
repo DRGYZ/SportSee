@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
 import { WEEKDAYS, activitySummary, formatMeasure } from "../models/dashboardInsights";
 
@@ -23,7 +24,10 @@ function Measures({ title, rows }) {
 // A new visit and a shared address always start with all available readings.
 function reportRange(id, sessions) {
   const saved = window.history.state?.report;
-  if (saved?.id === id && performance.getEntriesByType?.("navigation")[0]?.type === "back_forward") {
+  // An athlete switch uses the router, so the document's navigation timing
+  // cannot distinguish Back from the original page load. The range already
+  // belongs to this history entry and is never part of a shared URL.
+  if (saved?.id === id) {
     const start = sessions.findIndex(row => row.day === saved.from);
     const end = sessions.findIndex(row => row.day === saved.to);
     if (start >= 0 && end >= start) return { start, end };
@@ -37,12 +41,16 @@ function Readings({ data, scoreLabel, open }) {
   const { sessions } = data.activity;
   const id = data.user.id;
   const details = useRef(null);
+  const { key } = useLocation();
   const [saved] = useState(() => reportRange(id, sessions));
   const [start, setStart] = useState(saved?.start ?? 0);
   const [end, setEnd] = useState(saved?.end ?? sessions.length - 1);
   const filtered = start !== 0 || end !== sessions.length - 1;
   useEffect(() => {
     function rememberReport() {
+      // A native details toggle can fire after Back has already moved the
+      // address, but before React has removed the outgoing athlete.
+      if ((window.history.state?.key ?? "default") !== key) return;
       const report = details.current?.open && sessions.length
         ? { id, from: sessions[start].day, to: sessions[end].day }
         : null;
@@ -57,7 +65,7 @@ function Readings({ data, scoreLabel, open }) {
     if (filtered || window.history.state?.report) rememberReport();
     panel.addEventListener("toggle", rememberReport);
     return () => panel.removeEventListener("toggle", rememberReport);
-  }, [id, sessions, start, end, filtered]);
+  }, [key, id, sessions, start, end, filtered]);
   const activity = filtered ? sessions.slice(start, end + 1) : sessions;
   const suffix = filtered ? `_${activity.at(-1).day}` : "";
   const { sessions: averages } = data.averageSessions;
