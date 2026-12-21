@@ -23,6 +23,10 @@ async function check(page) {
   await page.goto(origin + base + '/user/12/#sessions')
   await page.locator('#sessions:focus').waitFor()
   assert.equal(await page.title(), 'Karl · SportSee')
+  await page.emulateMedia({ forcedColors: 'active' })
+  const barColor = selector => page.locator(selector).first().evaluate(path => getComputedStyle(path).fill)
+  assert.notEqual(await barColor('.mass-bars path'), await barColor('.energy-bars path'))
+  await page.emulateMedia({ forcedColors: 'none' })
   const download = page.waitForEvent('download')
   await page.locator('.readings a[download]').click()
   const csv = await download
@@ -34,6 +38,7 @@ async function check(page) {
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
   const spacing = await page.addStyleTag({ content:
     'html{font-size:150%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '24px')
   for (const selector of ['.top-header', '.reading-grid', '.macro-cards-list', '.profile-switcher']) {
     assert(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), selector)
   }

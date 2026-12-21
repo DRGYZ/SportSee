@@ -186,6 +186,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
               yAxisId="kg"
               dataKey="kilogram"
               name="kilogram"
+              className="mass-bars"
               fill="#111317"
               radius={[5, 5, 0, 0]}
               barSize={8}
@@ -195,6 +196,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
               yAxisId="kcal"
               dataKey="calories"
               name="calories"
+              className="energy-bars"
               fill="#E11D24"
               radius={[5, 5, 0, 0]}
               barSize={8}

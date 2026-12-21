@@ -1647,9 +1647,35 @@ body {
 }
 
 /* Follow the reader’s font size when four labels no longer fit. */
-@container (max-width: 19.5rem) {
+@container (max-width: 20rem) {
   .top-nav { grid-template-columns: 44fr 56fr; }
-  .left-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .top-nav-link { overflow-wrap: anywhere; }
+}
+
+@container (max-width: 19.5rem) {
+  .left-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-switcher, .macro-cards-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .top-nav-link.is-active, .profile-tab.is-active, .day-scrub-btn.is-active {
+    text-decoration: underline 2px;
+    text-underline-offset: .2em;
+  }
+
+  /* Match the legend to solid and hollow bars even in monochrome. */
+  .activity-legend-dot { border: 2px solid CanvasText; }
+  .activity-legend-kg { border-width: 4px; }
+  .mass-bars path, .recharts-surface text { fill: CanvasText; }
+  .energy-bars path { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
+  .recharts-line-curve, .recharts-radar-polygon path { stroke: CanvasText; }
+  .recharts-radar-polygon path { fill: Highlight; }
+  .fuel-split-bar { display: none; }
+  .recharts-polar-grid path, .score-radial-svg circle:first-child { stroke: GrayText; }
+  .score-radial-svg circle[stroke-dasharray]:not([stroke="transparent"]) { stroke: CanvasText; }
+  .mini-goal-track, .keydata-bar, .week-track { outline: 1px solid CanvasText; }
+  .mini-goal-fill, .keydata-bar-fill, .week-track span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
