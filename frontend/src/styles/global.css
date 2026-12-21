@@ -1709,16 +1709,16 @@ body {
 .reading-note { font-size: .9rem; line-height: 1.55; margin: 1.25rem 0 0; }
 
 @media print {
-  :is(html, body, #app, .app-shell):has(.readings[open]) {
+  :is(html, body, #app, .app-shell):has(.readings[open], .week-table) {
     background: white;
     color: black;
   }
-  .app-shell:has(.readings[open]) :is(.skip-link, .dashboard, #chart-error, .debug-panel, .reading-actions, summary),
-  .app-shell:has(.readings[open]) > :not(.body-shell),
-  .body-shell:has(.readings[open]) > :not(main) { display: none; }
-  #app:has(.readings[open]),
-  .app-shell:has(.readings[open]),
-  .app-shell:has(.readings[open]) :is(.body-shell, main, .readings) {
+  .app-shell:has(.readings[open], .week-table) :is(.skip-link, .dashboard, #chart-error, .debug-panel, .reading-actions, summary),
+  .app-shell:has(.readings[open], .week-table) > :not(.body-shell),
+  .body-shell:has(.readings[open], .week-table) > :not(main) { display: none; }
+  #app:has(.readings[open], .week-table),
+  .app-shell:has(.readings[open], .week-table),
+  .app-shell:has(.readings[open], .week-table) :is(.body-shell, main, .readings, .page-card, .week-compare) {
     display: block;
     padding: 0;
     margin: 0;
@@ -1728,6 +1728,14 @@ body {
     border: none;
     box-shadow: none;
   }
+  .page-card:has(.week-table) > :not(.week-compare),
+  .week-toolbar, .week-help { display: none; }
+  .week-table { font-size: 11pt; }
+  .week-table tr { break-inside: avoid; }
+  .week-table th:first-child { width: 25%; }
+  .week-table .reading-link { color: black; text-decoration: none; }
+  .week-track span { height: 0; border-top: 4pt solid black; }
+  .week-table td:last-child .week-track span { border-top-style: double; background: transparent; }
   .report-heading { display: block; border-bottom: 2pt solid; margin-bottom: 18pt; }
   .report-heading h1 { font-size: 19pt; }
   .reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18pt; }

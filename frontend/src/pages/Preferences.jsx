@@ -85,6 +85,9 @@ function WeekChart({ profiles }) {
   const coverage = sharedCount === 1 ? "jour commun" : "jours communs";
   return (
     <section className="week-compare" aria-label={dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
+      <div className="report-heading">
+        <h1>SportSee · {dated ? "Calories brûlées par date" : "Durée moyenne par jour de semaine"}</h1>
+      </div>
       <div className="week-toolbar">
         <h2 className="panel-title">Jour par jour</h2>
         <div className="profile-switcher" role="group" aria-label="Mesure">
@@ -103,7 +106,7 @@ function WeekChart({ profiles }) {
               <strong>{dated ? "Total des dépenses" : "Somme des moyennes"} sur {sharedCount} {coverage}. </strong>
             ) : <strong>Aucun jour en commun. </strong>}
             Échelle commune de 0 à {formatMeasure(maximum)} {unit}. Un tiret indique une donnée absente.
-            Ouvrez une valeur pour la retrouver sur le graphique.
+            <span className="week-help"> Ouvrez une valeur pour la retrouver sur le graphique.</span>
           </caption>
           <thead><tr>
             <th scope="col">{metric === "minutes" ? "Jour" : "Date"}</th>
@@ -146,11 +149,16 @@ function WeekChart({ profiles }) {
         </table>
       )}
       {days.length > 0 && (
-        <a className="page-link page-link-secondary"
-          href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(days, metric, profiles.map(profile => profile.user.id)))}`}
-          download={`sportsee-comparatif-${metric}.csv`}>
-          Télécharger les {dated ? "calories" : "durées"} (CSV)
-        </a>
+        <div className="reading-actions">
+          <a className="page-link page-link-secondary"
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(days, metric, profiles.map(profile => profile.user.id)))}`}
+            download={`sportsee-comparatif-${metric}.csv`}>
+            Télécharger les {dated ? "calories" : "durées"} (CSV)
+          </a>
+          <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>
+            Imprimer le comparatif
+          </button>
+        </div>
       )}
     </section>
   );

@@ -26,6 +26,8 @@ Le total de la comparaison ne retient que les jours renseignés pour les deux pr
 
 Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le relevé choisi. Le lien fonctionne aussi dans un nouvel onglet. Par exemple, `#activity:2020-07-01` cible le 1er juillet et `#sessions:3` la moyenne du mercredi. Le retour navigateur retrouve la mesure comparée.
 
+« Imprimer le comparatif » reprend la mesure choisie, les prénoms et les totaux des jours communs. Les deux colonnes se distinguent même en noir et blanc.
+
 Sous le comparatif, téléchargez la mesure affichée en CSV. Les colonnes indiquent les numéros de profil. Pour retrouver les totaux affichés, filtrez « Jour commun » sur « Oui ». Une cellule vide indique une valeur absente, 0 une mesure enregistrée.
 
 Si plusieurs dates tombent un mercredi, revenir au mercredi sur la courbe des séances retrouve le dernier mercredi consulté dans le profil.

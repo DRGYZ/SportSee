@@ -135,6 +135,13 @@ async function check(page) {
 
   assert.equal(await page.locator('.profile-tab.is-active').first().evaluate(el => getComputedStyle(el).transitionDuration), '0s')
   await audit(page, 'Comparaison')
+  await page.emulateMedia({ media: 'print' })
+  assert.match(await page.locator('.report-heading').innerText(), /Calories brûlées par date/)
+  assert(await page.locator('.week-table').isVisible())
+  assert(await page.locator('.profile-picker').isHidden())
+  assert(await page.locator('.week-compare .reading-actions').isHidden())
+  await page.emulateMedia({ media: 'screen' })
+  assert(await page.getByText('Imprimer le comparatif').isVisible())
   const exported = page.waitForEvent('download')
   await page.locator('.week-compare a[download]').click()
   const file = await exported
