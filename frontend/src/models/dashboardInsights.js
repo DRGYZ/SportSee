@@ -103,6 +103,21 @@ export function formatActivityWeekday(day) {
   return DAY_FULL_LABELS[activityWeekday(day) - 1] ?? "—";
 }
 
+// Only carry the chosen row to the destination, never an athlete's values.
+export function initialSelection(activity, averages, links, defaultIndex, inspection) {
+  if (inspection?.sessionDay != null) {
+    const index = averages.findIndex(row => row.day === inspection.sessionDay);
+    return { activeDayIndex: links.activityForSession[index] ?? -1, sessionIndex: index };
+  }
+  const dated = inspection?.activityDate != null;
+  const index = dated ? activity.findIndex(row => row.day === inspection.activityDate)
+    : activity.length ? defaultIndex : -1;
+  return {
+    activeDayIndex: index,
+    sessionIndex: links.sessionForActivity[index] ?? (dated ? -1 : averages.length - 1),
+  };
+}
+
 // Dated measurements and weekday averages may start on different days.
 export function matchWeekdays(activity, averages) {
   const weekdays = activity.map(({ day }) => activityWeekday(day));

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
 import { compareWeek } from "../models/compareWeek";
 import { computeDashboardInsights } from "../models/dashboardInsights";
@@ -70,7 +70,14 @@ const calendarDate = new Intl.DateTimeFormat("fr-FR", {
 });
 
 function WeekChart({ profiles }) {
-  const [metric, setMetric] = useState("minutes");
+  const [params, setParams] = useSearchParams();
+  const metric = params.get("mesure") === "calories" ? "calories" : "minutes";
+  function setMetric(nextMetric) {
+    const next = new URLSearchParams(params);
+    if (nextMetric === "calories") next.set("mesure", "calories");
+    else next.delete("mesure");
+    setParams(next, { replace: true });
+  }
   const unit = metric === "minutes" ? "min" : "kcal";
   const { days, maximum } = compareWeek(profiles, metric);
   return (
@@ -88,13 +95,13 @@ function WeekChart({ profiles }) {
       </div>
       {!days.length ? <p role="status">Aucune dépense enregistrée.</p> : (
         <table className="week-table tabular">
-          <caption>Échelle commune de 0 à {maximum} {unit}. Un tiret indique une donnée absente.</caption>
+          <caption>Échelle commune de 0 à {maximum} {unit}. Ouvrez une valeur pour la retrouver sur le graphique. Un tiret indique une donnée absente.</caption>
           <thead><tr>
             <th scope="col">{metric === "minutes" ? "Jour" : "Date"}</th>
             {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
           </tr></thead>
           <tbody>
-            {days.map(day => (
+            {days.map((day, row) => (
               <tr key={day.date ?? day.label}>
                 <th scope="row">
                   {day.label}
@@ -102,7 +109,16 @@ function WeekChart({ profiles }) {
                 </th>
                 {day.values.map((value, index) => (
                   <td key={profiles[index].user.id}>
-                    <span>{value === null ? "—" : `${value} ${unit}`}</span>
+                    {value === null ? "—" : (
+                      <Link
+                        className="reading-link"
+                        to={`/user/${profiles[index].user.id}#${day.date ? "activity" : "sessions"}`}
+                        state={day.date ? { activityDate: day.date } : { sessionDay: row + 1 }}
+                        aria-label={`${value} ${unit} · ${profiles[index].user.firstName} · ${day.date || day.label}`}
+                      >
+                        {value} {unit}
+                      </Link>
+                    )}
                     <span className="week-track" aria-hidden="true">
                       <span style={{ width: `${100 * value / maximum}%` }} />
                     </span>

@@ -9,6 +9,7 @@ import KeyDataCard from "./ui/KeyDataCard";
 import {
   formatInt,
   matchWeekdays,
+  initialSelection,
 } from "../models/dashboardInsights";
 
 function WeightSparkline({ kilograms }) {
@@ -85,6 +86,7 @@ function DashboardSkeleton({
   keyData = {},
   targetInsights: insights,
   profileDelta = null,
+  inspection = null,
 }) {
   const normalizedUserId = String(userId ?? "12");
 
@@ -92,11 +94,10 @@ function DashboardSkeleton({
     () => matchWeekdays(activitySessions, averageSessions),
     [activitySessions, averageSessions],
   );
-  const initialDay = activitySessions.length ? insights.defaultDayIndex : -1;
-  const [{ activeDayIndex, sessionIndex }, setSelection] = useState({
-    activeDayIndex: initialDay,
-    sessionIndex: sessionForActivity[initialDay] ?? averageSessions.length - 1,
-  });
+  const [{ activeDayIndex, sessionIndex }, setSelection] = useState(() =>
+    initialSelection(activitySessions, averageSessions, { sessionForActivity, activityForSession },
+      insights.defaultDayIndex, inspection),
+  );
   const handleSelectDay = useCallback(index => {
     setSelection({ activeDayIndex: index, sessionIndex: sessionForActivity[index] });
   }, [sessionForActivity]);
@@ -352,6 +353,7 @@ DashboardSkeleton.propTypes = {
   }),
   targetInsights: PropTypes.object.isRequired,
   profileDelta: PropTypes.object,
+  inspection: PropTypes.object,
 };
 
 export default DashboardSkeleton;

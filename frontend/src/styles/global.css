@@ -1613,6 +1613,14 @@ body {
   .week-table :is(td:nth-child(2), thead th:nth-child(2)) { padding-right: 5px; }
   .week-table :is(td:last-child, thead th:last-child) { padding-left: 5px; }
 }
+.reading-link {
+  display: inline-block;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  padding-block: .25rem;
+}
+.reading-link:hover { color: var(--accent-ink); }
 .week-track { display: block; margin-top: 4px; background: var(--bg-subtle); border-radius: 6px; }
 .week-track span { display: block; height: 7px; background: var(--ink); border-radius: inherit; }
 .week-table td:last-child .week-track span { background: var(--accent); }

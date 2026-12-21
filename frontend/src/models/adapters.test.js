@@ -11,6 +11,7 @@ import {
   computeProfileDelta,
   formatInt,
   matchWeekdays,
+  initialSelection,
   activityPeriod,
 } from "./dashboardInsights.js";
 
@@ -220,4 +221,14 @@ test("profile changes only compare identical sets of dates, weekdays and axes", 
   assert.equal(delta.burnRadarChip, "Radar 0 pts");
   b.performance.categories = [];
   assert.equal(computeProfileDelta(a, b).burnRadarChip, "");
+});
+
+test("community links target a specific reading even across repeated days or incomplete profiles", () => {
+  const activity = [{ day: "2020-07-01" }, { day: "2020-07-08" }];
+  const averages = [{ day: 1 }, { day: 3 }];
+  const select = inspection => initialSelection(activity, averages, matchWeekdays(activity, averages), 0, inspection);
+  assert.deepEqual(select({ activityDate: "2020-07-08" }), { activeDayIndex: 1, sessionIndex: 1 });
+  assert.deepEqual(select({ sessionDay: 1 }), { activeDayIndex: -1, sessionIndex: 0 });
+  assert.deepEqual(select({ activityDate: "2020-07-03" }), { activeDayIndex: -1, sessionIndex: -1 });
+  assert.deepEqual(select(null), { activeDayIndex: 0, sessionIndex: 1 });
 });

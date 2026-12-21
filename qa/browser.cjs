@@ -91,6 +91,16 @@ async function check(page) {
   assert(await page.locator('.week-table').evaluate(table => table.scrollWidth <= table.clientWidth))
   await larger.evaluate(el => el.remove())
 
+  await julyFirst.locator('a').first().click()
+  await page.locator('#activity:focus').waitFor()
+  assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*240 kcal/s)
+  await page.goBack()
+  await julyFirst.waitFor()
+  await page.getByRole('button', { name: 'Durée moyenne' }).click()
+  await wednesday.locator('a').click()
+  await page.locator('#sessions:focus').waitFor()
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
+
   // A missing chart chunk must leave the rest of the site usable.
   await page.route('**/assets/ProfilePage-*.js', route => route.abort(), { times: 1 })
   await page.goto(origin + base + '/user/18/#score')

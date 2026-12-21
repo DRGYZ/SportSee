@@ -92,6 +92,7 @@ function ProfileDashboard({ id }) {
       <title>{`${targetData.user.firstName} · SportSee`}</title>
       <DashboardSkeleton
         key={targetData.user.id}
+        inspection={location.state}
         userId={String(targetData.user?.id ?? id)}
         firstName={targetData.user.firstName}
         age={targetData.user.age}

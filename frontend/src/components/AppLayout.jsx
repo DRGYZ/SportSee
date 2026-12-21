@@ -10,8 +10,8 @@ function AppLayout() {
   useEffect(() => {
     const changed = lastPath.current !== location.pathname;
     lastPath.current = location.pathname;
-    if (location.hash) return;
-    if (changed) main.current.focus({ preventScroll: true });
+    if (location.hash || !changed) return;
+    main.current.focus({ preventScroll: true });
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [location]);
   const [preferences, setPreferences] = useState(() => {

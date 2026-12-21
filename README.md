@@ -22,6 +22,8 @@ Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl 
 
 ![Activité de Karl du 1er au 7 juillet 2020, premier jour sélectionné](docs/screenshots/activite.png)
 
+Depuis Communauté, ouvrez une valeur dans le même onglet pour placer le curseur du graphique sur le relevé choisi. Le retour navigateur retrouve la mesure comparée.
+
 Les sélecteurs sous les titres des graphiques permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.
 
 Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Communauté compare les durées moyennes et les calories brûlées des deux profils sur une échelle commune. Les durées suivent les jours de la semaine. Pour les calories, chaque date a sa propre ligne, même si plusieurs relevés tombent un mercredi. Réglages mémorise le profil des raccourcis et l’ouverture des tableaux accessibles sous les graphiques. Pour vérifier, choisissez Cecilia, activez les tableaux, rechargez et ouvrez Profil. Les chiffres doivent correspondre à Cecilia.
