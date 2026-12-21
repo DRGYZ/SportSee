@@ -7,68 +7,59 @@ import ScoreRadial from "./charts/ScoreRadial";
 import KeyDataCard from "./ui/KeyDataCard";
 import {
   formatMeasure,
+  activitySpan,
+  weightRuns,
   matchWeekdays,
   initialSelection,
 } from "../models/dashboardInsights";
 
-const WeightSparkline = React.memo(function WeightSparkline({ kilograms }) {
+const WeightSparkline = React.memo(function WeightSparkline({ sessions }) {
   const gradId = useId();
-
-  if (!Array.isArray(kilograms) || kilograms.length < 2) {
-    return null;
+  if (sessions.length < 2) return null;
+  const runs = weightRuns(sessions);
+  const last = activitySpan(sessions) - 1;
+  let min = Infinity;
+  let max = -Infinity;
+  for (const { kilogram } of sessions) {
+    min = Math.min(min, kilogram);
+    max = Math.max(max, kilogram);
   }
-
-  const minVal = Math.min(...kilograms);
-  const maxVal = Math.max(...kilograms);
-  const span = Math.max(1, maxVal - minVal);
-  const width = 84;
-  const height = 28;
-  const padX = 4;
-  const padY = 4;
-
-  const points = kilograms.map((val, idx) => {
-    const x = padX + (idx / (kilograms.length - 1)) * (width - padX * 2);
-    const y = height - padY - ((val - minVal) / span) * (height - padY * 2);
-    return { x, y };
-  });
-
-  const polylineStr = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-  const firstPt = points[0];
-  const lastPt = points[points.length - 1];
-  const areaStr = `M ${firstPt.x.toFixed(1)},${height} L ${points
-    .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-    .join(" L ")} L ${lastPt.x.toFixed(1)},${height} Z`;
+  const span = Math.max(1, max - min);
+  const x = offset => 4 + 76 * offset / last;
+  const y = kg => 14 - 20 * (kg - (max + min) / 2) / span;
 
   return (
-    <svg
-      className="synth-sparkline"
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      aria-hidden="true"
-    >
+    <svg className="synth-sparkline" width="84" height="28" viewBox="0 0 84 28" aria-hidden="true">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#65E2CB" stopOpacity="0.24" />
           <stop offset="100%" stopColor="#65E2CB" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={areaStr} fill={`url(#${gradId})`} />
-      <polyline
-        fill="none"
-        stroke="#65E2CB"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={polylineStr}
-      />
-      <circle cx={lastPt.x} cy={lastPt.y} r="3" fill="#65E2CB" />
+      {runs.map(run => {
+        const first = x(run[0].offset);
+        const end = run.at(-1);
+        const points = run.map(row => `${x(row.offset).toFixed(2)},${y(row.kilogram).toFixed(2)}`).join(" ");
+        return (
+          <g key={run[0].offset}>
+            {run.length > 1 && <>
+              <path d={`M ${first},28 L ${points} L ${x(end.offset)},28 Z`} fill={`url(#${gradId})`} />
+              <polyline fill="none" stroke="#65E2CB" strokeWidth="2" strokeLinecap="round"
+                strokeLinejoin="round" points={points} />
+            </>}
+            <circle cx={x(end.offset)} cy={y(end.kilogram)} r={end.offset === last ? 3 : 1.5} fill="#65E2CB" />
+          </g>
+        );
+      })}
     </svg>
   );
 });
 
 WeightSparkline.propTypes = {
-  kilograms: PropTypes.arrayOf(PropTypes.number).isRequired,
+  sessions: PropTypes.arrayOf(PropTypes.shape({
+    day: PropTypes.string.isRequired,
+    kilogram: PropTypes.number.isRequired,
+  })).isRequired,
 };
 
 function Dashboard({
@@ -82,6 +73,7 @@ function Dashboard({
   inspection = null,
 }) {
   const [expanded, setExpanded] = useState(false);
+  const days = activitySpan(activitySessions);
   const peak = Math.max(1, ...averageSessions.map(row => row.sessionLength));
 
   const { sessionForActivity, activityForSession } = useMemo(
@@ -140,10 +132,10 @@ function Dashboard({
         <article className="synth-card">
           <div className="synth-top">
             <div>
-              <p className="panel-kicker">{activitySessions.length} relevé{activitySessions.length === 1 ? "" : "s"}</p>
+              <p className="panel-kicker">{activitySessions.length} relevé{activitySessions.length === 1 ? "" : "s"}{days > activitySessions.length && ` sur ${days} jours`}</p>
               <h2 className="panel-title">Poids et dépense</h2>
             </div>
-            <WeightSparkline kilograms={insights.kilograms} />
+            <WeightSparkline sessions={activitySessions} />
           </div>
           {activitySessions.length > 0 && (
             <div className="synth-value-row tabular">

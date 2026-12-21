@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
+import { activitySpan, activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
 const PAGE_SIZE = 7;
 
@@ -27,11 +27,11 @@ function prepareActivity(sessions) {
     kilogram: Number(session?.kilogram ?? 0),
     calories: Number(session?.calories ?? 0),
   }));
-  const repeated = new Set(chartData.map(row => row.weekday)).size < chartData.length;
+  const dated = chartData.length > PAGE_SIZE || activitySpan(sessions) > chartData.length;
   const days = chartData.map((entry, idx) => ({
     key: sessions[idx].day,
     name: `${WEEKDAYS[activityWeekday(sessions[idx].day) - 1]} ${entry.fullDate} · ${formatMeasure(entry.kilogram)} kg · ${formatMeasure(entry.calories)} kcal`,
-    text: repeated ? entry.date : entry.weekday.slice(0, 3),
+    text: dated ? entry.date : entry.weekday.slice(0, 3),
   }));
   const ranges = Array.from({ length: Math.ceil(days.length / PAGE_SIZE) }, (_, index) => {
     const start = index * PAGE_SIZE;
@@ -40,7 +40,7 @@ function prepareActivity(sessions) {
   });
 
   return {
-    chartData, repeated, days, ranges,
+    chartData, dated, days, ranges,
     kilogramScale: getKilogramScale(chartData),
     // Keep fractional observations exact and axis labels short on narrow screens.
     calorieCeiling: 2 * Math.ceil(chartData.reduce((max, row) => Math.max(max, row.calories), 1) / 2),
@@ -100,7 +100,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
     return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
   }
 
-  const { chartData, repeated, days, ranges, kilogramScale, calorieCeiling } = series;
+  const { chartData, dated, days, ranges, kilogramScale, calorieCeiling } = series;
   const maxDayIndex = chartData.length - 1;
   const resolvedDayIndex =
     Number.isInteger(activeDayIndex) && activeDayIndex >= -1 && activeDayIndex <= maxDayIndex
@@ -164,7 +164,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             )}
             <DayPicker
               pageSize={PAGE_SIZE}
-              className={repeated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
+              className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
               label="Inspecter un jour avec les flèches gauche et droite"
               selected={resolvedDayIndex}
               onSelect={onSelectDay}
@@ -208,7 +208,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
               tickFormatter={value => days[Number(value) - 1].text}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#596272", fontSize: repeated ? 11 : 12, fontWeight: repeated ? 400 : 600 }}
+              tick={{ fill: "#596272", fontSize: dated ? 11 : 12, fontWeight: dated ? 400 : 600 }}
             />
             <YAxis
               yAxisId="kg"

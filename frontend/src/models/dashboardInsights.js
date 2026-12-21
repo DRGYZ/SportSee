@@ -337,11 +337,31 @@ export function computeDashboardInsights(dashboard) {
   };
 }
 
+const DAY_MS = 86400000;
+
+export function activitySpan(rows) {
+  return rows.length ? (Date.parse(rows.at(-1).day) - Date.parse(rows[0].day)) / DAY_MS + 1 : 0;
+}
+
+// Sessions have unique, sorted ISO dates. Start a new line after any
+// missing day and keep singleton observations as distinct points.
+export function weightRuns(rows) {
+  const runs = [];
+  if (!rows.length) return runs;
+  const start = Date.parse(rows[0].day);
+  for (const row of rows) {
+    const offset = (Date.parse(row.day) - start) / DAY_MS;
+    if (!runs.length || offset !== runs.at(-1).at(-1).offset + 1) runs.push([]);
+    runs.at(-1).push({ offset, kilogram: row.kilogram });
+  }
+  return runs;
+}
+
 // The last seven calendar dates end at the newest reading, even if a
 // device skipped days or the period crosses a month or year boundary.
 export function recentWeekStart(rows) {
   if (!rows.length) return 0;
-  const from = Date.parse(rows.at(-1).day) - 6 * 86400000;
+  const from = Date.parse(rows.at(-1).day) - 6 * DAY_MS;
   return rows.findIndex(row => Date.parse(row.day) >= from);
 }
 
@@ -353,7 +373,7 @@ export function activitySummary(rows) {
   const last = rows.at(-1);
   const energy = rows.reduce((sum, row) => sum + row.calories, 0);
   if (rows.length === 1) return `1 relevé · ${formatMeasure(energy)} kcal`;
-  const days = (Date.parse(last.day) - Date.parse(first.day)) / 86400000 + 1;
+  const days = activitySpan(rows);
   return `${rows.length} relevés sur ${days} jours · ${formatMeasure(energy)} kcal au total · ` +
     `Écart de poids ${fmtSigned(last.kilogram - first.kilogram, "kg")}`;
 }

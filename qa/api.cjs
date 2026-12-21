@@ -22,6 +22,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
     const data = structuredClone(record)
     if (metric === 'activity' && scenario === 'mixed') data.userId = 18
     if (scenario === 'sparse') {
+      if (metric === 'activity') data.sessions = data.sessions.filter((_, i) => [0, 1, 5].includes(i))
       if (metric === 'average-sessions') data.sessions = data.sessions.filter(row => [1, 5].includes(row.day))
       if (metric === 'performance') {
         data.data.reverse()
@@ -123,6 +124,14 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.mouse.move(centre, bounds.y + bounds.height / 2)
   const dot = await plot.locator('.recharts-active-dot circle').boundingBox()
   assert(Math.abs(dot.x + dot.width / 2 - centre) < 2)
+
+  const summary = page.locator('.weekly-toggle')
+  if (await summary.isVisible()) await summary.click()
+  assert.match(await page.locator('.weekly-strip').innerText(), /3 relevés sur 6 jours/i)
+  const spark = page.locator('.synth-sparkline')
+  assert.equal(await spark.locator('polyline').count(), 1)
+  assert.deepEqual(await spark.locator('circle').evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('cx')))), [19.2, 80])
+  assert.deepEqual(await page.locator('.dated-days button').allTextContents(), ['01/07', '02/07', '06/07'])
 
   scenario = 'partial'
   await page.goto(app + '/user/12/')

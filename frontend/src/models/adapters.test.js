@@ -13,6 +13,8 @@ import {
   matchWeekdays,
   initialSelection,
   activityPeriod,
+  activitySpan,
+  weightRuns,
 } from "./dashboardInsights.js";
 
 test("normalizes both score fields used by the demo profiles", () => {
@@ -334,4 +336,15 @@ test("displayed goal shares remain complementary at every half-tenth boundary", 
     assert.equal(value(scoreLabel), (i + 1) / 10, String(score));
     assert.equal(value(scoreLabel) + value(remainingLabel), 100, String(score));
   }
+});
+
+test("weight runs use calendar offsets, break at gaps and keep isolated readings", () => {
+  const rows = ["2020-02-28", "2020-02-29", "2020-03-02", "2020-03-08", "2020-03-09"]
+    .map((day, i) => ({ day, kilogram: 70 + i / 2 }));
+  assert.equal(activitySpan(rows), 11);
+  assert.deepEqual(weightRuns(rows).map(run => run.map(point => point.offset)), [[0, 1], [3], [9, 10]]);
+  assert.equal(weightRuns(rows)[1][0].kilogram, 71);
+  assert.deepEqual(weightRuns([]), []);
+  assert.equal(activitySpan([]), 0);
+  assert.equal(activitySpan(rows.slice(0, 1)), 1);
 });
