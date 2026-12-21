@@ -871,6 +871,23 @@ body {
 }
 .session-days .day-scrub-btn:is(:hover, .is-active) { background: white; color: #a20e16; }
 .session-days .day-scrub-btn:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.activity-period {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  font-size: .8rem;
+  max-width: 100%;
+}
+.activity-period select {
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: .5rem;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  font: inherit;
+}
 .day-scrubber-group.dated-days {
   display: flex;
   flex-wrap: wrap;

@@ -14,6 +14,8 @@ import {
 
 import { activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
+const PAGE_SIZE = 7;
+
 function toChartData(sessions) {
   return sessions.map((session, index) => ({
     dayLabel: String(index + 1),
@@ -87,16 +89,22 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
       ? activeDayIndex
       : maxDayIndex;
   const activePoint = chartData[resolvedDayIndex];
+  const page = Math.floor(Math.max(0, resolvedDayIndex) / PAGE_SIZE);
+  const offset = page * PAGE_SIZE;
+  const visible = chartData.slice(offset, offset + PAGE_SIZE);
+  const pages = Math.ceil(chartData.length / PAGE_SIZE);
+  // A change of page must not change the visual scale of a measurement.
+  const calorieCeiling = Math.max(1, ...chartData.map(row => row.calories));
   function handleChartPointer(chartState) {
     const idx = Number(chartState?.activeTooltipIndex);
     if (
       chartState?.isTooltipActive &&
       Number.isInteger(idx) &&
       idx >= 0 &&
-      idx < chartData.length &&
-      idx !== resolvedDayIndex
+      idx < visible.length &&
+      offset + idx !== resolvedDayIndex
     ) {
-      onSelectDay?.(idx);
+      onSelectDay?.(offset + idx);
     }
   }
 
@@ -119,12 +127,29 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
             </span>
             <span className="activity-legend-item">
               <span className="activity-legend-dot activity-legend-kcal" />
-              Calories brûlées (kcal)
+              Calories brûlées (0–{formatMeasure(calorieCeiling)} kcal)
             </span>
           </div>
 
           <div className="activity-scrubber-row">
+            {pages > 1 && (
+              <label className="activity-period">Relevés
+                <select value={page} onChange={event => onSelectDay(Number(event.target.value) * PAGE_SIZE)}>
+                  {Array.from({ length: pages }, (_, index) => {
+                    const start = index * PAGE_SIZE;
+                    const end = Math.min(start + PAGE_SIZE, chartData.length) - 1;
+                    const date = i => safeSessions[i].day.split("-").reverse().join("/");
+                    return (
+                      <option key={start} value={index}>
+                        {date(start)}{end !== start && ` – ${date(end)}`}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            )}
             <DayPicker
+              pageSize={PAGE_SIZE}
               className={repeated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
               label="Inspecter un jour avec les flèches gauche et droite"
               selected={resolvedDayIndex}
@@ -151,7 +176,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
       <div className="activity-chart-content">
         <ResponsiveContainer width="100%" height={224}>
           <BarChart
-            data={chartData}
+            data={visible}
             barGap={8}
             barCategoryGap="28%"
             margin={{ top: 16, right: 8, left: 4, bottom: 4 }}
@@ -187,7 +212,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
               ticks={kilogramScale.ticks}
               domain={kilogramScale.domain}
             />
-            <YAxis yAxisId="kcal" hide />
+            <YAxis yAxisId="kcal" domain={[0, calorieCeiling]} hide />
             <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(17, 19, 23, 0.05)" }} />
             <Bar
               yAxisId="kg"

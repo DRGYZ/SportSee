@@ -24,6 +24,8 @@ Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl 
 
 Le total de la comparaison ne retient que les jours renseignés pour les deux profils. Une journée à zéro compte. Les chiffres des fiches individuelles couvrent toutes les données du profil.
 
+Au-delà de sept relevés, choisissez la période au-dessus du graphique d’activité. Les flèches passent d’une période à l’autre, Début et Fin rejoignent les deux extrémités de l’historique. Les échelles restent fixes et le tableau conserve toutes les dates.
+
 Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le relevé choisi. Le lien fonctionne aussi dans un nouvel onglet. Par exemple, `#activity:2020-07-01` cible le 1er juillet et `#sessions:3` la moyenne du mercredi. Le retour navigateur retrouve la mesure comparée.
 
 « Imprimer le comparatif » reprend la mesure choisie, les prénoms et les totaux des jours communs. Les deux colonnes se distinguent même en noir et blanc.

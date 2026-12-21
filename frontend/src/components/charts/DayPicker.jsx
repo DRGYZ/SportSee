@@ -1,7 +1,19 @@
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import PropTypes from "prop-types";
 
-export default function DayPicker({ label, days, selected, onSelect, className }) {
+export default function DayPicker({ label, days, selected, onSelect, className, pageSize = days.length }) {
+  const offset = Math.floor(Math.max(0, selected) / pageSize) * pageSize;
+  const group = useRef(null);
+  const moveFocus = useRef(false);
+
+  // The target may be on another page. Only keyboard navigation requests
+  // focus, so pointing at a chart never pulls focus from another control.
+  useLayoutEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    group.current.querySelector('[tabindex="0"]')?.focus();
+  }, [selected]);
+
   function navigate(event, index) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const next = {
@@ -12,22 +24,23 @@ export default function DayPicker({ label, days, selected, onSelect, className }
     }[event.key];
     if (!Number.isInteger(next)) return;
     event.preventDefault();
-    event.currentTarget.parentElement.children[next].focus();
+    if (next === selected) return;
+    moveFocus.current = true;
     onSelect?.(next);
   }
 
   return (
-    <div className={className} role="group" aria-label={label}>
-      {days.map(({ key, name, text }, index) => (
+    <div ref={group} className={className} role="group" aria-label={label}>
+      {days.slice(offset, offset + pageSize).map(({ key, name, text }, index) => (
         <button
           key={key}
           type="button"
-          className={`day-scrub-btn${index === selected ? " is-active" : ""}`}
-          tabIndex={index === Math.max(0, selected) ? 0 : -1}
+          className={`day-scrub-btn${offset + index === selected ? " is-active" : ""}`}
+          tabIndex={offset + index === Math.max(0, selected) ? 0 : -1}
           aria-label={name}
-          aria-pressed={index === selected}
-          onClick={() => onSelect?.(index)}
-          onKeyDown={event => navigate(event, index)}
+          aria-pressed={offset + index === selected}
+          onClick={() => onSelect?.(offset + index)}
+          onKeyDown={event => navigate(event, offset + index)}
         >
           {text}
         </button>
@@ -43,6 +56,7 @@ DayPicker.propTypes = {
     name: PropTypes.string.isRequired,
     text: PropTypes.string.isRequired,
   })).isRequired,
+  pageSize: PropTypes.number,
   selected: PropTypes.number.isRequired,
   onSelect: PropTypes.func,
   className: PropTypes.string.isRequired,
