@@ -179,7 +179,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
             data={visible}
             barGap={8}
             barCategoryGap="28%"
-            margin={{ top: 16, right: 8, left: 4, bottom: 4 }}
+            margin={{ top: 16, right: 0, left: 2, bottom: 4 }}
             onMouseMove={handleChartPointer}
             onClick={handleChartPointer}
           >
@@ -201,7 +201,7 @@ function ActivityChart({ sessions = [], averageMinutes, activeDayIndex = null, o
               }}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#596272", fontSize: repeated ? 11 : 12, fontWeight: 600 }}
+              tick={{ fill: "#596272", fontSize: repeated ? 11 : 12, fontWeight: repeated ? 400 : 600 }}
             />
             <YAxis
               yAxisId="kg"

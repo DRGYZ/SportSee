@@ -34,7 +34,7 @@ Le **mode léger** de Réglages ouvre directement les quatre tableaux sans tél�
 
 Après avoir ouvert une mesure depuis Communauté, le bouton Retour du navigateur vous ramène à la cellule consultée.
 
-Dans Communauté, « Performance » compare les axes du radar à échelle commune. Les axes sont rapprochés par nom, même si les réponses de l’API sont ordonnées différemment. Un tiret indique un score absent, distinct du zéro. Les points des différentes aptitudes ne sont pas cumulés. Le lien `community/?mesure=performance` ouvre aussi ce tableau imprimable et exportable en CSV.
+Dans Communauté, « Performance » compare les axes du radar à échelle commune. Les axes sont rapprochés par nom, indépendamment de la casse, des espaces doublés ou de la représentation Unicode des accents, même si les réponses de l’API sont ordonnées différemment. Un tiret indique un score absent, distinct du zéro. Les points des différentes aptitudes ne sont pas cumulés. Le lien `community/?mesure=performance` ouvre aussi ce tableau imprimable et exportable en CSV.
 
 Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le relevé choisi. Le lien fonctionne aussi dans un nouvel onglet. Par exemple, `#activity:2020-07-01` cible le 1er juillet et `#sessions:3` la moyenne du mercredi. Le retour navigateur retrouve la mesure comparée.
 

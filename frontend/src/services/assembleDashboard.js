@@ -2,7 +2,7 @@ import { activityWeekday } from "../models/dashboardInsights.js";
 import { adaptUserMainData } from "../models/userAdapter.js";
 import { adaptUserActivity } from "../models/activityAdapter.js";
 import { adaptUserAverageSessions } from "../models/averageSessionsAdapter.js";
-import { adaptUserPerformance } from "../models/performanceAdapter.js";
+import { adaptUserPerformance, axisKey } from "../models/performanceAdapter.js";
 
 export function profileId(value) {
   if (typeof value === "string" && /^[1-9]\d*$/.test(value)) value = Number(value);
@@ -36,7 +36,7 @@ export function assembleDashboard(userId, user, activity, averages, performance)
   // Radar axes and the readings table share labels. Ambiguous axes make
   // both the visual comparison and the per-profile deltas misleading.
   const radar = adaptUserPerformance(performance);
-  const labels = radar.categories.map(row => row.labelFr.toLocaleLowerCase("fr"));
+  const labels = radar.categories.map(row => axisKey(row.labelFr));
   if (radar.data.some(({ kind }) => !Number.isSafeInteger(kind) || kind < 1 ||
       typeof performance.kind?.[kind] !== "string") ||
       labels.includes("") || new Set(labels).size !== labels.length) {

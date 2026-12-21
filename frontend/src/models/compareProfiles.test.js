@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { computeProfileDelta } from "./dashboardInsights.js";
 import { compareProfiles } from "./compareProfiles.js";
 
 const profiles = [0, 1].map(index => ({
@@ -62,4 +63,17 @@ test("performance compares named axes across different orders and preserves miss
   assert.equal(result.maximum, 125);
   assert.equal(result.sharedCount, 2);
   assert.equal(result.totals, null);
+});
+
+test("comparison and deltas share a Unicode-aware axis key while keeping the first spelling", () => {
+  const members = ["Équilibre latéral", "E\u0301QUILIBRE  LATÉRAL"].map((labelFr, id) => ({
+    user: { id }, performance: { categories: [{ labelFr, value: id }] },
+  }));
+  const result = compareProfiles(members, "performance");
+  assert.equal(result.sharedCount, 1);
+  assert.deepEqual(result.rows[0], { label: "Équilibre latéral", date: null, values: [0, 1] });
+  assert.match(computeProfileDelta(...members).burnRadarChip, /Radar/);
+  members[1].performance.categories[0].labelFr = "Equilibre lateral";
+  assert.equal(compareProfiles(members, "performance").sharedCount, 0);
+  assert.equal(computeProfileDelta(...members).burnRadarChip, "");
 });

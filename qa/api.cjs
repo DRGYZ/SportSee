@@ -25,6 +25,7 @@ module.exports = async function checkApi(page, app) {
       if (metric === 'average-sessions') data.sessions = data.sessions.filter(row => [1, 5].includes(row.day))
       if (metric === 'performance') {
         data.data.reverse()
+        if (id === '18') data.kind[2] = 'ENERGY'
         if (id === '18') data.data = data.data.filter(axis => axis.kind !== 4)
       }
     }
@@ -68,6 +69,11 @@ module.exports = async function checkApi(page, app) {
   assert(await active.evaluate(button => button.matches(':focus')))
   await period.selectOption('0')
   assert.match(await day.innerText(), /01\/07\/2020/)
+  const dates = page.locator('#activity svg text').filter({ hasText: /\/07$/ })
+  await dates.last().waitFor()
+  assert.equal(await dates.count(), 7)
+  assert(await dates.evaluateAll(nodes => nodes.every((tick, index) =>
+    !index || tick.getBoundingClientRect().left >= nodes[index - 1].getBoundingClientRect().right)))
   await page.locator('.readings summary').click()
   assert.match(await page.locator('.reading-grid').innerText(), /80,25.*700,75.*45,4/s)
 
@@ -102,7 +108,11 @@ module.exports = async function checkApi(page, app) {
 
   scenario = 'empty'
   await page.goto(app + '/user/18/')
+  await page.locator('.dashboard').waitFor()
+  const toggle = page.locator('.weekly-toggle')
+  if (await toggle.isVisible()) await toggle.click()
   await page.locator('.weekly-strip').waitFor()
+  assert.match(await page.locator('.weekly-strip').innerText(), /Aucun relevé de poids/)
   assert.equal(await page.locator('.day-summary').count(), 0)
   assert.equal(await page.locator('.readings a[download]').count(), 0)
 

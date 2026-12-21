@@ -7,6 +7,12 @@ const FRENCH_LABEL_BY_KIND = {
   intensity: "Intensité",
 };
 
+// Compare labels as French text. Keep accents significant while treating
+// composed and decomposed characters and case variants as the same axis.
+export function axisKey(label) {
+  return label.normalize("NFC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("fr");
+}
+
 /**
  * Normalize performance payload and add localized categories.
  * @param {object} rawPerformance
@@ -30,8 +36,9 @@ export function adaptUserPerformance(rawPerformance) {
   const categories = normalizedData.map((item) => {
     const kindKey = String(item.kind);
     const kindLabel = String(rawKind[kindKey] ?? "").trim();
-    const labelFr = Object.hasOwn(FRENCH_LABEL_BY_KIND, kindLabel)
-      ? FRENCH_LABEL_BY_KIND[kindLabel]
+    const key = axisKey(kindLabel);
+    const labelFr = Object.hasOwn(FRENCH_LABEL_BY_KIND, key)
+      ? FRENCH_LABEL_BY_KIND[key]
       : kindLabel;
 
     return { labelFr, value: item.value };

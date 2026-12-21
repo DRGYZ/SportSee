@@ -88,3 +88,13 @@ test("rejects unlabeled or ambiguous radar axes and keeps new named categories",
   radar.data = [];
   assert.deepEqual(assembleDashboard(12, ...data).performance.categories, []);
 });
+
+test("translate mixed-case API keys and reject visually duplicate axes", () => {
+  const data = profile();
+  const radar = data[3];
+  radar.data = [{ kind: 1, value: 10 }, { kind: 2, value: 20 }];
+  radar.kind = { 1: "ENERGY", 2: " Équilibre " };
+  assert.equal(assembleDashboard(12, ...data).performance.categories[0].labelFr, "Énergie");
+  radar.kind[2] = "E\u0301NERGIE";
+  assert.throws(() => assembleDashboard(12, ...data), /axes/);
+});

@@ -1,8 +1,13 @@
+import { axisKey } from "./performanceAdapter.js";
 import { activityWeekday, DAY_FULL_LABELS, sortPerformanceCategories } from "./dashboardInsights.js";
 
-function readings(profile, metric) {
+function readings(profile, metric, labels) {
   if (metric === "performance") {
-    return profile.performance.categories.map(axis => [axis.labelFr, axis.value]);
+    return profile.performance.categories.map(({ labelFr, value }) => {
+      const key = axisKey(labelFr);
+      if (!labels.has(key)) labels.set(key, labelFr);
+      return [key, value];
+    });
   }
   if (metric === "calories") {
     return profile.activity.sessions.map(row => [row.day, row.calories]);
@@ -15,16 +20,18 @@ function readings(profile, metric) {
 export function compareProfiles(profiles, metric) {
   const axes = metric === "performance";
   const dated = metric === "calories";
-  const values = profiles.map(profile => new Map(readings(profile, metric)));
-  const unique = [...new Set(values.flatMap(map => [...map.keys()]))];
+  const labels = new Map();
+  const values = profiles.map(profile => new Map(readings(profile, metric, labels)));
   let keys;
   if (axes) {
-    keys = sortPerformanceCategories(unique.map(labelFr => ({ labelFr }))).map(axis => axis.labelFr);
+    keys = sortPerformanceCategories(Array.from(labels.values(), labelFr => ({ labelFr })))
+      .map(axis => axisKey(axis.labelFr));
   } else {
-    keys = dated ? unique.sort() : DAY_FULL_LABELS.map((_, index) => index + 1);
+    keys = dated ? [...new Set(values.flatMap(map => [...map.keys()]))].sort()
+      : DAY_FULL_LABELS.map((_, index) => index + 1);
   }
   const rows = keys.map(key => ({
-    label: axes ? key : DAY_FULL_LABELS[(dated ? activityWeekday(key) : key) - 1],
+    label: axes ? labels.get(key) : DAY_FULL_LABELS[(dated ? activityWeekday(key) : key) - 1],
     date: dated ? key : null,
     values: values.map(map => map.get(key) ?? null),
   }));

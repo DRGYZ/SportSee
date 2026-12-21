@@ -1,3 +1,5 @@
+import { axisKey } from "./performanceAdapter.js";
+
 export const WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 export const DAY_FULL_LABELS = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
 export const PERFORMANCE_DISPLAY_ORDER = [
@@ -375,7 +377,7 @@ export function computeProfileDelta(previousDashboard, currentDashboard) {
   const sameDates = sameKeys(previousDashboard.activity?.sessions,
     currentDashboard.activity?.sessions, row => row.day);
   const sameAxes = sameKeys(previousDashboard.performance?.categories,
-    currentDashboard.performance?.categories, row => row.labelFr);
+    currentDashboard.performance?.categories, row => axisKey(row.labelFr));
   const volumeChip = !sameWeekdays ? "" : `Volume ${fmtSigned(sessionDiff, "min")} (${formatMeasure(prev.sessionTotal)} → ${formatMeasure(curr.sessionTotal)} min)`;
   const burnRadarChip = [
     sameDates && `Dépense ${fmtSigned(burnDiff, "kcal")}`,
