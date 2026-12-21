@@ -109,6 +109,19 @@ module.exports = async function checkApi(page, app) {
   scenario = 'extended'
   await retry.click()
   await day.waitFor()
+  await page.locator('main:focus').waitFor()
+
+  scenario = 'mixed'
+  await page.goto(app + '/community/?mesure=calories')
+  const retryProfile = page.getByRole('button', { name: /Profil 12 indisponible/ })
+  await retryProfile.waitFor()
+  await page.getByRole('link', { name: /Voir le profil de Cecilia/ }).waitFor()
+  scenario = 'extended'
+  await retryProfile.press('Enter')
+  await page.locator('.week-table').waitFor()
+  await page.locator('main:focus').waitFor()
+  await page.keyboard.press('Tab')
+  await page.locator('.week-toolbar button:focus').waitFor()
 
   scenario = 'empty'
   await page.goto(app + '/user/18/')

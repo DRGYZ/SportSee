@@ -57,7 +57,13 @@ function useMember(id) {
 }
 
 function Member({ id, data, reload }) {
-  if (data === false) return <button className="page-link" onClick={reload}>Profil {id} indisponible · Réessayer</button>;
+  if (data === false) return (
+    <button className="page-link" type="button" onClick={event => {
+      // The comparison appears above both profiles when the retry succeeds.
+      event.currentTarget.closest("main")?.focus();
+      reload();
+    }}>Profil {id} indisponible · Réessayer</button>
+  );
   if (!data) return <p role="status">Chargement du profil {id}…</p>;
   const stats = computeDashboardInsights(data);
   return (

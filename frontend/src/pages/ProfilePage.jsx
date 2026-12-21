@@ -121,7 +121,10 @@ function ProfileDashboard({ id }) {
           {isMissing ? "Choisissez un profil depuis l’accueil." : "Les données n’ont pas pu être chargées."}
         </p>
         {isMissing ? <Link className="page-link" to="/home">Voir les profils</Link> : (
-          <button className="page-link" type="button" onClick={() => {
+          <button className="page-link" type="button" onClick={event => {
+            // The retry button disappears during the request. Start the next
+            // Tab inside the dashboard, even without a chart fragment.
+            event.currentTarget.closest("main")?.focus();
             setErrorState(null);
             setAttempt((count) => count + 1);
           }}>Réessayer</button>
