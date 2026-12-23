@@ -9,6 +9,7 @@ const routerBasename =
     ? "/"
     : import.meta.env.BASE_URL.replace(/\/$/, "");
 
+document.querySelector(".startup")?.remove();
 ReactDOM.createRoot(document.getElementById("app")).render(
   <React.StrictMode>
     <BrowserRouter basename={routerBasename}>

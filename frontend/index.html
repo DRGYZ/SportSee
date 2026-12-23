@@ -5,9 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="%BASE_URL%logo.png" />
     <title>SportSee</title>
+    <meta name="description" content="Explorez les profils de démonstration SportSee, leur activité, leurs séances et leurs performances sur une semaine." />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main class="startup">
+        <h1>SportSee</h1>
+        <noscript>Activez JavaScript pour consulter les graphiques et les profils.</noscript>
+        <p id="startup-status" role="status" hidden></p>
+        <button id="startup-retry" type="button" hidden>Recharger la page</button>
+      </main>
+    </div>
+    <script>
+      // Module scripts run before DOMContentLoaded. A missing entry leaves
+      // the status element unclaimed, including on a direct link after an update.
+      const notice = document.getElementById("startup-status");
+      notice.hidden = false;
+      notice.textContent = "Chargement…";
+      const retry = document.getElementById("startup-retry");
+      retry.addEventListener("click", () => location.reload());
+      const slow = setTimeout(() => {
+        if (!notice.isConnected) return;
+        notice.textContent = "Le chargement prend plus de temps que prévu. Vous pouvez patienter ou recharger la page.";
+        retry.hidden = false;
+      }, 3000);
+      document.addEventListener("DOMContentLoaded", () => {
+        clearTimeout(slow);
+        if (!notice.isConnected) return;
+        notice.textContent = "Impossible de charger les graphiques et les profils. Vérifiez votre connexion.";
+        retry.hidden = false;
+      });
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

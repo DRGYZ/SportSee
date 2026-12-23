@@ -1,0 +1,205 @@
+import React, { memo, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { activityCsv } from "../models/activityCsv";
+import { WEEKDAYS, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
+
+const monthName = new Intl.DateTimeFormat("fr-FR", {
+  month: "long", year: "numeric", timeZone: "UTC",
+});
+
+function Measures({ title, rows }) {
+  return (
+    <table>
+      <caption>{title}</caption>
+      <tbody>
+        {!rows.length && <tr><td colSpan={2}>Aucun relevé</td></tr>}
+        {rows.map(([label, value, unit]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            <td>{formatMeasure(value)}{unit && " " + unit}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// Only restore a range whose actual bounds are still in this athlete’s feed.
+// A new visit and a shared address always start with all available readings.
+function reportRange(id, sessions) {
+  const saved = window.history.state?.report;
+  // An athlete switch uses the router, so the document's navigation timing
+  // cannot distinguish Back from the original page load. The range already
+  // belongs to this history entry and is never part of a shared URL.
+  if (saved?.id === id) {
+    const start = sessions.findIndex(row => row.day === saved.from);
+    const end = sessions.findIndex(row => row.day === saved.to);
+    if (start >= 0 && end >= start) return { start, end };
+  }
+  return null;
+}
+
+// This report stays in the entry bundle so reading, printing and export
+// work even when the optional chart bundle cannot be downloaded.
+function Readings({ data, scoreLabel, open }) {
+  const { sessions } = data.activity;
+  const id = data.user.id;
+  const details = useRef(null);
+  const { key } = useLocation();
+  const [saved] = useState(() => reportRange(id, sessions));
+  const [start, setStart] = useState(saved?.start ?? 0);
+  const [end, setEnd] = useState(saved?.end ?? sessions.length - 1);
+  // A year-long report can outweigh the charts by thousands of DOM nodes.
+  // Leave short reports searchable with Find, and retain a long report after
+  // its first opening so folding it cannot lose the chosen range.
+  const expanded = open || Boolean(saved);
+  const [visited, setVisited] = useState(expanded || sessions.length <= 31);
+  const filtered = start !== 0 || end !== sessions.length - 1;
+  useEffect(() => {
+    function rememberReport() {
+      // A native details toggle can fire after Back has already moved the
+      // address, but before React has removed the outgoing athlete.
+      if ((window.history.state?.key ?? "default") !== key) return;
+      const report = details.current?.open && sessions.length
+        ? { id, from: sessions[start].day, to: sessions[end].day }
+        : null;
+      if (!report && !window.history.state?.report) return;
+      try {
+        window.history.replaceState({ ...window.history.state, report }, "");
+      } catch {
+        // Restricting history should never stop the report or CSV download.
+      }
+    }
+    function handleToggle() {
+      if (details.current?.open) setVisited(true);
+      rememberReport();
+    }
+    const panel = details.current;
+    if (filtered || window.history.state?.report) rememberReport();
+    panel.addEventListener("toggle", handleToggle);
+    return () => panel.removeEventListener("toggle", handleToggle);
+  }, [key, id, sessions, start, end, filtered]);
+  return (
+    <details className="page-card readings tabular" ref={details} open={expanded}>
+      <summary>Consulter les chiffres des graphiques</summary>
+      {(expanded || visited) && <ReportContent
+        data={data} scoreLabel={scoreLabel}
+        start={start} end={end} setStart={setStart} setEnd={setEnd}
+      />}
+    </details>
+  );
+}
+
+function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
+  const { sessions } = data.activity;
+  const filtered = start !== 0 || end !== sessions.length - 1;
+  const recent = recentWeekStart(sessions);
+  const months = activityMonths(sessions);
+  const selectedMonth = months.find(range => range.start === start && range.end === end);
+  const activity = filtered ? sessions.slice(start, end + 1) : sessions;
+  const suffix = filtered ? `_${activity.at(-1).day}` : "";
+  const { sessions: averages } = data.averageSessions;
+  const nutrition = data.user.keyData;
+
+  return (
+    <>
+      {sessions.length > 1 && (
+        <div className="report-range" role="group" aria-label="Période de l’activité quotidienne">
+          <strong>Activité à imprimer ou télécharger</strong>
+          <div className="report-period">
+            <label>Du
+              <select value={start} onChange={event => {
+                const index = Number(event.target.value);
+                setStart(index);
+                if (index > end) setEnd(index);
+              }}>
+                {sessions.map(({ day }, i) => <option key={day} value={i}>{day.split("-").reverse().join("/")}</option>)}
+              </select>
+            </label>
+            <label>Au
+              <select value={end} onChange={event => setEnd(Number(event.target.value))}>
+                {sessions.slice(start).map(({ day }, i) =>
+                  <option key={day} value={start + i}>{day.split("-").reverse().join("/")}</option>)}
+              </select>
+            </label>
+            {months.length > 1 && (
+              <label>Par mois
+                <select value={selectedMonth?.month ?? ""} onChange={event => {
+                  const range = months.find(item => item.month === event.target.value);
+                  if (!range) return;
+                  setStart(range.start);
+                  setEnd(range.end);
+                }}>
+                  <option value="" disabled>Choisir un mois</option>
+                  {months.map(({ month, start }) =>
+                    <option key={month} value={month}>{monthName.format(new Date(sessions[start].day))}</option>)}
+                </select>
+              </label>
+            )}
+            {recent > 0 && (
+              <button type="button" className="page-link page-link-secondary"
+                onClick={() => { setStart(recent); setEnd(sessions.length - 1); }}>
+                7 jours au {sessions.at(-1).day.split("-").reverse().join("/")}
+              </button>
+            )}
+            <button type="button" className="page-link page-link-secondary"
+              onClick={() => { setStart(0); setEnd(sessions.length - 1); }}>
+              Toute la période
+            </button>
+          </div>
+          <p>Les moyennes par jour, les performances et la nutrition restent inchangées.</p>
+        </div>
+      )}
+      <div className="reading-actions">
+        <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>
+          Imprimer le bilan
+        </button>
+        {activity.length > 0 && (
+          <a className="page-link page-link-secondary"
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(activity, averages))}`}
+            download={`sportsee-${data.user.id}-${activity[0].day}${suffix}.csv`}>
+            Télécharger l’activité (CSV)
+          </a>
+        )}
+      </div>
+      <div className="report-heading">
+        <h1>SportSee · Bilan individuel</h1>
+        <p>Objectif du jour atteint à {scoreLabel} %</p>
+      </div>
+      <div className="reading-grid">
+        <table>
+          <caption>Activité quotidienne
+            <span className="report-total" role="status">{activitySummary(activity)}</span>
+          </caption>
+          <thead>
+            <tr><th scope="col">Date</th><th scope="col">kg</th><th scope="col">kcal</th></tr>
+          </thead>
+          <tbody>
+            {!activity.length && <tr><td colSpan={3}>Aucun relevé</td></tr>}
+            {activity.map(row => (
+              <tr key={row.day}>
+                <th scope="row"><time dateTime={row.day}>{row.day.split("-").reverse().join("/")}</time></th>
+                <td>{formatMeasure(row.kilogram)}</td>
+                <td>{formatMeasure(row.calories)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <Measures title="Séances · moyennes par jour"
+          rows={averages.map(row => [WEEKDAYS[row.day - 1], row.sessionLength, "min"])} />
+        <Measures title="Performances"
+          rows={data.performance.categories.map(row => [row.labelFr, row.value])} />
+        <Measures title="Nutrition" rows={[
+          ["Énergie", nutrition.calorieCount, "kcal"],
+          ["Protéines", nutrition.proteinCount, "g"],
+          ["Glucides", nutrition.carbohydrateCount, "g"],
+          ["Lipides", nutrition.lipidCount, "g"],
+        ]} />
+      </div>
+      <p className="reading-note">Les durées sont des moyennes par jour de semaine.
+        Leur somme couvre uniquement les jours renseignés. Elle ne mesure pas la durée réelle des séances aux dates affichées.</p>
+    </>
+  );
+}
+
+export default memo(Readings);

@@ -1,58 +1,76 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatch } from "react-router-dom";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 
-function HashScrollManager() {
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!location.hash) {
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-      return undefined;
-    }
-
-    const targetId = location.hash.slice(1);
-    let attemptCount = 0;
-    let timeoutId = 0;
-
-    function scrollToTarget() {
-      const targetElement = document.getElementById(targetId);
-
-      if (targetElement) {
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        targetElement.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-        return;
-      }
-
-      if (attemptCount >= 20) {
-        return;
-      }
-
-      attemptCount += 1;
-      timeoutId = window.setTimeout(scrollToTarget, 100);
-    }
-
-    scrollToTarget();
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [location.hash, location.pathname]);
-
-  return null;
+const preferencesKey = "sportsee-view";
+function readPreferences() {
+  let stored;
+  try {
+    stored = localStorage.getItem(preferencesKey);
+  } catch {
+    return { profile: "12", tables: false, temporary: true };
+  }
+  let saved;
+  try {
+    saved = JSON.parse(stored);
+  } catch {
+    // Invalid settings can be replaced on the next change.
+  }
+  return {
+    tables: saved?.tables === true,
+    light: typeof saved?.light === "boolean" ? saved.light : undefined,
+    profile: saved?.profile === "18" ? "18" : "12",
+    temporary: false,
+  };
 }
 
 function AppLayout() {
-  const currentUserId = useMatch("/user/:id")?.params.id;
+  const location = useLocation();
+  const main = useRef(null);
+  const comparisonReturn = useRef(null);
+  const lastPath = useRef(location.pathname);
+  useEffect(() => {
+    const changed = lastPath.current !== location.pathname;
+    lastPath.current = location.pathname;
+    if (location.hash || !changed) return;
+    main.current.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [location]);
+  const [settings, setSettings] = useState(readPreferences);
+  const { temporary, ...saved } = settings;
+  // Read once per page load so a network change cannot displace a chart
+  // someone is inspecting. Never persist an inferred choice.
+  const [saveData] = useState(() => navigator.connection?.saveData === true);
+  const preferences = { ...saved, light: saved.light ?? saveData };
+  useEffect(() => {
+    function refresh(event) {
+      if (event.key === preferencesKey || event.key === null) setSettings(readPreferences());
+    }
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
+
+  function update(change) {
+    const next = { ...saved, ...change };
+    try {
+      localStorage.setItem(preferencesKey, JSON.stringify(next));
+      setSettings({ ...next, temporary: false });
+    } catch {
+      setSettings({ ...next, temporary: true });
+    }
+  }
+  const currentUserId = useMatch("/user/:id")?.params.id ?? preferences.profile;
   return (
     <div className="app-shell">
+      <button type="button" className="skip-link" onClick={() => main.current.focus()}>
+        Aller au contenu
+      </button>
       <Header userId={currentUserId} />
       <div className="body-shell">
         <Sidebar userId={currentUserId} />
-        <main className="main-content">
-          <HashScrollManager />
-          <Outlet />
+        <main className="main-content" ref={main} tabIndex={-1}>
+          <Outlet context={{ preferences, update, temporary, comparisonReturn }} />
         </main>
       </div>
     </div>

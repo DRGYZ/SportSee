@@ -1,0 +1,201 @@
+const assert = require('node:assert/strict')
+const fixtures = require('../frontend/src/services/mock/demoData.json')
+
+const sources = {
+  profile: 'users',
+  activity: 'activity',
+  'average-sessions': 'averageSessions',
+  performance: 'performance',
+}
+
+// Exercise the compiled HTTP provider without starting Express or modifying
+// the shared fixtures. The parent test aborts every other external request.
+module.exports = async function checkApi(page, app, checkPaper) {
+  let scenario = 'mixed'
+  await page.route('http://localhost:3000/user/**', route => {
+    const [, , id, metric = 'profile'] = new URL(route.request().url()).pathname.split('/')
+    const headers = { 'Access-Control-Allow-Origin': '*' }
+    const records = fixtures[sources[metric]]
+    const record = records?.find(row => String(row.userId ?? row.id) === id)
+    if (!record || scenario === 'missing' || (scenario === 'partial' && metric === 'activity')) return route.fulfill({ status: 404, headers })
+
+    const data = structuredClone(record)
+    if (metric === 'activity' && scenario === 'mixed') data.userId = 18
+    if (scenario === 'sparse') {
+      if (metric === 'activity') data.sessions = data.sessions.filter((_, i) => [0, 1, 5].includes(i))
+      if (metric === 'average-sessions') data.sessions = data.sessions.filter(row => [1, 5].includes(row.day))
+      if (metric === 'performance') {
+        data.data.reverse()
+        if (id === '18') data.kind[2] = 'ENERGY'
+        if (id === '18') data.data = data.data.filter(axis => axis.kind !== 4)
+      }
+    }
+    if (scenario === 'long' && metric === 'activity') {
+      data.sessions = Array.from({ length: 365 }, (_, i) => ({
+        day: new Date(Date.UTC(2020, 0, i + 1)).toISOString().slice(0, 10),
+        kilogram: 79 + i % 3,
+        calories: 30 + i % 20,
+      }))
+    }
+    if (scenario === 'empty') {
+      if (data.sessions) data.sessions = []
+      if (data.data) data.data = []
+    }
+    if (scenario === 'extended' && id === '12') {
+      if (metric === 'profile') data.userInfos.age = -7
+      if (metric === 'activity') {
+        data.sessions.unshift({ day: '2020-07-08', kilogram: 80.25, calories: 700.75 })
+      }
+      if (metric === 'average-sessions') data.sessions.find(row => row.day === 3).sessionLength = 45.4
+    }
+    return route.fulfill({ headers, json: { data } })
+  })
+
+  await page.goto(app + '/user/12/#activity:2020-07-08')
+  const retry = page.getByRole('button', { name: 'Réessayer' })
+  await retry.waitFor()
+  assert.equal(await page.locator('.day-summary').count(), 0)
+  scenario = 'extended'
+  await retry.click()
+  await page.locator('#activity:focus').waitFor()
+  assert.doesNotMatch(await page.locator('.athlete-meta').innerText(), /ans/)
+  const day = page.locator('.day-summary')
+  assert.match(await day.innerText(), /08\/07\/2020.*80,25 kg.*700,75 kcal.*45,4 min/s)
+  await page.locator('.activity-legend-list').getByRole('button', { name: 'Calories (kcal)' }).press('Enter')
+  await page.locator('#activity svg').getByText('702', { exact: true }).waitFor()
+  assert.match(await day.innerText(), /700,75 kcal/)
+  const selected = page.locator('.session-days .is-active')
+  await selected.press('ArrowRight')
+  assert.match(await day.innerText(), /02\/07\/2020/)
+  await selected.press('ArrowLeft')
+  await selected.click()
+  assert.match(await day.innerText(), /08\/07\/2020/)
+  const period = page.locator('.activity-period select')
+  assert.equal(await period.inputValue(), '1')
+  const active = page.locator('.dated-days button[tabindex="0"]')
+  await active.press('ArrowLeft')
+  assert.equal(await period.inputValue(), '0')
+  assert.equal(await page.locator('.dated-days button').count(), 7)
+  assert(await active.evaluate(button => button.matches(':focus:last-child')))
+  await active.press('End')
+  assert.equal(await period.inputValue(), '1')
+  assert(await active.evaluate(button => button.matches(':focus')))
+  await period.selectOption('0')
+  assert.match(await day.innerText(), /01\/07\/2020/)
+  const dates = page.locator('#activity svg text').filter({ hasText: /\/07$/ })
+  await dates.last().waitFor()
+  assert.equal(await dates.count(), 7)
+  assert(await dates.evaluateAll(nodes => nodes.every((tick, index) =>
+    !index || tick.getBoundingClientRect().left >= nodes[index - 1].getBoundingClientRect().right)))
+  await page.locator('.readings summary').click()
+  assert.match(await page.locator('.reading-grid').innerText(), /80,25.*700,75.*45,4/s)
+
+  await page.getByRole('button', { name: '7 jours au 08/07/2020' }).click()
+  assert.equal(await page.locator('.reading-grid time').count(), 7)
+  assert.equal(await page.locator('.reading-grid time').first().textContent(), '02/07/2020')
+  await page.getByRole('button', { name: 'Toute la période' }).click()
+  assert.equal(await page.locator('.reading-grid time').count(), 8)
+  await page.locator('.report-range select').first().selectOption('6')
+  assert.match(await page.locator('.report-total').innerText(), /2 relevés sur 2 jours.*1\s090,75 kcal.*\+4,25 kg/)
+  assert.equal(await page.locator('.reading-grid time').count(), 2)
+
+  await page.goto(app + '/community/?mesure=calories')
+  const extra = page.locator('tr').filter({ has: page.locator('time[datetime="2020-07-08"]') })
+  await extra.waitFor()
+  assert.match(await extra.locator('th').innerText(), /Hors total/)
+  assert.match(await page.locator('.member-stats').first().innerText(), /Dépense · 8 j/)
+  assert.deepEqual(await extra.locator('td').allInnerTexts(), ['700,75 kcal', '—'])
+  assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
+
+  scenario = 'sparse'
+  await page.goto(app + '/community/?mesure=performance')
+  const strength = page.locator('tbody tr').filter({ hasText: 'Force' })
+  await strength.waitFor()
+  assert.match(await page.locator('.member-stats').first().innerText(), /2 jours renseignés/)
+  assert.deepEqual(await strength.locator('td').allInnerTexts(), ['50 pts', '—'])
+  assert.match(await page.locator('.week-table caption').innerText(), /5 axes communs/)
+  await page.goto(app + '/user/12/#sessions:1')
+  await page.locator('#sessions:focus').waitFor()
+  assert.match(await page.locator('.sessions-kicker').textContent(), /2 jours renseignés/)
+  const plot = page.locator('.average-sessions-content')
+  const monday = await page.locator('.session-days button').first().boundingBox()
+  const bounds = await plot.boundingBox()
+  const centre = monday.x + monday.width / 2
+  await page.mouse.move(centre, bounds.y + bounds.height / 2)
+  const dot = await plot.locator('.recharts-active-dot circle').boundingBox()
+  assert(Math.abs(dot.x + dot.width / 2 - centre) < 2)
+
+  const summary = page.locator('.weekly-toggle')
+  if (await summary.isVisible()) await summary.click()
+  assert.match(await page.locator('.weekly-strip').innerText(), /3 relevés sur 6 jours/i)
+  const spark = page.locator('.synth-sparkline')
+  assert.equal(await spark.locator('polyline').count(), 1)
+  assert.deepEqual(await spark.locator('circle').evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('cx')))), [19.2, 80])
+  assert.deepEqual(await page.locator('.dated-days button').allTextContents(), ['01/07', '02/07', '06/07'])
+
+  scenario = 'partial'
+  await page.goto(app + '/user/12/')
+  await page.getByRole('heading', { name: 'Tableau de bord indisponible' }).waitFor()
+  scenario = 'extended'
+  await retry.click()
+  await day.waitFor()
+  await page.locator('main:focus').waitFor()
+
+  scenario = 'mixed'
+  await page.goto(app + '/community/?mesure=calories')
+  const retryProfile = page.getByRole('button', { name: /Profil 12 indisponible/ })
+  await retryProfile.waitFor()
+  await page.getByRole('link', { name: /Voir le profil de Cecilia/ }).waitFor()
+  scenario = 'extended'
+  await retryProfile.press('Enter')
+  await page.locator('.week-table').waitFor()
+  await page.locator('main:focus').waitFor()
+  await page.keyboard.press('Tab')
+  await page.locator('.week-toolbar button:focus').waitFor()
+
+  scenario = 'empty'
+  await page.goto(app + '/user/18/')
+  await page.locator('#activity').waitFor()
+  const toggle = page.locator('.weekly-toggle')
+  if (await toggle.isVisible()) await toggle.click()
+  await page.locator('.weekly-strip').waitFor()
+  assert.match(await page.locator('.weekly-strip').innerText(), /Aucun relevé de poids/)
+  assert.equal(await page.locator('.day-summary').count(), 0)
+  assert.equal(await page.locator('.readings a[download]').count(), 0)
+  assert.equal(await page.locator('.report-range').count(), 0)
+
+  await page.goto(app + '/community/?mesure=performance')
+  await page.getByText('Aucun score enregistré.').waitFor()
+  assert.equal(await page.locator('.week-compare a[download]').count(), 0)
+  await page.getByRole('button', { name: 'Durée moyenne' }).click()
+  await page.getByText('Aucune durée enregistrée.').waitFor()
+  assert.equal(await page.locator('.week-compare a[download]').count(), 0)
+  scenario = 'long'
+  await page.goto(app + '/user/12/')
+  await day.waitFor()
+  assert.equal(await page.locator('.reading-grid time').count(), 0)
+  await page.locator('.readings summary').click()
+  await page.locator('.reading-grid time').last().waitFor()
+  assert.equal(await page.locator('.reading-grid time').count(), 365)
+  await checkPaper(page, '365 readings', 6)
+  const month = page.getByLabel('Par mois')
+  await month.selectOption('2020-02')
+  assert.equal(await page.locator('.reading-grid time').count(), 29)
+  await page.locator('.readings summary').click()
+  await page.locator('.readings:not([open])').waitFor()
+  await page.locator('.readings summary').click()
+  await month.waitFor()
+  assert.equal(await month.inputValue(), '2020-02')
+  assert.equal(await page.locator('.readings a[download]').getAttribute('download'),
+    'sportsee-12-2020-02-01_2020-02-29.csv')
+  await page.locator('.report-period select').first().selectOption('32')
+  assert.equal(await month.inputValue(), '')
+  assert.equal(await page.locator('.reading-grid time').count(), 28)
+  await page.getByRole('button', { name: /7 jours au/ }).click()
+  assert.equal(await page.locator('.reading-grid time').count(), 7)
+  await checkPaper(page, 'recent week', 1)
+
+  scenario = 'missing'
+  await page.goto(app + '/user/18/')
+  await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
+}

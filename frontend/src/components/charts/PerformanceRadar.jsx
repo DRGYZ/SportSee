@@ -7,31 +7,43 @@ import {
   RadarChart,
   ResponsiveContainer,
 } from "recharts";
-import { sortPerformanceCategories } from "../../models/dashboardInsights";
+import { formatMeasure, sortPerformanceCategories } from "../../models/dashboardInsights";
 
-function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
+function PerformanceRadar({ firstName, categories = [], topLabel = "", lowLabel = "" }) {
   const chartData = sortPerformanceCategories(categories);
 
   if (chartData.length === 0) {
-    return <p className="performance-radar-empty">Aucune donnee de performance disponible.</p>;
+    return <p className="performance-radar-empty">Aucune donnée de performance disponible.</p>;
   }
 
-  let resolvedTop = topLabel;
-  let resolvedLow = lowLabel;
-  if (!resolvedTop || !resolvedLow) {
-    const topCat = chartData.reduce((best, c) => (!best || c.value > best.value ? c : best), null);
-    const lowCat = chartData.reduce((worst, c) => (!worst || c.value < worst.value ? c : worst), null);
-    resolvedTop = resolvedTop || (topCat ? `Pic : ${topCat.labelFr} ${Math.round(topCat.value)}` : "—");
-    resolvedLow = resolvedLow || (lowCat ? `Creux : ${lowCat.labelFr} ${Math.round(lowCat.value)}` : "—");
+  // One or two points cannot form a radar polygon. A list also keeps
+  // additional API categories and longer labels readable on small screens.
+  if (chartData.length < 3 || chartData.length > 6 || chartData.some(item => item.labelFr.length > 10)) {
+    const maximum = Math.max(1, ...chartData.map(item => item.value));
+    return (
+      <div className="performance-radar-panel">
+        <p className="panel-kicker perf-kicker">03 · {firstName}</p>
+        <h2 className="panel-title perf-title">Profil de performance</h2>
+        <dl className="performance-list tabular">
+          {chartData.map(({ labelFr, value }) => (
+            <div key={labelFr}>
+              <dt>{labelFr}</dt>
+              <dd>{formatMeasure(value)}</dd>
+              <span aria-hidden="true" style={{ width: `${100 * value / maximum}%` }} />
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
   }
 
   return (
     <div className="performance-radar-panel">
       <div>
-        <p className="panel-kicker perf-kicker">03 · Équilibre 6 qualités</p>
+        <p className="panel-kicker perf-kicker">03 · {firstName} · {chartData.length} qualités</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
         <p className="chart-adds perf-adds">
-          <strong>Ce qu’il apporte :</strong> cartographie forces dominantes et axes à renforcer.
+          Plus un point est éloigné du centre, plus le score est élevé.
         </p>
       </div>
 
@@ -64,14 +76,15 @@ function PerformanceRadar({ categories = [], topLabel = "", lowLabel = "" }) {
       </div>
 
       <div className="radar-foot tabular">
-        <span>{resolvedTop}</span>
-        <span>{resolvedLow}</span>
+        <span>{topLabel}</span>
+        {lowLabel && <span>{lowLabel}</span>}
       </div>
     </div>
   );
 }
 
 PerformanceRadar.propTypes = {
+  firstName: PropTypes.string.isRequired,
   categories: PropTypes.arrayOf(
     PropTypes.shape({
       labelFr: PropTypes.string,

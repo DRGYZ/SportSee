@@ -1,5 +1,4 @@
 const express = require('express')
-const idx = require('idx')
 
 const router = express.Router()
 
@@ -15,36 +14,19 @@ const {
 } = require('./middleware')
 
 
-router.get('/user/:id', (req, res) => {
-    const userId = idx(req, _ => _.params.id)
-    const userData = getUserById(Number(userId))
+function userResource(lookup) {
+    return (req, res) => {
+        // Match the dashboard's positive decimal IDs. Number alone would
+        // also resolve 012, 12.0 and 0xc to the same athlete.
+        const id = Number(req.params.id)
+        const valid = Number.isSafeInteger(id) && id > 0 && String(id) === req.params.id
+        return handleNoUserData(res, valid ? lookup(id) : null)
+    }
+}
 
-    return handleNoUserData(res, userData)
-})
-
-
-router.get('/user/:id/activity', (req, res) => {
-    const userId = idx(req, _ => _.params.id)
-    const userData = getUserActivityById(Number(userId))
-
-    return handleNoUserData(res, userData)
-})
-
-
-router.get('/user/:id/average-sessions', (req, res) => {
-    const userId = idx(req, _ => _.params.id)
-    const userData = getUserAverageSession(Number(userId))
-
-    return handleNoUserData(res, userData)
-})
-
-
-router.get('/user/:id/performance', (req, res) => {
-    const userId = idx(req, _ => _.params.id)
-    const userData = getUserPerformance(Number(userId))
-
-    return handleNoUserData(res, userData)
-})
-
+router.get('/user/:id', userResource(getUserById))
+router.get('/user/:id/activity', userResource(getUserActivityById))
+router.get('/user/:id/average-sessions', userResource(getUserAverageSession))
+router.get('/user/:id/performance', userResource(getUserPerformance))
 
 module.exports = router

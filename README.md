@@ -2,13 +2,13 @@
 
 Tableau de bord sportif réalisé pour OpenClassrooms. Le frontend React et Recharts présente l’activité quotidienne, la durée des sessions, les performances, le score et les apports nutritionnels. Le dépôt est un fork du [projet de départ OpenClassrooms](https://github.com/OpenClassrooms-Student-Center/SportSee), qui fournit l’API Express et les données de démonstration.
 
-[Démo Karl](https://drgyz.github.io/SportSee/user/12) · [Démo Cecilia](https://drgyz.github.io/SportSee/user/18)
+[Démo publiée](https://drgyz.github.io/SportSee/) · [Guide détaillé](docs/guide.md) · [Tests navigateur](qa/README.md)
 
-Le tableau de bord s’adapte aux écrans d’ordinateur et de mobile. Sur mobile, la navigation est compacte et les graphiques restent interactifs. Les pages Réglage et Communauté sont des maquettes.
+![Synthèse de Karl, activité quotidienne et apports nutritionnels](docs/screenshots/accueil.jpg)
 
 ## Démarrer la démo
 
-Avec Node.js 24 et npm :
+Depuis la racine du dépôt, utilisez Node.js 24 et npm.
 
 ```sh
 cd frontend
@@ -16,30 +16,33 @@ npm ci
 npm run dev
 ```
 
-Ouvrez `http://127.0.0.1:5173/`. Les profils Karl et Cecilia sont disponibles dans Accueil. Le frontend utilise les données locales par défaut, comme sur GitHub Pages.
+Ouvrez `http://127.0.0.1:5173/`. [Accueil](docs/screenshots/profils.png) indique le profil par défaut et propose trois comparaisons entre Karl et Cecilia. Le frontend utilise les données locales par défaut, comme sur GitHub Pages.
 
-## Utiliser l’API Express
+## Du relevé à la comparaison
 
-Dans un premier terminal, à la racine du dépôt :
+Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl pesait 80 kg et a brûlé 240 kcal. Les 45 minutes correspondent à sa durée moyenne de séance le mercredi.
 
-```sh
-npm ci
-npm start
-```
+![Activité de Karl du 1er au 7 juillet 2020, premier jour sélectionné](docs/screenshots/activite.png)
 
-Dans `frontend/`, copiez `.env.example` vers `.env`, puis démarrez ou redémarrez Vite. Cet exemple active `VITE_DATA_SOURCE=api` et utilise `http://localhost:3000`. Supprimez `.env` ou passez à `VITE_DATA_SOURCE=mock` pour revenir à la démo locale. `VITE_DEBUG=true` affiche les données normalisées et les détails des erreurs.
+Passez dans **Communauté** et comparez les calories des deux profils. Ouvrez la valeur d’un jour pour retrouver le graphique correspondant. Le mode léger des Réglages permet de consulter les tableaux sans télécharger les graphiques.
 
-Les deux modes partagent les mêmes données de départ. Le fournisseur de données appelle en parallèle les quatre sources du profil, puis les adaptateurs convertissent les champs utilisés par les graphiques, dont `todayScore` et `score`.
+Le [guide des mesures](docs/guide.md) explique le calcul des moyennes, les jours manquants, les exports CSV et le branchement sur l’API Express.
 
-## Vérifier
-
-```sh
-npm --prefix frontend run verify
-```
-
-La commande exécute les tests des adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette vérification, compile en mode démo sous `/SportSee/` et ajoute une page de secours pour les liens directs vers un profil.
+## Structure du projet
 
 - `app/` contient les routes Express du projet de départ.
 - `frontend/src/services/` contient les fournisseurs de données et les fixtures.
 - `frontend/src/models/` contient les adaptateurs pour les graphiques.
 - `frontend/src/components/charts/` contient les visualisations Recharts.
+
+## Vérifier
+
+Dans un second terminal à la racine du dépôt, installez les dépendances des deux parties et lancez la vérification.
+
+```sh
+npm ci
+npm --prefix frontend ci
+npm run verify
+```
+
+La vérification lance `npm test` pour tester les routes Express sur un port local temporaire. Elle compare les deux profils avec la démo et vérifie les réponses 404. Puis `npm --prefix frontend run verify` teste les adaptateurs et produit le build Vite. Le workflow GitHub Pages exécute cette seconde vérification, compile en mode démo sous `/SportSee/` et génère un fichier index.html pour chaque route de démonstration, avec une page de secours pour les autres chemins.

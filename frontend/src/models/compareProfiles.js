@@ -1,0 +1,47 @@
+import { axisKey } from "./performanceAdapter.js";
+import { activityWeekday, DAY_FULL_LABELS, sortPerformanceCategories } from "./dashboardInsights.js";
+
+function readings(profile, metric, labels) {
+  if (metric === "performance") {
+    return profile.performance.categories.map(({ labelFr, value }) => {
+      const key = axisKey(labelFr);
+      if (!labels.has(key)) labels.set(key, labelFr);
+      return [key, value];
+    });
+  }
+  if (metric === "calories") {
+    return profile.activity.sessions.map(row => [row.day, row.calories]);
+  }
+  return profile.averageSessions.sessions.map(row => [row.day, row.sessionLength]);
+}
+
+// Energy readings are keyed by calendar date, averages by weekday and
+// performance by localized axis name, independent of each feed's order.
+export function compareProfiles(profiles, metric) {
+  const axes = metric === "performance";
+  const dated = metric === "calories";
+  const labels = new Map();
+  const values = profiles.map(profile => new Map(readings(profile, metric, labels)));
+  let keys;
+  if (axes) {
+    keys = sortPerformanceCategories(Array.from(labels.values(), labelFr => ({ labelFr })))
+      .map(axis => axisKey(axis.labelFr));
+  } else {
+    // Preserve weekday positions for sparse data and CSV labels, but don't
+    // manufacture seven empty rows when neither athlete has any readings.
+    if (dated) keys = [...new Set(values.flatMap(map => [...map.keys()]))].sort();
+    else keys = values.some(map => map.size) ? DAY_FULL_LABELS.map((_, index) => index + 1) : [];
+  }
+  const rows = keys.map(key => ({
+    label: axes ? labels.get(key) : DAY_FULL_LABELS[(dated ? activityWeekday(key) : key) - 1],
+    date: dated ? key : null,
+    values: values.map(map => map.get(key) ?? null),
+  }));
+  const maximum = rows.reduce((max, row) => Math.max(max, ...row.values), 1);
+  const shared = rows.filter(row => row.values.every(value => value !== null));
+  // Scores for different skills do not form an additive quantity.
+  const totals = axes ? null : profiles.map((_, index) => shared.length
+    ? shared.reduce((sum, row) => sum + row.values[index], 0)
+    : null);
+  return { rows, maximum, sharedCount: shared.length, totals };
+}

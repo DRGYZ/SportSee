@@ -1,36 +1,50 @@
-import React, { memo, useState } from "react";
+import DayPicker from "./DayPicker";
+import React, { memo, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 
-function normalizeDayLabel(dayValue, index) {
-  if (typeof dayValue === "string") {
-    const parsed = new Date(dayValue);
-    if (!Number.isNaN(parsed.getTime())) {
-      return String(index + 1);
-    }
-  }
+import { activitySpan, activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
-  if (typeof dayValue === "number" && Number.isFinite(dayValue)) {
-    return String(dayValue);
-  }
+const PAGE_SIZE = 7;
 
-  return String(index + 1);
-}
-
-function toChartData(sessions) {
-  return sessions.map((session, index) => ({
-    dayLabel: normalizeDayLabel(session?.day, index),
+// The series and its scale are independent of pointer and keyboard selection.
+function prepareActivity(sessions) {
+  if (!Array.isArray(sessions) || !sessions.length) return null;
+  const chartData = sessions.map((session, index) => ({
+    dayLabel: String(index + 1),
+    fullDate: session.day.split("-").reverse().join("/"),
+    date: session.day.slice(5).split("-").reverse().join("/"),
+    weekday: formatActivityWeekday(session?.day),
     kilogram: Number(session?.kilogram ?? 0),
     calories: Number(session?.calories ?? 0),
   }));
+  const dated = chartData.length > PAGE_SIZE || activitySpan(sessions) > chartData.length;
+  const days = chartData.map((entry, idx) => ({
+    key: sessions[idx].day,
+    name: `${WEEKDAYS[activityWeekday(sessions[idx].day) - 1]} ${entry.fullDate} · ${formatMeasure(entry.kilogram)} kg · ${formatMeasure(entry.calories)} kcal`,
+    text: dated ? entry.date : entry.weekday.slice(0, 3),
+  }));
+  const ranges = Array.from({ length: Math.ceil(days.length / PAGE_SIZE) }, (_, index) => {
+    const start = index * PAGE_SIZE;
+    const end = Math.min(start + PAGE_SIZE, days.length) - 1;
+    return chartData[start].fullDate + (end === start ? "" : " – " + chartData[end].fullDate);
+  });
+
+  return {
+    chartData, dated, days, ranges,
+    kilogramScale: getKilogramScale(chartData),
+    // Keep fractional observations exact and axis labels short on narrow screens.
+    calorieCeiling: 2 * Math.ceil(chartData.reduce((max, row) => Math.max(max, row.calories), 1) / 2),
+  };
 }
 
 function getKilogramScale(chartData) {
@@ -65,13 +79,11 @@ function ActivityTooltip({ active, payload }) {
     return null;
   }
 
-  const kilogramValue = Math.round(payload.find((item) => item.dataKey === "kilogram")?.value ?? 0);
-  const caloriesValue = Math.round(payload.find((item) => item.dataKey === "calories")?.value ?? 0);
-
   return (
     <div className="activity-tooltip" aria-hidden="true">
-      <p>{`${kilogramValue} kg`}</p>
-      <p>{`${caloriesValue} kCal`}</p>
+      {payload.map(({ dataKey, value }) => (
+        <p key={dataKey}>{formatMeasure(value)} {dataKey === "kilogram" ? "kg" : "kcal"}</p>
+      ))}
     </div>
   );
 }
@@ -81,26 +93,23 @@ ActivityTooltip.propTypes = {
   payload: PropTypes.arrayOf(PropTypes.shape({ dataKey: PropTypes.string, value: PropTypes.number })),
 };
 
-function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = null }) {
-  const safeSessions = Array.isArray(sessions) ? sessions : [];
-  const [isPointerInside, setIsPointerInside] = useState(false);
-
-  if (safeSessions.length === 0) {
-    return <p className="activity-chart-empty">Aucune donnee d&apos;activite disponible.</p>;
+function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
+  const [metric, setMetric] = useState("both");
+  const series = useMemo(() => prepareActivity(sessions), [sessions]);
+  if (!series) {
+    return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
   }
 
-  const chartData = toChartData(safeSessions);
-  const kilogramScale = getKilogramScale(chartData);
+  const { chartData, dated, days, ranges, kilogramScale, calorieCeiling } = series;
   const maxDayIndex = chartData.length - 1;
   const resolvedDayIndex =
-    Number.isInteger(activeDayIndex) && activeDayIndex >= 0 && activeDayIndex <= maxDayIndex
+    Number.isInteger(activeDayIndex) && activeDayIndex >= -1 && activeDayIndex <= maxDayIndex
       ? activeDayIndex
       : maxDayIndex;
-  const activePoint = chartData[resolvedDayIndex] ?? chartData[maxDayIndex];
-  const pinnedLeftPercent = Math.min(
-    89,
-    Math.max(10, ((resolvedDayIndex + 0.5) / chartData.length) * 100),
-  );
+  const activePoint = chartData[resolvedDayIndex];
+  const page = Math.floor(Math.max(0, resolvedDayIndex) / PAGE_SIZE);
+  const offset = page * PAGE_SIZE;
+  const visible = chartData.slice(offset, offset + PAGE_SIZE);
 
   function handleChartPointer(chartState) {
     const idx = Number(chartState?.activeTooltipIndex);
@@ -108,10 +117,10 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
       chartState?.isTooltipActive &&
       Number.isInteger(idx) &&
       idx >= 0 &&
-      idx < chartData.length &&
-      idx !== resolvedDayIndex
+      idx < visible.length &&
+      offset + idx !== resolvedDayIndex
     ) {
-      onSelectDay?.(idx);
+      onSelectDay?.(offset + idx);
     }
   }
 
@@ -119,117 +128,146 @@ function ActivityChart({ sessions = [], activeDayIndex = null, onSelectDay = nul
     <div className="activity-chart">
       <div className="activity-chart-header">
         <div>
-          <p className="panel-kicker">01 · Croisement Masse × Dépense</p>
+          <p className="panel-kicker">01 · {firstName} · Poids et calories</p>
           <h2 className="activity-chart-title panel-title">Activité quotidienne</h2>
           <p className="chart-adds">
-            <strong>Ce qu’il apporte :</strong> relie la variation de masse (kg) à l’intensité
-            calorique brûlée (kCal) jour par jour.
+            Choisissez un jour sous les barres pour le suivre sur les deux graphiques.
           </p>
         </div>
 
         <div className="activity-header-right">
-          <div className="activity-legend-list" aria-hidden="true">
-            <span className="activity-legend-item">
-              <span className="activity-legend-dot activity-legend-kg" />
-              Poids (kg)
-            </span>
-            <span className="activity-legend-item">
-              <span className="activity-legend-dot activity-legend-kcal" />
-              Calories brûlées (kCal)
-            </span>
+          <div className="activity-legend-list" role="group" aria-label="Mesures du graphique">
+            <button type="button" aria-pressed={metric === "both"} onClick={() => setMetric("both")}>
+              Les deux
+            </button>
+            <button type="button" aria-pressed={metric === "kg"} onClick={() => setMetric("kg")}>
+              <span className="activity-legend-dot activity-legend-kg" /> Poids<span className="legend-unit"> (kg)</span>
+            </button>
+            <button type="button" aria-pressed={metric === "kcal"} onClick={() => setMetric("kcal")}>
+              <span className="activity-legend-dot activity-legend-kcal" /> Calories<span className="legend-unit"> (kcal)</span>
+            </button>
+          </div>
+          <div className="activity-scale tabular">
+            {metric !== "kcal" && <span>Poids · {kilogramScale.domain.join("–")} kg</span>}
+            {metric !== "kg" && <span>Calories · 0–{formatMeasure(calorieCeiling)} kcal</span>}
           </div>
 
-          <div className="activity-scrubber-row">
-            <span className="day-inspect-pill tabular" data-testid="activity-inspect-pill">
-              {`J${resolvedDayIndex + 1} · ${Math.round(activePoint.kilogram)} kg · ${Math.round(activePoint.calories)} kCal`}
-            </span>
-            <div className="day-scrubber-group" role="group" aria-label="Inspecter un jour">
-              {chartData.map((entry, idx) => (
-                <button
-                  key={entry.dayLabel}
-                  type="button"
-                  className={`day-scrub-btn${idx === resolvedDayIndex ? " is-active" : ""}`}
-                  aria-pressed={idx === resolvedDayIndex}
-                  onClick={() => onSelectDay?.(idx)}
-                >
-                  {`J${idx + 1}`}
-                </button>
-              ))}
-            </div>
-          </div>
+          {ranges.length > 1 && (
+            <label className="activity-period">Relevés
+              <select value={page} onChange={event => onSelectDay(Number(event.target.value) * PAGE_SIZE)}>
+                {ranges.map((range, index) => (
+                  <option key={range} value={index}>{range}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
 
-      <div
-        className="activity-chart-content"
-        onMouseEnter={() => setIsPointerInside(true)}
-        onMouseLeave={() => setIsPointerInside(false)}
-      >
-        {!isPointerInside ? (
-          <div
-            className="activity-pinned-tooltip tabular"
-            style={{ left: `${pinnedLeftPercent}%` }}
-            aria-hidden="true"
-          >
-            <div>{`${Math.round(activePoint.kilogram)} kg`}</div>
-            <div>{`${Math.round(activePoint.calories)} kCal`}</div>
-          </div>
-        ) : null}
-
-        <ResponsiveContainer width="100%" height={224}>
+      <div className="activity-chart-content">
+        <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            data={chartData}
+            data={visible}
             barGap={8}
             barCategoryGap="28%"
-            margin={{ top: 16, right: 8, left: 4, bottom: 4 }}
+            margin={{ top: 16, right: 0, left: 2, bottom: 10 }}
             onMouseMove={handleChartPointer}
             onClick={handleChartPointer}
           >
+            {activePoint && <ReferenceArea
+              yAxisId={metric === "kcal" ? "kcal" : "kg"}
+              x1={activePoint.dayLabel}
+              x2={activePoint.dayLabel}
+              fill="#E11D24"
+              fillOpacity={0.07}
+              stroke="none"
+            />}
             <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="dayLabel"
+              hide={!dated}
+              interval={0}
+              tickFormatter={value => days[Number(value) - 1].text}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#787F8C", fontSize: 12, fontWeight: 600 }}
+              tick={{ fill: "#596272", fontSize: 11 }}
             />
             <YAxis
               yAxisId="kg"
               orientation="right"
+              width={metric === "kcal" ? 0 : 38}
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#787F8C", fontSize: 12 }}
+              tick={{ fill: "#596272", fontSize: 12 }}
               allowDecimals={false}
+              hide={metric === "kcal"}
               ticks={kilogramScale.ticks}
               domain={kilogramScale.domain}
             />
-            <YAxis yAxisId="kcal" hide />
+            <YAxis
+              yAxisId="kcal"
+              orientation="right"
+              width={metric === "kcal" ? 38 : 0}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#596272", fontSize: 12 }}
+              ticks={[0, calorieCeiling / 2, calorieCeiling]}
+              tickFormatter={formatMeasure}
+              domain={[0, calorieCeiling]}
+              hide={metric !== "kcal"}
+            />
             <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(17, 19, 23, 0.05)" }} />
             <Bar
               yAxisId="kg"
+              hide={metric === "kcal"}
               dataKey="kilogram"
               name="kilogram"
+              className="mass-bars"
               fill="#111317"
               radius={[5, 5, 0, 0]}
-              barSize={8}
+              barSize={metric === "both" ? 8 : 16}
               isAnimationActive={false}
             />
             <Bar
               yAxisId="kcal"
+              hide={metric === "kg"}
               dataKey="calories"
               name="calories"
+              className="energy-bars"
               fill="#E11D24"
               radius={[5, 5, 0, 0]}
-              barSize={8}
+              barSize={metric === "both" ? 8 : 16}
               isAnimationActive={false}
             />
           </BarChart>
         </ResponsiveContainer>
+      </div>
+      <div className="activity-scrubber-row">
+        <DayPicker
+          pageSize={PAGE_SIZE}
+          className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
+          label="Inspecter un jour avec les flèches gauche et droite"
+          selected={resolvedDayIndex}
+          onSelect={onSelectDay}
+          days={days}
+        />
+      </div>
+      <div className="day-summary tabular" data-testid="activity-inspect-pill" role="status">
+        {activePoint ? (
+          <>
+            <strong>{activePoint.weekday} {activePoint.fullDate}</strong>
+            <span>{formatMeasure(activePoint.kilogram)} kg · {formatMeasure(activePoint.calories)} kcal</span>
+            <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${formatMeasure(averageMinutes)} min`}</b></span>
+          </>
+        ) : "Aucun relevé d’activité pour le jour sélectionné."}
       </div>
     </div>
   );
 }
 
 ActivityChart.propTypes = {
+  firstName: PropTypes.string.isRequired,
+  averageMinutes: PropTypes.number,
   sessions: PropTypes.arrayOf(
     PropTypes.shape({
       day: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),

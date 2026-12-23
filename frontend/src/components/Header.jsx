@@ -8,7 +8,7 @@ function Header({ userId = "12" }) {
   const navigationItems = [
     { label: "Accueil", to: "/home" },
     { label: "Profil", to: `/user/${encodeURIComponent(userId)}` },
-    { label: "Réglage", to: "/settings" },
+    { label: "Réglages", to: "/settings" },
     { label: "Communauté", to: "/community" },
   ];
 
@@ -22,7 +22,6 @@ function Header({ userId = "12" }) {
           <NavLink
             key={item.label}
             to={item.to}
-            end
             className={({ isActive }) => `top-nav-link${isActive ? " is-active" : ""}`}
           >
             {item.label}
@@ -32,7 +31,7 @@ function Header({ userId = "12" }) {
       <div className="header-meta">
         <span className="source-pill" data-mode={DATA_SOURCE_MODE}>
           <span className="source-dot" aria-hidden="true" />
-          <span>{DATA_SOURCE_MODE === "api" ? "API · Express :3000" : "DEMO · demoData.json"}</span>
+          <span>{DATA_SOURCE_MODE === "api" ? "API · Express" : "Démo locale"}</span>
         </span>
       </div>
     </header>

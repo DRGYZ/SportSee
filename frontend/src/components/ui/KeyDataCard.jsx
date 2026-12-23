@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import PropTypes from "prop-types";
-import { formatInt } from "../../models/dashboardInsights";
+import { formatMeasure } from "../../models/dashboardInsights";
 import { assetPath } from "../../utils/assetPath";
 
 function KeyDataIcon({ type }) {
@@ -29,7 +29,7 @@ function KeyDataIcon({ type }) {
 function KeyDataCard({ label, value = 0, unit, type, shareLabel = "", barPercent = null }) {
   const numericValue = Number.isFinite(Number(value)) ? Number(value) : 0;
   const clampedBar =
-    barPercent === null ? null : Math.max(4, Math.min(100, Math.round(Number(barPercent) || 0)));
+    barPercent === null ? null : Math.max(0, Math.min(100, Math.round(Number(barPercent) || 0)));
 
   return (
     <div className="keydata-card-content">
@@ -39,7 +39,7 @@ function KeyDataCard({ label, value = 0, unit, type, shareLabel = "", barPercent
       <div className="keydata-text">
         <div className="keydata-value-row">
           <p className="keydata-value tabular">
-            <span className="keydata-value-number">{formatInt(numericValue)}</span>
+            <span className="keydata-value-number">{formatMeasure(numericValue)}</span>
             <span className="keydata-value-unit">{unit}</span>
           </p>
           {shareLabel ? <span className="keydata-share tabular">{shareLabel}</span> : null}

@@ -1,0 +1,571 @@
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const engine = process.argv[2] ?? 'chromium'
+assert(['chromium', 'firefox', 'webkit'].includes(engine), 'Unknown browser engine')
+const browserType = require('playwright-core')[engine]
+
+const origin = 'http://localhost'
+const root = path.resolve(__dirname, '../frontend/dist')
+
+const pages = require('node:fs').readFileSync(path.join(root, 'index.html'), 'utf8').includes('/SportSee/assets/')
+const base = pages ? '/SportSee' : ''
+
+// Chromium emits readable page dictionaries. Check pagination without
+// writing files or adding a PDF parser to the project.
+async function checkPaper(page, label, expected = 1) {
+  if (engine !== 'chromium' || page.viewportSize().width !== 320) return
+  await page.evaluate(() => document.fonts.ready)
+  for (const format of ['A4', 'Letter']) {
+    const pdf = await page.pdf({
+      format, margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' },
+    })
+    const count = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length
+    assert.equal(count, expected, label + ' on ' + format)
+    console.log(format, label, count)
+  }
+}
+
+async function audit(page, state) {
+  if (!process.argv.includes('--axe')) return
+  if (!await page.evaluate(() => Boolean(window.axe))) {
+    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') })
+  }
+  const issues = await page.evaluate(async () => {
+    const { violations } = await window.axe.run()
+    return violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => [node.target, node.failureSummary]) }))
+  })
+  console.log(engine, page.viewportSize().width, state, 'axe', issues.length)
+  assert.deepEqual(issues, [])
+}
+
+async function check(page) {
+  await page.route('**/assets/index-*.js', route => route.abort(), { times: 1 })
+  const direct = origin + base + '/user/12/#activity'
+  await page.goto(direct)
+  await page.getByRole('button', { name: 'Recharger la page' }).click()
+  await page.locator('#activity:focus').waitFor()
+  assert.equal(page.url(), direct)
+  if (page.viewportSize().width === 320) {
+    let resume
+    const pendingEntry = new Promise(resolve => { resume = resolve })
+    await page.route('**/assets/index-*.js', async route => {
+      await pendingEntry
+      await route.fallback()
+    }, { times: 1 })
+    try {
+      await page.reload({ waitUntil: 'commit' })
+      await page.getByText(/Le chargement prend/).waitFor({ timeout: 7000 })
+      assert(await page.locator('#startup-retry').isVisible())
+    } finally {
+      resume()
+    }
+    await page.locator('#activity:focus').waitFor()
+    assert.equal(await page.locator('#startup-retry').count(), 0)
+    assert.equal(page.url(), direct)
+  }
+  // Simulate denied access before the layout even reads preferences.
+  await page.addInitScript(() => {
+    if (location.search === '?blocked') Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Unavailable', 'SecurityError') },
+    })
+  })
+  await page.goto(origin + base + '/settings/?blocked')
+  await page.getByText('Choix temporaires', { exact: false }).waitFor()
+  await page.locator('select').selectOption('18')
+  await page.locator('.view-choice ~ a').click()
+  await page.locator('#activity').waitFor()
+  assert.match(await page.locator('main').innerText(), /Cecilia/)
+  await page.goto(origin + base + '/settings/')
+  const skip = page.locator('.skip-link')
+  await skip.waitFor({ state: 'attached' })
+  await audit(page, 'Réglages')
+  await page.keyboard.press('Tab')
+  await page.locator('.skip-link:focus').waitFor()
+  await page.keyboard.press('Enter')
+  await page.locator('main:focus').waitFor()
+  // A second document on the same origin updates the saved preferences.
+  await page.evaluate(async () => {
+    const frame = document.createElement('iframe')
+    frame.hidden = true
+    frame.src = location.href
+    const ready = new Promise(resolve => { frame.onload = resolve })
+    document.body.append(frame)
+    await ready
+    frame.contentWindow.localStorage.setItem('sportsee-view', JSON.stringify({ profile: '18', tables: false }))
+    frame.remove()
+  })
+  await page.waitForFunction(() => document.querySelector('select')?.value === '18')
+  await page.getByLabel('Ouvrir les tableaux').check()
+  await page.reload()
+  await page.locator('.view-choice ~ a').click()
+  await page.locator('details[open] table').first().waitFor()
+  assert.match(await page.locator('main').innerText(), /Cecilia/)
+  await page.goto(origin + base + '/')
+  await page.locator('#activity').waitFor()
+  assert.equal(new URL(page.url()).pathname, base + '/user/18/')
+  const toggle = page.locator('.weekly-toggle')
+  const details = page.locator('#weekly-details')
+  if (page.viewportSize().width <= 820) {
+    assert(await details.isHidden())
+    await toggle.press('Enter')
+    assert.equal(await details.locator('article:visible').count(), 3)
+    await toggle.press('Space')
+    assert(await details.isHidden())
+  } else {
+    assert(await toggle.isHidden())
+    assert(await details.isVisible())
+  }
+  await page.goto(origin + base + '/user/12/#sessions')
+  await page.locator('#sessions:focus').waitFor()
+  assert.equal(await page.title(), 'Karl · SportSee')
+  await page.emulateMedia({ forcedColors: 'active' })
+  const ticks = page.locator('#activity .day-scrub-btn')
+  await ticks.last().waitFor()
+  assert.deepEqual(await ticks.allTextContents(), ['Mer', 'Jeu', 'Ven', 'Sam', 'Dim', 'Lun', 'Mar'])
+  assert(await ticks.evaluateAll(nodes => nodes.every((tick, index) =>
+    !index || tick.getBoundingClientRect().left >= nodes[index - 1].getBoundingClientRect().right)))
+  const barColor = selector => page.locator(selector).first().evaluate(path => getComputedStyle(path).fill)
+  assert.notEqual(await barColor('.mass-bars path'), await barColor('.energy-bars path'))
+  await page.emulateMedia({ forcedColors: 'none' })
+  const download = page.waitForEvent('download')
+  await page.locator('.readings a[download]').click()
+  const csv = await download
+  assert.equal(csv.suggestedFilename(), 'sportsee-12-2020-07-01.csv')
+  const lines = require('node:fs').readFileSync(await csv.path(), 'utf8').trim().split('\r\n')
+  assert.equal(lines.length, 8)
+  const range = page.locator('.report-range select')
+  await range.first().selectOption('1')
+  await range.last().selectOption('3')
+  assert.match(await page.locator('.report-total').innerText(), /3 relevés sur 3 jours · 790 kcal au total · Écart de poids \+1 kg/)
+  assert.equal(await page.locator('.reading-grid time').count(), 3)
+  const filtered = page.waitForEvent('download')
+  await page.locator('.readings a[download]').click()
+  const extract = await filtered
+  assert.equal(extract.suggestedFilename(), 'sportsee-12-2020-07-02_2020-07-04.csv')
+  assert.deepEqual(require('node:fs').readFileSync(await extract.path(), 'utf8').trim().split('\r\n').slice(1), lines.slice(2, 5))
+  await page.emulateMedia({ media: 'print' })
+  assert(await page.locator('.report-range').isHidden())
+  assert(await page.locator('.report-total').isVisible())
+  await page.emulateMedia({ media: 'screen' })
+  await page.locator('.profile-switcher a[href$="/user/18"]').click()
+  await page.locator('.dashboard-first-name').filter({ hasText: 'Cecilia' }).waitFor()
+  assert.equal(await range.first().inputValue(), '0')
+  await page.evaluate(() => {
+    const outgoing = document.querySelector('.readings')
+    window.addEventListener('popstate', () => outgoing.dispatchEvent(new Event('toggle')),
+      { capture: true, once: true })
+  })
+  await page.goBack()
+  await page.locator('.dashboard-first-name').filter({ hasText: 'Karl' }).waitFor()
+  assert.deepEqual(await range.evaluateAll(nodes => nodes.map(node => node.value)), ['1', '3'])
+  await page.reload()
+  await page.locator('.readings[open]').waitFor()
+  assert.equal(await page.locator('.reading-grid time').count(), 3)
+  await page.goto(origin + base + '/settings/')
+  await page.goBack()
+  await page.locator('.readings[open]').waitFor()
+  assert.equal(await range.first().inputValue(), '1')
+  assert.equal(await range.last().inputValue(), '3')
+  assert.equal(await page.locator('.reading-grid time').count(), 3)
+  assert.deepEqual(await page.evaluate(() => history.state.report),
+    { id: 12, from: '2020-07-02', to: '2020-07-04' })
+  await range.first().selectOption('5')
+  assert.equal(await range.last().inputValue(), '5')
+  assert.equal(await page.locator('.report-total').innerText(), '1 relevé · 162 kcal')
+  await page.getByRole('button', { name: 'Toute la période' }).click()
+  assert.equal(await page.locator('.reading-grid time').count(), 7)
+  assert.equal(lines[1], '2020-07-01;80;240;45')
+  await page.emulateMedia({ media: 'print' })
+  assert.equal(await page.locator('.reading-grid table:visible').count(), 4)
+  assert(await page.locator('.dashboard').isHidden())
+  assert(await page.locator('.reading-actions').isHidden())
+  assert.match(await page.locator('.report-heading').innerText(), /12 %/)
+  assert.doesNotMatch(await page.locator('body').innerText(), /Karl|Cecilia/i)
+  await checkPaper(page, 'individual report')
+  await page.emulateMedia({ media: 'screen' })
+  assert.equal(await page.locator('.keydata-bar').count(), 3)
+  assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
+  const spacing = await page.addStyleTag({ content:
+    'html{font-size:150%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '24px')
+  for (const selector of ['.top-header', '.reading-grid', '.macro-cards-list', '.profile-switcher']) {
+    assert(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), selector)
+  }
+  await spacing.evaluate(el => el.remove())
+  const activity = page.locator('.day-scrubber-group button[tabindex="0"]')
+  const session = page.locator('.session-days button[tabindex="0"]')
+  await audit(page, 'Activité')
+  const measures = page.getByRole('group', { name: 'Mesures du graphique' })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const chartArea = page.locator('.activity-chart-content')
+  const activityBox = await chartArea.boundingBox()
+  // Scrolling can dispatch mousemove under a stationary cursor in WebKit.
+  await page.mouse.move(activityBox.x + activityBox.width * .3, page.viewportSize().height / 2 - 40)
+  const before = await page.locator('.day-summary').innerText()
+  await chartArea.evaluate(node => node.scrollIntoView({ block: 'center' }))
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await page.locator('.day-summary').innerText(), before)
+  for (const [label, mass, energy, tick] of [
+    ['Calories (kcal)', 0, 7, '390'],
+    ['Poids (kg)', 7, 0, '82'],
+    ['Les deux', 7, 7, '82'],
+  ]) {
+    const button = measures.getByRole('button', { name: label })
+    await button.press('Enter')
+    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+    await page.locator('#activity svg').getByText(tick, { exact: true }).first().waitFor()
+    assert.equal(await page.locator('.mass-bars path').count(), mass)
+    assert.equal(await page.locator('.energy-bars path').count(), energy)
+    // A hidden second axis used to push the visible tick labels outside the SVG.
+    const axis = page.locator('#activity svg text[orientation="right"]')
+    assert.equal(await axis.count(), 3)
+    assert(await axis.evaluateAll(labels => labels.every(label => {
+      const bounds = label.ownerSVGElement.getBoundingClientRect()
+      const box = label.getBoundingClientRect()
+      return box.right <= bounds.right && box.bottom <= bounds.bottom + 1
+    })))
+    assert(await page.locator('#activity').evaluate(chart => {
+      const centers = selector => Array.from(chart.querySelectorAll(selector), el => {
+        const rect = el.getBoundingClientRect()
+        return rect.left + rect.width / 2
+      })
+      const weights = centers('.mass-bars path')
+      const calories = centers('.energy-bars path')
+      return centers('.day-scrubber-group button').every((button, i) => {
+        const middle = weights.length && calories.length
+          ? (weights[i] + calories[i]) / 2
+          : (weights[i] ?? calories[i])
+        return Math.abs(button - middle) < 2
+      })
+    }))
+    assert.equal(await page.locator('.day-summary').innerText(), before)
+  }
+  for (const modifier of ['altKey', 'shiftKey']) {
+    assert(await activity.evaluate((button, key) => button.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'ArrowLeft', [key]: true, cancelable: true, bubbles: true,
+    })), modifier))
+  }
+  await activity.press('Home')
+  assert(await activity.evaluate(el => el.matches(':first-child:focus')))
+  assert.deepEqual(await page.locator('.session-days button').allTextContents(), ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'])
+  assert.equal(await page.getByRole('button', { name: /^Mercredi · 45 min/ }).count(), 1)
+  // A mouse hover changes selection without stealing focus. The next
+  // arrow must still advance if it lands on that already-selected day.
+  const monday = page.locator('.session-days button').first()
+  await monday.focus()
+  const tuesday = page.locator('.session-days button').nth(1)
+  await tuesday.scrollIntoViewIfNeeded()
+  const plot = page.locator('.average-sessions-content')
+  await plot.scrollIntoViewIfNeeded()
+  const box = await plot.boundingBox()
+  const dayBox = await tuesday.boundingBox()
+  const centre = dayBox.x + dayBox.width / 2
+  await page.mouse.move(centre, box.y + box.height / 2)
+  await page.locator('.session-days button:nth-child(2).is-active').waitFor()
+  const dot = await plot.locator('.recharts-active-dot circle').boundingBox()
+  assert(Math.abs(dot.x + dot.width / 2 - centre) < 2)
+  assert(await monday.evaluate(el => el.matches(':focus')))
+  await page.keyboard.press('ArrowRight')
+  assert(await tuesday.evaluate(el => el.matches(':focus')))
+  await page.mouse.move(0, 0)
+  await session.press('End')
+  assert.match(await page.locator('.day-summary').innerText(), /05\/07\/2020/)
+  await session.press('ArrowRight')
+  assert.match(await page.locator('.day-summary').innerText(), /06\/07\/2020/)
+  await activity.press('Home')
+  assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*45 min/s)
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
+  await page.locator('a[href$="#score"]').click()
+  await page.waitForFunction(() => document.activeElement.id === 'score')
+  const current = page.locator('.sidebar-icon-link[aria-current=location]')
+  assert.equal(await current.innerText(), 'Objectif')
+  assert(await current.locator('.sidebar-shortcut-label').isVisible())
+  await page.locator('a[href$="/community"]').click()
+  await page.locator('.member-stats').nth(1).waitFor()
+  const largeType = await page.addStyleTag({ content: 'html{font-size:200%!important}' })
+  const groups = page.locator('.member-stats:visible')
+  await groups.first().waitFor()
+  assert(await groups.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)))
+  await largeType.evaluate(el => el.remove())
+  assert.equal(await page.title(), 'Communauté · SportSee')
+  const wednesday = page.locator('.week-table tbody tr').nth(2).locator('td').first()
+  assert.equal(await wednesday.innerText(), '45 min')
+  assert.equal(await page.locator('.week-table tfoot td').first().innerText(), '208 min')
+  assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
+  await page.getByRole('button', { name: 'Performance', exact: true }).click()
+  const performance = page.locator('.week-table[data-measure=performance]')
+  await performance.waitFor()
+  assert.equal(await performance.locator('tbody tr').count(), 6)
+  assert.equal(await performance.locator('tfoot').count(), 0)
+  assert.equal(await performance.locator('tbody th').first().innerText(), 'Intensité')
+  assert.equal(await performance.locator('td').first().innerText(), '90 pts')
+  assert.match(page.url(), /mesure=performance/)
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await performance.locator('a').last().click()
+  await page.locator('#performance:focus').waitFor()
+  await page.goBack()
+  await performance.locator('a:focus').waitFor()
+  assert(await performance.locator('a').last().evaluate(el => el === document.activeElement))
+  await page.getByRole('button', { name: 'Calories brûlées' }).click()
+  const julyFirst = page.locator('.week-table tr').filter({ has: page.locator('time[datetime="2020-07-01"]') })
+  assert.equal(await julyFirst.locator('td').first().innerText(), '240 kcal')
+
+  assert.equal(await page.locator('.profile-tab.is-active').first().evaluate(el => getComputedStyle(el).transitionDuration), '0s')
+  await audit(page, 'Comparaison')
+  await page.emulateMedia({ media: 'print' })
+  assert.match(await page.locator('.report-heading').innerText(), /Calories brûlées par date/)
+  assert(await page.locator('.week-table').isVisible())
+  assert(await page.locator('.profile-picker').isHidden())
+  assert(await page.locator('.week-compare .reading-actions').isHidden())
+  await checkPaper(page, 'comparison')
+  await page.emulateMedia({ media: 'screen' })
+  assert(await page.getByText('Imprimer le comparatif').isVisible())
+  const exported = page.waitForEvent('download')
+  await page.locator('.week-compare a[download]').click()
+  const file = await exported
+  assert.equal(file.suggestedFilename(), 'sportsee-comparatif-calories.csv')
+  const rows = require('node:fs').readFileSync(await file.path(), 'utf8').trim().split('\r\n')
+  assert.equal(rows[0], 'Date;Profil 12 (kcal);Profil 18 (kcal);Jour commun')
+  assert.match(rows[1], /^2020-07-01;240;[0-9]+;Oui$/)
+
+  const larger = await page.addStyleTag({ content:
+    'html{font-size:150%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '24px')
+  assert(await page.locator('.week-table').evaluate(table => table.scrollWidth <= table.clientWidth))
+  await larger.evaluate(el => el.remove())
+
+  const reading = await julyFirst.locator('a').first().getAttribute('href')
+  assert(reading.endsWith('/user/12/#activity:2020-07-01'))
+  await julyFirst.locator('a').first().click()
+  await page.locator('#activity:focus').waitFor()
+  assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*240 kcal/s)
+  await page.goBack()
+  await julyFirst.locator('a:focus').waitFor()
+  await page.getByRole('button', { name: 'Durée moyenne' }).click()
+  // Open the bare link without React Router history state.
+  await wednesday.locator('a[href*="#sessions:"]').waitFor()
+  const sessionHref = await wednesday.locator('a').getAttribute('href')
+  assert(sessionHref.endsWith('/user/12/#sessions:3'))
+  await page.goto(new URL(sessionHref, page.url()).href)
+  await page.locator('#sessions:focus').waitFor()
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
+
+  assert.equal(await current.innerText(), 'Sessions')
+  assert.equal(await page.locator('.top-nav a[aria-current=page]').innerText(), 'Profil')
+  await page.goto(new URL(reading, page.url()).href)
+  await page.locator('#activity:focus').waitFor()
+  assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*240 kcal/s)
+  assert.match(await page.locator('#activity .panel-kicker').textContent(), /Karl/)
+  await page.goto(origin + base + '/user/12/#activity:2020-07-01:extra')
+  await page.waitForFunction(() => document.querySelector('.day-summary')?.textContent.includes('Aucun relevé'))
+  await page.goto(origin + base + '/user/12/#sessions:08')
+  await page.locator('#sessions:focus').waitFor()
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Jour sans donnée/)
+  await page.goto(origin + base + '/home/')
+  const roster = page.locator('.roster-link')
+  await roster.first().waitFor()
+  assert.equal(await roster.count(), 2)
+  assert.equal(await roster.filter({ hasText: 'Par défaut' }).count(), 1)
+  await audit(page, 'Accueil')
+  const largeRoster = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  assert(await page.locator('.roster').evaluate(node => node.scrollWidth <= node.clientWidth))
+  await largeRoster.evaluate(node => node.remove())
+  for (const [i, metric] of ['minutes', 'calories', 'performance'].entries()) {
+    await page.locator('.roster-compare a').nth(i).click()
+    await page.locator('.week-table[data-measure=' + metric + ']').waitFor()
+    await page.goBack()
+    await roster.first().waitFor()
+  }
+  await roster.last().click()
+  await page.locator('#activity').waitFor()
+  assert.match(await page.locator('main').innerText(), /Cecilia/)
+  await page.goBack()
+  await roster.first().waitFor()
+  await page.evaluate(path => {
+    history.pushState({}, '', path)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, base + '/user/0xc')
+  await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
+  assert.equal(await page.locator('.day-summary').count(), 0)
+
+  for (const query of ['mesure=unknown', 'mesure=performance&mesure=calories']) {
+    await page.goto(origin + base + '/community/?' + query)
+    const warning = page.getByText(/Mesure inconnue/)
+    await warning.waitFor()
+    await page.locator('.week-table[data-measure=minutes]').waitFor()
+    await page.getByRole('button', { name: 'Calories brûlées' }).click()
+    await warning.waitFor({ state: 'hidden' })
+    assert.deepEqual(new URL(page.url()).searchParams.getAll('mesure'), ['calories'])
+  }
+
+  // Simulate a browser's data saver without changing the machine settings.
+  await page.addInitScript(() => {
+    if (location.search === '?save-data') {
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+    }
+  })
+  const saving = origin + base + '/settings/?save-data'
+  await page.goto(saving)
+  const lightMode = page.getByLabel('Mode léger')
+  await lightMode.waitFor()
+  assert(await lightMode.isChecked())
+  await page.locator('select').selectOption('12')
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sportsee-view')).light), undefined)
+  await page.locator('.view-choice ~ a').click()
+  await page.getByText('Afficher les graphiques').waitFor()
+  assert.equal(await page.locator('.readings[open] table').count(), 4)
+  assert(!await page.evaluate(() => performance.getEntriesByType('resource').some(r => r.name.includes('/assets/Dashboard-'))))
+  await page.goto(saving)
+  await lightMode.uncheck()
+  await page.reload()
+  await lightMode.waitFor()
+  assert(!await lightMode.isChecked())
+  await page.locator('.view-choice ~ a').click()
+  await page.locator('#activity').waitFor()
+
+  // A cold lightweight profile must not request the chart chunk.
+  await page.goto(origin + base + '/settings/')
+  await page.getByLabel('Mode léger').check()
+  const chartRequests = []
+  const track = request => {
+    if (request.url().includes('/assets/Dashboard-')) chartRequests.push(request.url())
+  }
+  page.on('request', track)
+  await page.goto(origin + base + '/user/12/')
+  await page.getByText('Mode léger', { exact: false }).waitFor()
+  assert.equal(await page.locator('.readings[open] table').count(), 4)
+  assert.deepEqual(chartRequests, [])
+  await page.locator('.profile-switcher a[href$="/user/18"]').click()
+  await page.getByText('Bilan de Cecilia').waitFor()
+  assert.match(await page.locator('.profile-tab[aria-current]').innerText(), /Cecilia/)
+  assert.equal(await page.locator('.readings[open] table').count(), 4)
+  assert.deepEqual(chartRequests, [])
+  await page.getByText('Afficher les graphiques').click()
+  await page.locator('#activity').waitFor()
+  assert.equal(chartRequests.length, 1)
+  page.off('request', track)
+  await page.goto(origin + base + '/user/12/#activity')
+  await page.locator('#activity:focus').waitFor()
+  await page.goto(origin + base + '/settings/')
+  await page.getByLabel('Mode léger').uncheck()
+
+  // A deep link should not pull focus away after the visitor moves on.
+  async function holdCharts() {
+    let release
+    const pending = new Promise(resolve => { release = resolve })
+    await page.route('**/assets/Dashboard-*.js', async route => {
+      await pending
+      await route.fallback()
+    }, { times: 1 })
+    return release
+  }
+  const resumeCharts = await holdCharts()
+  const otherProfile = page.locator('.profile-switcher a[href$="/user/18"]')
+  try {
+    await page.goto(origin + base + '/user/12/?delayed#score', { waitUntil: 'domcontentloaded' })
+    await page.getByText('Lire les chiffres sans attendre').waitFor()
+    await otherProfile.focus()
+  } finally {
+    resumeCharts()
+  }
+  await page.locator('#score').waitFor()
+  await page.waitForLoadState()
+  assert(await otherProfile.evaluate(el => el === document.activeElement))
+
+  // Hold one request open until the independent interaction succeeds.
+  const release = await holdCharts()
+  try {
+    await page.goto(origin + base + '/user/12/#score', { waitUntil: 'domcontentloaded' })
+    await page.getByText('Lire les chiffres sans attendre').waitFor()
+    assert.equal(await page.locator('.dashboard-first-name').textContent(), 'Karl')
+    await page.locator('.profile-switcher a[href$="/user/18"]').click()
+    await page.getByText('Cecilia', { exact: true }).waitFor()
+    await page.goBack({ waitUntil: 'commit' })
+    await page.locator('.dashboard-first-name').filter({ hasText: 'Karl' }).waitFor()
+    await page.getByText('Lire les chiffres sans attendre').click()
+    await page.locator('.readings summary:focus').waitFor()
+    assert.equal(await page.locator('.readings[open] table').count(), 4)
+  } finally {
+    release()
+  }
+  await page.getByText('Graphiques prêts').waitFor()
+  assert(await page.locator('.readings summary:focus').isVisible())
+  await page.getByText('Afficher les graphiques').click()
+  await page.locator('#score:focus').waitFor()
+
+  // A missing chart chunk must leave the rest of the site usable.
+  await page.route('**/assets/Dashboard-*.js', route => route.abort(), { times: 1 })
+  await page.goto(origin + base + '/user/18/#score')
+  const reload = page.getByRole('button', { name: 'Recharger la page' })
+  await reload.waitFor()
+  await page.locator('#chart-error:focus').waitFor()
+  assert.equal(await page.locator('.readings[open] table').count(), 4)
+  assert(await page.locator('.readings a[download]').isVisible())
+  assert.match(await page.locator('#chart-error').innerText(), /Cecilia/)
+  assert(await page.locator('.top-nav').isVisible())
+  await audit(page, 'Module indisponible')
+  await reload.click()
+  await page.locator('#score:focus').waitFor()
+  assert.equal(await page.title(), 'Cecilia · SportSee')
+}
+
+async function checkTouch(page) {
+  await page.goto(origin + base + '/community/')
+  const reading = page.locator('.reading-link').first()
+  await reading.waitFor()
+  assert((await reading.boundingBox()).height >= 44)
+  await reading.tap()
+  await page.locator('#sessions:focus').waitFor()
+  assert(await page.locator('.report-period select').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16))
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Lun.*30 min/)
+}
+
+async function run() {
+  const api = process.argv.includes('--api')
+  assert(!api || !process.argv.includes('--touch'), 'Use the demo build for the touch scenario')
+  const browser = await browserType.launch({
+    executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
+  })
+  try {
+    const cases = process.argv.includes('--touch') ? [] : [{ width: 320 }, { width: 1366 }]
+    if (!api) cases.push({ width: 360, touch: true })
+    for (const { width, touch = false } of cases) {
+      const page = await browser.newPage({
+        viewport: { width, height: 820 },
+        hasTouch: touch,
+        isMobile: touch && engine !== 'firefox',
+        reducedMotion: 'reduce',
+      })
+      page.setDefaultTimeout(5000)
+      const errors = []
+      page.on('pageerror', error => errors.push(error.message))
+      // Serve only the checkout. The test never depends on remote services.
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url())
+        if (url.origin !== origin) return route.abort()
+        const relative = decodeURIComponent(url.pathname.slice(base.length))
+        const file = path.resolve(root, '.' + relative, relative.endsWith('/') ? 'index.html' : '')
+        if (!file.startsWith(root + path.sep)) return route.abort()
+        return route.fulfill({ path: file })
+      })
+      if (api) {
+        await require('./api.cjs')(page, origin + base, checkPaper)
+      } else if (touch) {
+        await checkTouch(page)
+      } else {
+        await check(page)
+      }
+      assert.deepEqual(errors, [])
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await page.close()
+      console.log(engine, width + 'px', api ? 'API OK' : touch ? 'touch OK' : 'OK')
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+run().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})

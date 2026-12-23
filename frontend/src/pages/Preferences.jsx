@@ -1,0 +1,226 @@
+import { measures } from "../models/measures";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
+import { loadDashboard } from "../services/dataProvider";
+import { comparisonCsv } from "../models/activityCsv";
+import { compareProfiles } from "../models/compareProfiles";
+import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsights";
+
+import { AVAILABLE_USERS } from "../models/profiles";
+
+export function Settings() {
+  const { preferences, update, temporary } = useOutletContext();
+  return (
+    <section className="page-card">
+      <title>Réglages · SportSee</title>
+      <h1 className="page-title">Réglages</h1>
+      <p className="page-subtitle" role="status">
+        {temporary ? "Choix temporaires, stockage indisponible." : "Vos choix sont enregistrés dans ce navigateur."}
+      </p>
+      <label className="view-choice">Profil à l’ouverture et pour les raccourcis
+        <select value={preferences.profile} onChange={event => update({ profile: event.target.value })}>
+          {AVAILABLE_USERS.map(user => (
+            <option key={user.id} value={user.id}>{user.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className="view-choice">
+        <input type="checkbox" checked={preferences.tables}
+          onChange={event => update({ tables: event.target.checked })} />
+        Ouvrir les tableaux de données sous les graphiques
+      </label>
+      <label className="view-choice">
+        <input type="checkbox" checked={preferences.light}
+          onChange={event => update({ light: event.target.checked })} />
+        Mode léger · Charger les graphiques uniquement sur demande
+      </label>
+      <Link className="page-link" to={`/user/${preferences.profile}`}>Voir mon profil</Link>
+    </section>
+  );
+}
+
+function useMember(id) {
+  const [data, setData] = useState(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDashboard(id, controller.signal).then(
+      result => { if (!controller.signal.aborted) setData(result); },
+      () => { if (!controller.signal.aborted) setData(false); },
+    );
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  return { id, data, reload: () => {
+    setData(null);
+    retry(count => count + 1);
+  } };
+}
+
+function Member({ id, data, reload }) {
+  if (data === false) return (
+    <button className="page-link" type="button" onClick={event => {
+      // The comparison appears above both profiles when the retry succeeds.
+      event.currentTarget.closest("main")?.focus();
+      reload();
+    }}>Profil {id} indisponible · Réessayer</button>
+  );
+  if (!data) return <p role="status">Chargement du profil {id}…</p>;
+  const stats = computeDashboardInsights(data);
+  return (
+    <article className="profile-tile">
+      <h2 className="profile-tile-title">{data.user.firstName}</h2>
+      <dl className="member-stats tabular">
+        <dt>Objectif du jour</dt><dd>{stats.scoreLabel} %</dd>
+        <dt>Jours actifs</dt><dd>{stats.activeDaysLabel}</dd>
+        <dt>{stats.totalDays ? stats.coverage : 'Durées'}</dt><dd>{stats.totalDays ? `${formatMeasure(stats.sessionTotal)} min` : "—"}</dd>
+        <dt>Dépense{stats.kilograms.length > 0 && ` · ${stats.kilograms.length} j`}</dt><dd>{stats.kilograms.length ? `${formatMeasure(stats.burnTotal)} kcal` : "—"}</dd>
+      </dl>
+      <Link className="page-link" to={`/user/${id}`}>Voir le profil de {data.user.firstName}</Link>
+    </article>
+  );
+}
+
+const calendarDate = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+function ProfileComparison({ profiles }) {
+  const [params, setParams] = useSearchParams();
+  const { comparisonReturn } = useOutletContext();
+  const { key } = useLocation();
+
+  // The comparison mounts after both feeds resolve. Restore the exact
+  // measurement on Back unless the visitor has already moved elsewhere.
+  useEffect(() => {
+    const saved = comparisonReturn.current;
+    if (saved?.key !== key || document.activeElement !== document.querySelector("main")) return;
+    const link = document.getElementById(saved.id);
+    link?.focus({ preventScroll: true });
+    link?.scrollIntoView({ block: "center" });
+  }, [key, comparisonReturn]);
+  const requested = params.getAll("mesure");
+  const invalidMeasure = requested.length > 1 || (requested.length === 1 && !Object.hasOwn(measures, requested[0]));
+  const metric = invalidMeasure ? "minutes" : requested[0] ?? "minutes";
+  const { unit, title, column, exportLabel } = measures[metric];
+  const axes = metric === "performance";
+  function setMetric(nextMetric) {
+    const next = new URLSearchParams(params);
+    if (nextMetric !== "minutes") next.set("mesure", nextMetric);
+    else next.delete("mesure");
+    setParams(next, { replace: true });
+  }
+  const { rows, maximum, sharedCount, totals } = compareProfiles(profiles, metric);
+  const dated = metric === "calories";
+  const coverage = sharedCount === 1 ? "jour commun" : "jours communs";
+  return (
+    <section className="week-compare" aria-label={axes ? title : dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
+      <div className="report-heading">
+        <h1>SportSee · {title}</h1>
+      </div>
+      {invalidMeasure && (
+        <p className="week-help" role="status">
+          Mesure inconnue ou répétée dans le lien. Les durées moyennes sont affichées.
+          Choisissez une mesure pour corriger le lien.
+        </p>
+      )}
+      <div className="week-toolbar">
+        <h2 className="panel-title">{axes ? "Axe par axe" : "Jour par jour"}</h2>
+        <div className="profile-switcher" role="group" aria-label="Mesure">
+          {Object.entries(measures).map(([key, { label }]) => (
+            <button type="button" className={`profile-tab${metric === key ? " is-active" : ""}`}
+              key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!rows.length ? <p role="status">{axes ? "Aucun score enregistré." : dated ? "Aucune dépense enregistrée." : "Aucune durée enregistrée."}</p> : (
+        <table className="week-table tabular" data-measure={metric}>
+          <caption>
+            {axes ? (
+              <strong>{sharedCount} {sharedCount === 1 ? "axe commun" : "axes communs"}. </strong>
+            ) : sharedCount ? (
+              <strong>{dated ? "Total des dépenses" : "Somme des moyennes"} sur {sharedCount} {coverage}. </strong>
+            ) : <strong>Aucun jour en commun. </strong>}
+            Échelle commune de 0 à {formatMeasure(maximum)} {unit}. Un tiret indique une donnée absente.
+            <span className="week-help">{axes ? " Ouvrez un score pour consulter le radar du profil." : " Ouvrez une valeur pour la retrouver sur le graphique."}</span>
+          </caption>
+          <thead><tr>
+            <th scope="col">{column}</th>
+            {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
+          </tr></thead>
+          <tbody>
+            {rows.map((row, indexInWeek) => (
+              <tr key={row.date ?? row.label}>
+                <th scope="row">
+                  {row.label}
+                  {totals && sharedCount > 0 && row.values.includes(null) && !row.values.every(value => value === null) && (
+                    <small className="outside-total">Hors total</small>
+                  )}
+                  {row.date && <time dateTime={row.date}>{calendarDate.format(new Date(row.date))}</time>}
+                </th>
+                {row.values.map((value, index) => (
+                  <td key={profiles[index].user.id}>
+                    {value === null ? "—" : (
+                      <Link
+                        className="reading-link"
+                        id={`reading-${profiles[index].user.id}-${row.date ?? encodeURIComponent(row.label)}`}
+                        onClick={event => {
+                          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                          comparisonReturn.current = { key, id: event.currentTarget.id };
+                        }}
+                        to={`/user/${profiles[index].user.id}/#${axes ? "performance" : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
+                        aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${row.date || row.label}`}
+                      >
+                        {formatMeasure(value)} {unit}
+                      </Link>
+                    )}
+                    <span className="week-track" aria-hidden="true">
+                      <span style={{ width: `${100 * value / maximum}%` }} />
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          {totals && sharedCount > 0 && (
+            <tfoot><tr>
+              <th scope="row">Total</th>
+              {totals.map((total, index) => (
+                <td key={profiles[index].user.id}>{formatMeasure(total)} {unit}</td>
+              ))}
+            </tr></tfoot>
+          )}
+        </table>
+      )}
+      {rows.length > 0 && (
+        <div className="reading-actions">
+          <a className="page-link page-link-secondary"
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(rows, metric, profiles.map(profile => profile.user.id)))}`}
+            download={`sportsee-comparatif-${metric}.csv`}>
+            Télécharger {exportLabel} (CSV)
+          </a>
+          <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>
+            Imprimer le comparatif
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Community() {
+  const first = useMember(AVAILABLE_USERS[0].id);
+  const second = useMember(AVAILABLE_USERS[1].id);
+  return (
+    <section className="page-card">
+      <title>Communauté · SportSee</title>
+      <p className="page-kicker">Communauté</p>
+      <h1 className="page-title">La semaine des athlètes</h1>
+      <p className="page-subtitle">Comparez les durées moyennes par jour de semaine, les calories brûlées à chaque date et les scores par axe.</p>
+      {first.data && second.data && <ProfileComparison profiles={[first.data, second.data]} />}
+      <div className="profile-picker"><Member {...first} /><Member {...second} /></div>
+    </section>
+  );
+}

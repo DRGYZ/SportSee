@@ -1,142 +1,36 @@
+import ProfileSwitcher from "../components/ProfileSwitcher";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import DashboardSkeleton from "../components/DashboardSkeleton";
+import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import {
   computeDashboardInsights,
   computeProfileDelta,
 } from "../models/dashboardInsights";
+import Readings from "../components/Readings";
 import { loadDashboard } from "../services/dataProvider";
 
 const isDebugEnabled = import.meta.env.VITE_DEBUG === "true";
-const TRANSITION_DURATION_MS = 420;
-
-function easeOutExpo(t) {
-  return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
-}
-
-function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
-function interpolateDashboard(from, to, t) {
-  const fromKd = from.user?.keyData ?? {};
-  const toKd = to.user?.keyData ?? {};
-  const fromAct = from.activity?.sessions ?? [];
-  const toAct = to.activity?.sessions ?? [];
-  const fromSess = from.averageSessions?.sessions ?? [];
-  const toSess = to.averageSessions?.sessions ?? [];
-  const fromPerf = from.performance?.categories ?? [];
-  const toPerf = to.performance?.categories ?? [];
-
-  return {
-    user: {
-      ...to.user,
-      score: lerp(Number(from.user?.score ?? 0), Number(to.user?.score ?? 0), t),
-      keyData: {
-        calorieCount: Math.round(lerp(Number(fromKd.calorieCount ?? 0), Number(toKd.calorieCount ?? 0), t)),
-        proteinCount: Math.round(lerp(Number(fromKd.proteinCount ?? 0), Number(toKd.proteinCount ?? 0), t)),
-        carbohydrateCount: Math.round(
-          lerp(Number(fromKd.carbohydrateCount ?? 0), Number(toKd.carbohydrateCount ?? 0), t),
-        ),
-        lipidCount: Math.round(lerp(Number(fromKd.lipidCount ?? 0), Number(toKd.lipidCount ?? 0), t)),
-      },
-    },
-    activity: {
-      ...to.activity,
-      sessions: toAct.map((item, idx) => {
-        const prevItem = fromAct[idx] ?? item;
-        return {
-          ...item,
-          kilogram: Number(lerp(Number(prevItem.kilogram ?? 0), Number(item.kilogram ?? 0), t).toFixed(2)),
-          calories: Number(lerp(Number(prevItem.calories ?? 0), Number(item.calories ?? 0), t).toFixed(1)),
-        };
-      }),
-    },
-    averageSessions: {
-      ...to.averageSessions,
-      sessions: toSess.map((item, idx) => {
-        const prevItem = fromSess[idx] ?? item;
-        return {
-          ...item,
-          sessionLength: Number(
-            lerp(Number(prevItem.sessionLength ?? 0), Number(item.sessionLength ?? 0), t).toFixed(1),
-          ),
-        };
-      }),
-    },
-    performance: {
-      ...to.performance,
-      categories: toPerf.map((cat, idx) => {
-        const prevCat =
-          fromPerf.find((item) => item.labelFr === cat.labelFr) ?? fromPerf[idx] ?? cat;
-        return {
-          ...cat,
-          value: Number(lerp(Number(prevCat.value ?? 0), Number(cat.value ?? 0), t).toFixed(1)),
-        };
-      }),
-    },
-  };
-}
-
-function useAnimatedDashboard(targetData) {
-  const renderedRef = useRef(targetData);
-  const [rendered, setRendered] = useState(targetData);
-
-  useEffect(() => {
-    if (!targetData) {
-      renderedRef.current = null;
-      return undefined;
-    }
-
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const currentSnapshot = renderedRef.current;
-    const isSameUser =
-      currentSnapshot &&
-      String(currentSnapshot.user?.id ?? "") === String(targetData.user?.id ?? "");
-
-    if (!currentSnapshot || prefersReducedMotion || isSameUser) {
-      renderedRef.current = targetData;
-      const snapId = window.requestAnimationFrame(() => {
-        setRendered(targetData);
-      });
-      return () => window.cancelAnimationFrame(snapId);
-    }
-
-    const from = currentSnapshot;
-    const to = targetData;
-    let startTime = null;
-    let frameId = 0;
-
-    function tick(now) {
-      if (startTime === null) {
-        startTime = now;
-      }
-      const rawT = Math.max(0, Math.min(1, (now - startTime) / TRANSITION_DURATION_MS));
-      const easedT = easeOutExpo(rawT);
-      const nextFrame = interpolateDashboard(from, to, easedT);
-      renderedRef.current = nextFrame;
-      setRendered(nextFrame);
-
-      if (rawT < 1) {
-        frameId = window.requestAnimationFrame(tick);
-      } else {
-        renderedRef.current = to;
-        setRendered(to);
-      }
-    }
-
-    frameId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frameId);
-  }, [targetData]);
-
-  return targetData ? (rendered ?? targetData) : null;
-}
-
 function ProfileDashboard({ id }) {
+  const { preferences } = useOutletContext();
+  // Fetch charts and readings independently. A missing chart bundle should
+  // not prevent the visitor from reading, printing or exporting the data.
+  const location = useLocation();
+  const [requestedKey, setRequestedKey] = useState(null);
+  const light = preferences.light && !location.hash && requestedKey !== location.key;
+  const [charts, setCharts] = useState(undefined);
+  useEffect(() => {
+    if (light) return;
+    let active = true;
+    import("../components/Dashboard").then(
+      module => { if (active) setCharts(module); },
+      () => { if (active) setCharts(null); },
+    );
+    return () => { active = false; };
+  }, [light]);
+  // Once someone starts reading, a late bundle must not move their tables
+  // or steal focus. Offer the charts when they are ready.
+  const [readingKey, setReadingKey] = useState(null);
+  const reading = readingKey === location.key;
+  const Dashboard = light || reading ? null : charts?.default;
   const [dashState, setDashState] = useState({ current: null, previous: null });
   const [errorState, setErrorState] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -166,7 +60,6 @@ function ProfileDashboard({ id }) {
   }, [id, attempt]);
 
   const targetData = dashState.current;
-  const animatedData = useAnimatedDashboard(targetData);
 
   const profileDelta = useMemo(
     () => computeProfileDelta(dashState.previous, targetData),
@@ -179,16 +72,59 @@ function ProfileDashboard({ id }) {
 
   const activeError = errorState && errorState.failedId === id ? errorState.failure : null;
 
+  // Run only after the requested profile has mounted, including after a retry.
+  // A fragment survives a new tab without sending the reading to the server.
+  const fragment = location.hash.slice(1);
+  const [section] = fragment.split(":");
+  // A malformed inspection must never silently select the latest reading.
+  let inspection = null;
+  if (fragment.startsWith("activity:")) {
+    inspection = { activityDate: fragment.slice("activity:".length) };
+  } else if (fragment.startsWith("sessions:")) {
+    const day = fragment.slice("sessions:".length);
+    inspection = { sessionDay: /^[1-7]$/.test(day) ? Number(day) : 0 };
+  }
+  const ready = !activeError && targetData?.user.id === Number(id);
+  // Delayed data or charts must not interrupt someone already navigating.
+  // A new shortcut, retry or explicit return from the tables can still focus.
+  const movedFocus = useRef(null);
+  useEffect(() => {
+    if (!location.hash || reading || activeError || (ready && charts !== undefined)) return;
+    function rememberFocus(event) {
+      movedFocus.current = { location, element: event.target };
+    }
+    document.addEventListener("focusin", rememberFocus);
+    return () => document.removeEventListener("focusin", rememberFocus);
+  }, [location, reading, activeError, ready, charts]);
+
+  useEffect(() => {
+    if (!ready || !location.hash || charts === undefined || reading) return;
+    if (movedFocus.current?.location === location && movedFocus.current.element === document.activeElement) return;
+    const target = document.getElementById(charts ? section : "chart-error");
+    if (!target?.classList.contains("anchor-section")) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [location, ready, charts, section, reading]);
+
+  useEffect(() => {
+    if (reading && ready) document.querySelector(".readings summary")?.focus();
+  }, [reading, ready]);
+
   if (activeError) {
     const isMissing = activeError.status === 404;
     return (
       <section className="page-card">
+        <title>{isMissing ? "Profil introuvable · SportSee" : "Profil indisponible · SportSee"}</title>
         <h1 className="page-title">{isMissing ? "Profil introuvable" : "Tableau de bord indisponible"}</h1>
         <p className="page-subtitle" role="alert">
           {isMissing ? "Choisissez un profil depuis l’accueil." : "Les données n’ont pas pu être chargées."}
         </p>
         {isMissing ? <Link className="page-link" to="/home">Voir les profils</Link> : (
-          <button className="page-link" type="button" onClick={() => {
+          <button className="page-link" type="button" onClick={event => {
+            // The retry button disappears during the request. Start the next
+            // Tab inside the dashboard, even without a chart fragment.
+            event.currentTarget.closest("main")?.focus();
             setErrorState(null);
             setAttempt((count) => count + 1);
           }}>Réessayer</button>
@@ -198,22 +134,93 @@ function ProfileDashboard({ id }) {
     );
   }
 
-  if (!targetData || !animatedData) return <p role="status">Chargement…</p>;
+  if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
+  const pending = charts === undefined && !reading && !light && requestedKey !== location.key;
+  const { age, firstName } = targetData.user;
 
   return (
     <>
-      <DashboardSkeleton
-        userId={String(targetData.user?.id ?? id)}
-        firstName={targetData.user.firstName}
-        age={targetData.user.age}
-        activitySessions={animatedData.activity.sessions}
-        averageSessions={animatedData.averageSessions.sessions}
-        performanceCategories={animatedData.performance.categories}
-        score={animatedData.user.score}
-        keyData={animatedData.user.keyData}
-        targetInsights={targetInsights}
-        profileDelta={profileDelta}
-      />
+      <title>{`${firstName} · SportSee`}</title>
+      {pending || Dashboard ? (
+        <section className="dashboard" aria-label={`Tableau de bord de l’athlète ${id}`}>
+          <header className="dashboard-header">
+            <div className="dashboard-header-main">
+              <div className="athlete-eyebrow">
+                <span className="athlete-meta tabular">
+                  {age ? `${age} ans · ` : ""}{targetInsights.period}
+                </span>
+              </div>
+
+              <h1 className="dashboard-title">
+                <span className="dashboard-greeting">Bonjour </span>
+                <span className="dashboard-first-name">{firstName}</span>
+              </h1>
+              <p className="sr-only">{targetInsights.heroSubtitle}</p>
+            </div>
+
+            <ProfileSwitcher userId={id} />
+          </header>
+          {pending ? (
+            <div className="page-card">
+              <p className="page-subtitle" role="status">Chargement des graphiques…</p>
+              <button className="page-link" type="button" onClick={() => setReadingKey(location.key)}>
+                Lire les chiffres sans attendre
+              </button>
+            </div>
+          ) : (
+            <Dashboard
+              key={inspection ? id + location.hash : id}
+              inspection={inspection}
+              firstName={firstName}
+              activitySessions={targetData.activity.sessions}
+              averageSessions={targetData.averageSessions.sessions}
+              performanceCategories={targetData.performance.categories}
+              keyData={targetData.user.keyData}
+              targetInsights={targetInsights}
+              profileDelta={profileDelta}
+            />
+          )}
+        </section>
+      ) : (
+        <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
+          <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
+          <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
+          <ProfileSwitcher userId={id} />
+          {light ? (
+            <>
+              <p className="page-subtitle">Mode léger · Les tableaux sont ouverts. Les graphiques restent disponibles sur demande.</p>
+              <button className="page-link" type="button" onClick={() => {
+                setReadingKey(null);
+                setRequestedKey(location.key);
+                document.querySelector("main")?.focus();
+              }}>Afficher les graphiques</button>
+            </>
+          ) : charts === null ? (
+            <>
+              <p className="page-subtitle" role="alert">
+                Graphiques indisponibles. Retrouvez les chiffres dans les tableaux ci-dessous.
+              </p>
+              <button className="page-link" type="button" onClick={() => window.location.reload()}>
+                Recharger la page
+              </button>
+            </>
+          ) : (
+            <>
+              <p role="status">{charts ? "Graphiques prêts" : "Chargement des graphiques…"}</p>
+              <button className="page-link" type="button" disabled={!charts} onClick={() => {
+                setReadingKey(null);
+                if (!location.hash) document.querySelector("main")?.focus();
+              }}>Afficher les graphiques</button>
+            </>
+          )}
+        </section>
+      )}
+      {!pending && <Readings
+        key={id}
+        data={targetData}
+        scoreLabel={targetInsights.scoreLabel}
+        open={!Dashboard || preferences.tables}
+      />}
       {isDebugEnabled ? (
         <details className="debug-panel">
           <summary>Données du profil</summary>
