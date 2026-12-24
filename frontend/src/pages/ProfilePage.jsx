@@ -15,7 +15,10 @@ function ProfileDashboard({ id }) {
   // not prevent the visitor from reading, printing or exporting the data.
   const location = useLocation();
   const [requestedKey, setRequestedKey] = useState(null);
-  const light = preferences.light && !location.hash && requestedKey !== location.key;
+  const fragment = location.hash.slice(1);
+  const [section] = fragment.split(":");
+  const chartLink = ["activity", "sessions", "performance", "score"].includes(section);
+  const light = preferences.light && !chartLink && requestedKey !== location.key;
   const [charts, setCharts] = useState(undefined);
   useEffect(() => {
     if (light) return;
@@ -76,8 +79,6 @@ function ProfileDashboard({ id }) {
 
   // Run only after the requested profile has mounted, including after a retry.
   // A fragment survives a new tab without sending the reading to the server.
-  const fragment = location.hash.slice(1);
-  const [section] = fragment.split(":");
   // A malformed inspection must never silently select the latest reading.
   let inspection = null;
   if (fragment.startsWith("activity:")) {
@@ -91,23 +92,23 @@ function ProfileDashboard({ id }) {
   // A new shortcut, retry or explicit return from the tables can still focus.
   const movedFocus = useRef(null);
   useEffect(() => {
-    if (!location.hash || reading || activeError || (ready && charts !== undefined)) return;
+    if (!chartLink || reading || activeError || (ready && charts !== undefined)) return;
     function rememberFocus(event) {
       movedFocus.current = { location, element: event.target };
     }
     document.addEventListener("focusin", rememberFocus);
     return () => document.removeEventListener("focusin", rememberFocus);
-  }, [location, reading, activeError, ready, charts]);
+  }, [location, reading, activeError, ready, charts, chartLink]);
 
   useEffect(() => {
-    if (!ready || !location.hash || charts === undefined || reading) return;
+    if (!ready || !chartLink || charts === undefined || reading) return;
     if (movedFocus.current?.location === location && movedFocus.current.element === document.activeElement) return;
     const target = document.getElementById(charts ? section : "chart-error");
     if (!target?.classList.contains("anchor-section")) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }, [location, ready, charts, section, reading]);
+  }, [location, ready, charts, section, reading, chartLink]);
 
   useEffect(() => {
     if (reading && ready) document.querySelector(".readings summary")?.focus();
@@ -211,7 +212,7 @@ function ProfileDashboard({ id }) {
               <p role="status">{charts ? "Graphiques prêts" : "Chargement des graphiques…"}</p>
               <button className="page-link" type="button" disabled={!charts} onClick={() => {
                 setReadingKey(null);
-                if (!location.hash) document.querySelector("main")?.focus();
+                if (!chartLink) document.querySelector("main")?.focus();
               }}>Afficher les graphiques</button>
             </>
           )}

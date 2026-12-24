@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
 import { WEEKDAYS, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
 
@@ -46,13 +46,27 @@ function Readings({ data, scoreLabel, open }) {
   const id = data.user.id;
   const details = useRef(null);
   const { key } = useLocation();
-  const [saved] = useState(() => reportRange(id, sessions));
-  const [start, setStart] = useState(saved?.start ?? 0);
-  const [end, setEnd] = useState(saved?.end ?? sessions.length - 1);
+  const action = useNavigationType();
+  const [visit, setVisit] = useState(() => ({ key, saved: reportRange(id, sessions), revision: 0 }));
+  const [start, setStart] = useState(visit.saved?.start ?? 0);
+  const [end, setEnd] = useState(visit.saved?.end ?? sessions.length - 1);
+  // A chart shortcut keeps the current report. Back and Forward can reuse
+  // this component for the same athlete. Restore the destination before
+  // the history effect can write the outgoing range into that entry.
+  if (visit.key !== key) {
+    if (action === "POP") {
+      const saved = reportRange(id, sessions);
+      setVisit({ key, saved, revision: visit.revision + 1 });
+      setStart(saved?.start ?? 0);
+      setEnd(saved?.end ?? sessions.length - 1);
+    } else {
+      setVisit({ ...visit, key });
+    }
+  }
   // A year-long report can outweigh the charts by thousands of DOM nodes.
   // Leave short reports searchable with Find, and retain a long report after
   // its first opening so folding it cannot lose the chosen range.
-  const expanded = open || Boolean(saved);
+  const expanded = open || Boolean(visit.saved);
   const [visited, setVisited] = useState(expanded || sessions.length <= 31);
   const filtered = start !== 0 || end !== sessions.length - 1;
   useEffect(() => {
@@ -63,7 +77,9 @@ function Readings({ data, scoreLabel, open }) {
       const report = details.current?.open && sessions.length
         ? { id, from: sessions[start].day, to: sessions[end].day }
         : null;
-      if (!report && !window.history.state?.report) return;
+      const previous = window.history.state?.report;
+      if (!report && !previous) return;
+      if (report && previous?.id === id && previous.from === report.from && previous.to === report.to) return;
       try {
         window.history.replaceState({ ...window.history.state, report }, "");
       } catch {
@@ -80,7 +96,7 @@ function Readings({ data, scoreLabel, open }) {
     return () => panel.removeEventListener("toggle", handleToggle);
   }, [key, id, sessions, start, end, filtered]);
   return (
-    <details className="page-card readings tabular" ref={details} open={expanded}>
+    <details key={visit.revision} className="page-card readings tabular" ref={details} open={expanded}>
       <summary>Consulter les chiffres des graphiques</summary>
       {(expanded || visited) && <ReportContent
         data={data} scoreLabel={scoreLabel}
