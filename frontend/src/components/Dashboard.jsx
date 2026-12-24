@@ -106,13 +106,23 @@ function Dashboard({
   );
   // The average curve has one point per weekday, but several dates can
   // correspond to it. Return to the last date inspected for that weekday.
-  const [{ activeDayIndex, sessionIndex }, setSelection] = useState(() => {
+  function fromLink() {
     const start = initialSelection(activitySessions, averageSessions, { sessionForActivity, activityForSession },
       insights.defaultDayIndex, inspection);
     const dates = activityForSession.slice();
     if (start.sessionIndex >= 0) dates[start.sessionIndex] = start.activeDayIndex;
     return { ...start, dates };
-  });
+  }
+  const [selection, setSelection] = useState(fromLink);
+  // A dated link or weekday is an explicit selection. Ordinary shortcuts
+  // only move focus. Keep the chart mounted so its pin and units survive.
+  const target = inspection?.activityDate ?? inspection?.sessionDay ?? null;
+  const [previousTarget, setPreviousTarget] = useState(target);
+  if (target !== previousTarget) {
+    setPreviousTarget(target);
+    if (target !== null) setSelection(fromLink());
+  }
+  const { activeDayIndex, sessionIndex } = selection;
   const handleSelectDay = useCallback(index => {
     const session = sessionForActivity[index];
     setSelection(current => {

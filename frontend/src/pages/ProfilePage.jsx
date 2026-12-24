@@ -181,7 +181,7 @@ function ProfileDashboard({ id }) {
             </div>
           ) : (
             <Dashboard
-              key={inspection ? id + location.hash : id}
+              key={id}
               inspection={inspection}
               onReportRange={(first, last) => report.current.openRange(first, last)}
               firstName={firstName}
