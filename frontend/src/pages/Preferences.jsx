@@ -4,7 +4,7 @@ import { Link, useLocation, useOutletContext, useSearchParams } from "react-rout
 import { loadDashboard } from "../services/dataProvider";
 import { comparisonCsv } from "../models/activityCsv";
 import { compareProfiles } from "../models/compareProfiles";
-import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsights";
+import { computeDashboardInsights, formatMeasure, WEEKDAYS } from "../models/dashboardInsights";
 
 import Jersey from "../components/Jersey";
 import { AVAILABLE_USERS } from "../models/profiles";
@@ -112,6 +112,7 @@ function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
   const skipTable = useRef(null);
   const csvLink = useRef(null);
+  const peakLink = useRef(null);
   const { comparisonReturn } = useOutletContext();
   const { key } = useLocation();
 
@@ -138,7 +139,7 @@ function ProfileComparison({ profiles }) {
     setParams(next, { replace: true });
   }
   const requestedMonths = params.getAll("mois");
-  const { rows, maximum, sharedCount, totals, months, month } = compareProfiles(
+  const { rows, maximum, sharedCount, totals, months, month, peak } = compareProfiles(
     profiles, metric, requestedMonths.length === 1 ? requestedMonths[0] : undefined,
   );
   const dated = metric === "calories";
@@ -184,6 +185,21 @@ function ProfileComparison({ profiles }) {
           <p role="status">Mois indisponible ou répété. Toute la période est affichée.</p>
         )}
       </div>
+      {peak && sharedCount > 1 && (
+        <div className="comparison-gap tabular">
+          {peak.gap === 0 ? <strong>Valeurs identiques sur les {sharedCount} jours communs.</strong> : (
+            <>
+              <strong>Plus grand écart · {formatMeasure(peak.gap)} {unit}</strong>
+              <span>{peak.first.date ? calendarDate.format(new Date(peak.first.date)) : WEEKDAYS[rows.indexOf(peak.first)]}
+                {peak.count > 1 && ` · premier de ${peak.count} jours à égalité`}</span>
+              <button type="button" className="table-jump" onClick={() => {
+                peakLink.current.focus({ preventScroll: true });
+                peakLink.current.scrollIntoView({ block: "center" });
+              }}>Voir les deux valeurs ↓</button>
+            </>
+          )}
+        </div>
+      )}
       {!rows.length ? <p role="status">{axes ? "Aucun score enregistré." : dated ? "Aucune dépense enregistrée." : "Aucune durée enregistrée."}</p> : (
         <table className="week-table tabular" data-measure={metric}>
           <caption>
@@ -213,6 +229,8 @@ function ProfileComparison({ profiles }) {
                   <td key={profiles[index].user.id}>
                     {value === null ? "—" : (
                       <Link
+                        ref={row === peak?.first && index === 0 ? peakLink : undefined}
+                        tabIndex={0}
                         className="reading-link"
                         id={`reading-${profiles[index].user.id}-${row.date ?? encodeURIComponent(row.label)}`}
                         onClick={event => {

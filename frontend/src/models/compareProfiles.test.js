@@ -100,3 +100,16 @@ test("monthly comparisons align the union of dates before computing shared total
   assert.equal(compareProfiles(members, "calories", "2020-01").sharedCount, 0);
   assert.equal(compareProfiles(members, "calories", "2020-04").rows.length, 3);
 });
+
+test("largest shared gap stays in the chosen month and reports decimal ties in date order", () => {
+  const members = [[0.3, 0.4, 600, 0], [0.2, 0.3, null, 150]].map(values => ({
+    activity: { sessions: values.flatMap((calories, i) => calories === null ? [] : [{
+      day: ["2020-02-01", "2020-02-02", "2020-02-03", "2020-03-01"][i], calories,
+    }]) },
+  }));
+  const feb = compareProfiles(members, "calories", "2020-02");
+  assert.deepEqual(feb.peak, { gap: 0.1, count: 2, first: feb.rows[0] });
+  assert.equal(compareProfiles(members, "calories").peak.gap, 150);
+  assert.equal(compareProfiles([members[0]], "calories").peak, null);
+  assert.equal(compareProfiles([members[0], members[0]], "calories").peak.gap, 0);
+});

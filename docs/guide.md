@@ -2,6 +2,10 @@
 
 [Retour au projet](../README.md) · [Tests navigateur](../qa/README.md)
 
+## Retrouver le plus grand écart
+
+Dans Communauté, choisissez « Calories brûlées » puis « Voir les deux valeurs ». Le 4 juillet, Karl et Cecilia ont 210 kcal d’écart. Le focus rejoint 290 kcal et Tab passe à 500 kcal. Le calcul retient uniquement les jours communs de la période affichée. En cas d’égalité, le premier jour et le nombre de jours concernés sont indiqués. Le même raccourci existe pour les durées moyennes par jour de semaine.
+
 ## Parcourir une longue comparaison
 
 Quand le tableau des calories dépasse sept dates, « Aller au CSV et à l’impression » rejoint les commandes sous le tableau. « Retour au début du tableau » ramène au raccourci de départ. Sur les écrans suffisamment hauts, les prénoms restent visibles pendant le défilement.

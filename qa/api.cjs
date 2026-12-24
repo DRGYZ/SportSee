@@ -289,6 +289,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await checkPaper(page, 'recent week', 1)
 
   await page.goto(app + '/community/?mesure=calories')
+  await page.getByText('Valeurs identiques sur les 365 jours communs.').waitFor()
   const comparisonMonth = page.getByLabel('Période comparée')
   await page.getByRole('button', { name: /Aller au CSV/ }).press('Enter')
   await page.locator('.week-compare a[download]:focus').waitFor()

@@ -1838,13 +1838,27 @@ body {
 }
 .week-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .comparison-period { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-width: 0; font-weight: 600; }
-.week-toolbar .profile-tab { justify-content: center; white-space: normal; }
+.week-toolbar .profile-tab { justify-content: center; white-space: normal; font-family: inherit; cursor: pointer; }
 .week-toolbar .profile-switcher { flex-wrap: wrap; }
 .week-table[data-measure="performance"] th:first-child { width: 32%; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .week-toolbar .profile-switcher { display: flex; width: 100%; }
   .week-toolbar .profile-tab { flex: 1 1 5rem; }
 }
+.comparison-gap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  margin-top: 1rem;
+  padding: .65rem 1rem;
+  background: var(--bg-canvas);
+  border-left: 3px solid var(--accent);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.comparison-gap strong { color: var(--ink); }
+.comparison-gap button { margin-left: auto; }
 .week-table { margin-top: 1rem; width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .85rem; }
 .week-table caption { caption-side: bottom; text-align: left; color: var(--ink-muted); margin-top: .75rem; }
 .week-table th:first-child { width: 3.25rem; text-align: left; }
@@ -2022,7 +2036,7 @@ body {
     box-shadow: none;
   }
   .page-card:has(.week-table) > :not(.week-compare),
-  .week-toolbar, .week-help { display: none; }
+  .week-toolbar, .comparison-gap, .week-help { display: none; }
   .week-table { font-size: 11pt; }
   .week-table tr { break-inside: avoid; }
   .week-table th:first-child { width: 25%; }
