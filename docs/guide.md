@@ -8,6 +8,8 @@ Dans Communauté, choisissez « Calories brûlées » puis « Voir les deux vale
 
 ## Parcourir une longue comparaison
 
+Sur une valeur du comparatif, ↑ et ↓ suivent le même profil en sautant les données absentes. ← et → passent à l’autre profil si la valeur existe sur cette ligne. Début et Fin rejoignent la première et la dernière valeur de la colonne. Entrée ouvre le profil et Tab conserve le parcours ligne par ligne.
+
 Quand le tableau des calories dépasse sept dates, « Aller au CSV et à l’impression » rejoint les commandes sous le tableau. « Retour au début du tableau » ramène au raccourci de départ. Sur les écrans suffisamment hauts, les prénoms restent visibles pendant le défilement.
 
 ## Mesures et calendrier

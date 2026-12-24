@@ -13,6 +13,41 @@ const monthName = new Intl.DateTimeFormat("fr-FR", {
   month: "long", year: "numeric", timeZone: "UTC",
 });
 
+// Keep native links and Tab order. Vertical moves stay with one athlete
+// even when the other profile is the only one with a reading on a date.
+function navigateReading(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const cell = event.currentTarget.closest("td");
+  const row = cell.parentElement;
+  const rows = row.parentElement.rows;
+  const column = cell.cellIndex;
+  let target;
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const offset = event.key === "ArrowLeft" ? -1 : 1;
+    target = row.cells[column + offset]?.querySelector("a");
+  } else {
+    let index, step;
+    switch (event.key) {
+      case "Home": index = 0; step = 1; break;
+      case "End": index = rows.length - 1; step = -1; break;
+      case "ArrowUp": index = row.sectionRowIndex - 1; step = -1; break;
+      case "ArrowDown": index = row.sectionRowIndex + 1; step = 1; break;
+      default: return;
+    }
+    for (; rows[index] && !target; index += step) {
+      target = rows[index].cells[column].querySelector("a");
+    }
+  }
+  event.preventDefault();
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  // Keep the date and paired bars in view too, unless the row itself
+  // would take up most of a short viewport at large text sizes.
+  const line = target.closest("tr");
+  const visible = line.offsetHeight > window.innerHeight / 2 ? target : line;
+  visible.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
 export default function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
   const skipTable = useRef(null);
@@ -87,6 +122,9 @@ export default function ProfileComparison({ profiles }) {
             Aller au CSV et à l’impression ↓
           </button>
         )}
+        {longTable && (
+          <p className="reading-keys">Sur une valeur, utilisez ↑ ↓ pour suivre un profil, ← → pour changer de profil et Début ou Fin pour rejoindre les extrémités.</p>
+        )}
         {dated && requestedMonths.length > 0 && !month && (
           <p role="status">Mois indisponible ou répété. Toute la période est affichée.</p>
         )}
@@ -140,6 +178,7 @@ export default function ProfileComparison({ profiles }) {
                         ref={row === peak?.first && index === 0 ? peakLink : undefined}
                         tabIndex={0}
                         className="reading-link"
+                        onKeyDown={navigateReading}
                         id={`reading-${profiles[index].user.id}-${row.date ?? encodeURIComponent(row.label)}`}
                         onClick={event => {
                           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

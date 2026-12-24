@@ -183,6 +183,12 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.match(await extra.locator('th').innerText(), /Hors total/)
   assert.match(await page.locator('.member-stats').first().innerText(), /Dépense · 8 j/)
   assert.deepEqual(await extra.locator('td').allInnerTexts(), ['700,75 kcal', '—'])
+  await extra.locator('a').press('ArrowRight')
+  assert(await extra.locator('a').evaluate(link => link.matches(':focus')))
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('End')
+  await page.locator('#reading-18-2020-07-07:focus').waitFor()
   assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
 
   scenario = 'sparse'
@@ -326,6 +332,22 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.locator('.week-compare a[download]:focus').waitFor()
   await page.getByRole('button', { name: /Retour au début du tableau/ }).press('Enter')
   await page.locator('.week-toolbar .table-jump:focus').waitFor()
+  const enlargedTable = await page.addStyleTag({ content:
+    'html{font-size:200%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+  const firstReading = page.locator('#reading-12-2020-01-01')
+  await firstReading.press('ArrowRight')
+  await page.keyboard.press('End')
+  await page.locator('#reading-18-2020-12-30:focus').waitFor()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowDown')
+  await page.locator('#reading-12-2020-01-02:focus').waitFor()
+  assert(await page.evaluate(() => {
+    const rect = document.activeElement.closest('tr').getBoundingClientRect()
+    return rect.top >= document.querySelector('.week-table thead th').getBoundingClientRect().bottom - 1 &&
+      rect.bottom <= innerHeight + 1
+  }))
+  await enlargedTable.evaluate(style => style.remove())
   await page.locator('.week-table tbody tr').nth(160).evaluate(row => row.scrollIntoView({ block: 'center' }))
   await page.waitForFunction(() => Math.abs(document.querySelector('.week-table thead th').getBoundingClientRect().top) < 2)
   await comparisonMonth.selectOption('2020-02')
