@@ -2,6 +2,10 @@
 
 [Retour au projet](../README.md) · [Tests navigateur](../qa/README.md)
 
+## Parcourir une longue comparaison
+
+Quand le tableau des calories dépasse sept dates, « Aller au CSV et à l’impression » rejoint les commandes sous le tableau. « Retour au début du tableau » ramène au raccourci de départ. Sur les écrans suffisamment hauts, les prénoms restent visibles pendant le défilement.
+
 ## Mesures et calendrier
 
 Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl pesait 80 kg et a brûlé 240 kcal. Les 45 minutes correspondent à sa durée moyenne de séance le mercredi.

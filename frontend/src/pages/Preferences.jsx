@@ -1,5 +1,5 @@
 import { measures } from "../models/measures";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { loadDashboard } from "../services/dataProvider";
 import { comparisonCsv } from "../models/activityCsv";
@@ -110,6 +110,8 @@ const monthName = new Intl.DateTimeFormat("fr-FR", {
 
 function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
+  const skipTable = useRef(null);
+  const csvLink = useRef(null);
   const { comparisonReturn } = useOutletContext();
   const { key } = useLocation();
 
@@ -140,6 +142,7 @@ function ProfileComparison({ profiles }) {
     profiles, metric, requestedMonths.length === 1 ? requestedMonths[0] : undefined,
   );
   const dated = metric === "calories";
+  const longTable = dated && rows.length > 7;
   const coverage = sharedCount === 1 ? "jour commun" : "jours communs";
   return (
     <section className="week-compare" aria-label={axes ? title : dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
@@ -171,6 +174,11 @@ function ProfileComparison({ profiles }) {
               ))}
             </select>
           </label>
+        )}
+        {longTable && (
+          <button type="button" ref={skipTable} className="table-jump" onClick={() => csvLink.current.focus()}>
+            Aller au CSV et à l’impression ↓
+          </button>
         )}
         {dated && requestedMonths.length > 0 && !month && (
           <p role="status">Mois indisponible ou répété. Toute la période est affichée.</p>
@@ -237,7 +245,7 @@ function ProfileComparison({ profiles }) {
       )}
       {rows.length > 0 && (
         <div className="reading-actions">
-          <a className="page-link page-link-secondary"
+          <a ref={csvLink} className="page-link page-link-secondary"
             href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(rows, metric, profiles.map(profile => profile.user.id)))}`}
             download={`sportsee-comparatif-${metric}${month ? "-" + month : ""}.csv`}>
             Télécharger {exportLabel} (CSV)
@@ -245,6 +253,11 @@ function ProfileComparison({ profiles }) {
           <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>
             Imprimer le comparatif
           </button>
+          {longTable && (
+            <button type="button" className="table-jump" onClick={() => skipTable.current.focus()}>
+              Retour au début du tableau ↑
+            </button>
+          )}
         </div>
       )}
     </section>

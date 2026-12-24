@@ -197,6 +197,12 @@ module.exports = async function checkApi(page, app, checkPaper) {
 
   await page.goto(app + '/community/?mesure=calories')
   const comparisonMonth = page.getByLabel('Période comparée')
+  await page.getByRole('button', { name: /Aller au CSV/ }).press('Enter')
+  await page.locator('.week-compare a[download]:focus').waitFor()
+  await page.getByRole('button', { name: /Retour au début du tableau/ }).press('Enter')
+  await page.locator('.week-toolbar .table-jump:focus').waitFor()
+  await page.locator('.week-table tbody tr').nth(160).evaluate(row => row.scrollIntoView({ block: 'center' }))
+  await page.waitForFunction(() => Math.abs(document.querySelector('.week-table thead th').getBoundingClientRect().top) < 2)
   await comparisonMonth.selectOption('2020-02')
   await page.waitForURL(/mois=2020-02/)
   await page.reload()

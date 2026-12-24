@@ -1798,6 +1798,29 @@ body {
 .week-table td:last-child .week-track span { background: var(--accent); }
 .week-table tfoot { font-weight: 700; border-top: 2px solid currentColor; }
 .week-table tbody tr:hover { background: var(--bg-canvas); }
+.table-jump {
+  min-height: 44px;
+  padding: .5rem 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  cursor: pointer;
+}
+@media screen and (min-height: 30rem) {
+  .week-table:has(tbody tr:nth-child(8)) thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-surface);
+    box-shadow: 0 1px var(--border);
+  }
+  .week-table .reading-link { scroll-margin-block-start: 4rem; }
+}
 @media (max-width: 480px) {
   .week-table th, .week-table td { padding: 7px 3px; font-size: .78rem; }
   .week-table th:first-child { width: 2.4rem; }
