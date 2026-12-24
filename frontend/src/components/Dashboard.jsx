@@ -71,6 +71,7 @@ function Dashboard({
   targetInsights: insights,
   profileDelta = null,
   inspection = null,
+  onReportRange,
 }) {
   const [expanded, setExpanded] = useState(false);
   // WebKit can dispatch mousemove when a chart scrolls beneath a stationary
@@ -231,6 +232,7 @@ function Dashboard({
               averageMinutes={averageSessions[sessionIndex]?.sessionLength}
               activeDayIndex={activeDayIndex}
               onSelectDay={handleSelectDay}
+              onReportRange={onReportRange}
             />
           </article>
           <div className="small-panels-row">
@@ -353,6 +355,7 @@ Dashboard.propTypes = {
   targetInsights: PropTypes.object.isRequired,
   profileDelta: PropTypes.object,
   inspection: PropTypes.object,
+  onReportRange: PropTypes.func.isRequired,
 };
 
 export default Dashboard;

@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
 import { WEEKDAYS, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
@@ -41,7 +41,7 @@ function reportRange(id, sessions) {
 
 // This report stays in the entry bundle so reading, printing and export
 // work even when the optional chart bundle cannot be downloaded.
-function Readings({ data, scoreLabel, open }) {
+function Readings({ ref, data, scoreLabel, open }) {
   const { sessions } = data.activity;
   const id = data.user.id;
   const details = useRef(null);
@@ -69,6 +69,23 @@ function Readings({ data, scoreLabel, open }) {
   // its first opening so folding it cannot lose the chosen range.
   const expanded = open || Boolean(visit.saved);
   const [visited, setVisited] = useState(expanded || sessions.length <= 31);
+  // The graph uses the same chronological readings, but either endpoint
+  // can be pinned first. Keep ownership of the range and export here.
+  useImperativeHandle(ref, () => ({
+    openRange(first, last) {
+      setStart(Math.min(first, last));
+      setEnd(Math.max(first, last));
+      setVisited(true);
+      const panel = details.current;
+      panel.open = true;
+      const summary = panel.querySelector("summary");
+      summary.focus({ preventScroll: true });
+      // Long reports have no rows until React commits the first opening.
+      requestAnimationFrame(() => {
+        if (document.activeElement === summary && panel.open) panel.scrollIntoView({ block: "start" });
+      });
+    },
+  }), []);
   const filtered = start !== 0 || end !== sessions.length - 1;
   useEffect(() => {
     function rememberReport() {

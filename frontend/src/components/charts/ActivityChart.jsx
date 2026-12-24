@@ -93,7 +93,7 @@ ActivityTooltip.propTypes = {
   payload: PropTypes.arrayOf(PropTypes.shape({ dataKey: PropTypes.string, value: PropTypes.number })),
 };
 
-function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
+function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null, onReportRange }) {
   const [metric, setMetric] = useState("both");
   const [pinnedIndex, setPinnedIndex] = useState(null);
   const [wide, setWide] = useState(false);
@@ -276,15 +276,23 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
         )}
       </div>
       {chartData.length > 1 && (
-        <button type="button" className="activity-pin" disabled={!activePoint && !pinned}
-          onClick={event => {
-            setPinnedIndex(pinned ? null : resolvedDayIndex);
-            if (!pinned) {
-              event.currentTarget.closest(".activity-chart").querySelector('.day-scrub-btn[tabindex="0"]').focus();
-            }
-          }}>
-          {pinned ? "Détacher le " + pinned.fullDate : "Épingler ce jour pour comparer"}
-        </button>
+        <div className="activity-actions">
+          <button type="button" className="activity-pin" disabled={!activePoint && !pinned}
+            onClick={event => {
+              setPinnedIndex(pinned ? null : resolvedDayIndex);
+              if (!pinned) {
+                event.currentTarget.closest(".activity-chart").querySelector('.day-scrub-btn[tabindex="0"]').focus();
+              }
+            }}>
+            {pinned ? "Détacher le " + pinned.fullDate : "Épingler ce jour pour comparer"}
+          </button>
+          {pinned && activePoint && pinned !== activePoint && (
+            <button type="button" className="activity-report"
+              onClick={() => onReportRange(pinnedIndex, resolvedDayIndex)}>
+              Voir le bilan entre ces dates ↓
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -302,6 +310,7 @@ ActivityChart.propTypes = {
   ),
   activeDayIndex: PropTypes.number,
   onSelectDay: PropTypes.func,
+  onReportRange: PropTypes.func.isRequired,
 };
 
 export default memo(ActivityChart);

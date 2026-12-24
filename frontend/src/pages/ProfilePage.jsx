@@ -31,6 +31,7 @@ function ProfileDashboard({ id }) {
   }, [light]);
   // Once someone starts reading, a late bundle must not move their tables
   // or steal focus. Offer the charts when they are ready.
+  const report = useRef(null);
   const [readingKey, setReadingKey] = useState(null);
   const reading = readingKey === location.key;
   const Dashboard = light || reading ? null : charts?.default;
@@ -174,6 +175,7 @@ function ProfileDashboard({ id }) {
             <Dashboard
               key={inspection ? id + location.hash : id}
               inspection={inspection}
+              onReportRange={(first, last) => report.current.openRange(first, last)}
               firstName={firstName}
               activitySessions={targetData.activity.sessions}
               averageSessions={targetData.averageSessions.sessions}
@@ -219,6 +221,7 @@ function ProfileDashboard({ id }) {
         </section>
       )}
       {!pending && <Readings
+        ref={report}
         key={id}
         data={targetData}
         scoreLabel={targetInsights.scoreLabel}
