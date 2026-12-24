@@ -45,6 +45,7 @@ function Readings({ data, scoreLabel, open }) {
   const { sessions } = data.activity;
   const id = data.user.id;
   const details = useRef(null);
+  const nextWrite = useRef(0);
   const { key } = useLocation();
   const action = useNavigationType();
   const [visit, setVisit] = useState(() => ({ key, saved: reportRange(id, sessions), revision: 0 }));
@@ -91,9 +92,27 @@ function Readings({ data, scoreLabel, open }) {
       rememberReport();
     }
     const panel = details.current;
-    if (filtered || window.history.state?.report) rememberReport();
     panel.addEventListener("toggle", handleToggle);
-    return () => panel.removeEventListener("toggle", handleToggle);
+    // A held arrow can change a year-long report faster than WebKit
+    // permits history writes. Keep the table and export synchronous.
+    let pending;
+    if (filtered || window.history.state?.report) {
+      const now = performance.now();
+      if (nextWrite.current > now + 2400) {
+        pending = setTimeout(rememberReport, 180);
+        panel.addEventListener("focusout", rememberReport, { once: true });
+        window.addEventListener("pagehide", rememberReport, { once: true });
+      } else {
+        nextWrite.current = Math.max(now, nextWrite.current) + 400;
+        rememberReport();
+      }
+    }
+    return () => {
+      clearTimeout(pending);
+      panel.removeEventListener("toggle", handleToggle);
+      panel.removeEventListener("focusout", rememberReport);
+      window.removeEventListener("pagehide", rememberReport);
+    };
   }, [key, id, sessions, start, end, filtered]);
   return (
     <details key={visit.revision} className="page-card readings tabular" ref={details} open={expanded}>

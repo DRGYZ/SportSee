@@ -186,6 +186,15 @@ async function check(page) {
   await range.first().selectOption('5')
   assert.equal(await range.last().inputValue(), '5')
   assert.equal(await page.locator('.report-total').innerText(), '1 relevé · 162 kcal')
+  await range.first().evaluate(async select => {
+    for (let i = 0; i < 130; i++) {
+      select.value = String(i === 129 ? 4 : 1 + i % 3)
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await Promise.resolve()
+    }
+  })
+  assert.equal(await page.locator('.reading-grid time').count(), 2)
+  await page.waitForFunction(() => history.state.report?.from === '2020-07-05')
   await page.getByRole('button', { name: 'Toute la période' }).click()
   assert.equal(await page.locator('.reading-grid time').count(), 7)
   assert.equal(lines[1], '2020-07-01;80;240;45')
