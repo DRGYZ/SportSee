@@ -6,38 +6,46 @@ import { comparisonCsv } from "../models/activityCsv";
 import { compareProfiles } from "../models/compareProfiles";
 import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsights";
 
+import Jersey from "../components/Jersey";
 import { AVAILABLE_USERS } from "../models/profiles";
 
 export function Settings() {
   const { preferences, update, temporary, automaticLight } = useOutletContext();
   return (
-    <section className="page-card">
+    <section className="page-card settings">
       <title>Réglages · SportSee</title>
       <h1 className="page-title">Réglages</h1>
       <p className="page-subtitle" role="status">
         {temporary ? "Choix temporaires, stockage indisponible." : "Vos choix sont enregistrés dans ce navigateur."}
       </p>
-      <label className="view-choice">Profil à l’ouverture et pour les raccourcis
+      <label className="profile-choice">
+        <Jersey number={preferences.profile} />
+        <span>Profil par défaut</span>
         <select value={preferences.profile} onChange={event => update({ profile: event.target.value })}>
           {AVAILABLE_USERS.map(user => (
             <option key={user.id} value={user.id}>{user.name}</option>
           ))}
         </select>
       </label>
+      <h2>Affichage du bilan</h2>
       <label className="view-choice">
         <input type="checkbox" checked={preferences.tables}
           onChange={event => update({ tables: event.target.checked })} />
-        Ouvrir les tableaux de données sous les graphiques
+        <span>Ouvrir les tableaux
+          <small>Afficher les données sous les graphiques dès l’ouverture.</small>
+        </span>
       </label>
       <label className="view-choice">
-        <input id="light-mode" type="checkbox" checked={preferences.light}
+        <input id="light-mode" aria-describedby="light-source" type="checkbox" checked={preferences.light}
           onChange={event => update({ light: event.target.checked })} />
-        Mode léger · Charger les graphiques uniquement sur demande
+        <span>Mode léger
+          <small>Afficher les tableaux seuls. Charger les graphiques sur demande.</small>
+        </span>
       </label>
       <div className="light-source">
-        <p role="status">{automaticLight
+        <p id="light-source" role="status">{automaticLight
           ? `Choix automatique · Économie de données ${preferences.light ? "activée" : "non signalée"} par le navigateur.`
-          : "Choix manuel · Le réglage du navigateur est ignoré."}</p>
+          : "Choix manuel"}</p>
         <button type="button" hidden={automaticLight} onClick={() => {
           document.getElementById("light-mode").focus();
           update({ light: undefined });
