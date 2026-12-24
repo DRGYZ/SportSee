@@ -20,13 +20,13 @@ Si plusieurs dates tombent un mercredi, revenir au mercredi sur la courbe des s�
 
 Les durées moyennes décrivent une semaine type. Par exemple, pour Karl, les cinq jours actifs cumulent 208 minutes de moyennes, soit 41,6 minutes par jour actif. Le détail des séances effectuées aux dates des pesées reste inconnu.
 
-Les moyennes sont arrondies au dixième à l’affichage. La comparaison des performances calcule la différence des moyennes avant de l’arrondir. Les axes ex æquo figurent ensemble sous le radar.
+Les moyennes sont arrondies au dixième à l’affichage. La comparaison des performances calcule la différence des moyennes avant de l’arrondir. Le radar indique le score de chaque qualité à côté de son nom. Les axes ex æquo figurent ensemble sous le radar.
 
 L’âge est facultatif. Une valeur négative ou fractionnaire est ignorée. Les mesures sont des nombres ou des chaînes décimales avec un point. Une date dans un tableau ou une mesure écrite en hexadécimal déclenche une erreur avec possibilité de réessayer.
 
 Les mesures décimales de l’API gardent leur précision à l’affichage (jusqu’à dix décimales, avec une virgule). Les sommes sont calculées avant tout arrondi. La dépense quotidienne moyenne reste arrondie à la kilocalorie et la durée moyenne par jour actif au dixième de minute.
 
-Le score affiche 100 % uniquement si l’objectif est atteint. Si les performances ne permettent pas de tracer un radar lisible, des barres indiquent chaque valeur sur une échelle commune.
+Le score affiche 100 % uniquement si l’objectif est atteint. Pour les axes personnalisés de l’API ou les scores trop longs pour le radar, des barres indiquent chaque valeur sur une échelle commune.
 
 Sous « Activité quotidienne », choisissez « Poids (kg) » ou « Calories (kcal) » pour isoler les barres et lire la graduation correspondante. « Les deux » superpose les deux échelles distinctes, avec les graduations du poids à droite. Chaque série conserve son échelle sur toutes les pages du profil. La date sélectionnée, le tableau et les exports restent inchangés.
 

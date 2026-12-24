@@ -208,12 +208,25 @@ async function check(page) {
   await page.emulateMedia({ media: 'screen' })
   assert.equal(await page.locator('.keydata-bar').count(), 3)
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
+  const radar = page.locator('.performance-radar-chart')
+  await radar.locator('text tspan').first().waitFor()
+  assert.equal(await radar.getAttribute('aria-label'),
+    'Intensité 90, Vitesse 200, Force 50, Endurance 140, Énergie 120, Cardio 80')
+  assert.deepEqual(await radar.locator('text tspan').allTextContents(), ['90', '200', '50', '140', '120', '80'])
   const spacing = await page.addStyleTag({ content:
     'html{font-size:150%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
   await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '24px')
   for (const selector of ['.top-header', '.reading-grid', '.macro-cards-list', '.profile-switcher']) {
     assert(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), selector)
   }
+  assert(await radar.evaluate(chart => {
+    const bounds = chart.getBoundingClientRect()
+    return [...chart.querySelectorAll('text')].every(tick => {
+      const rect = tick.getBoundingClientRect()
+      return rect.left >= bounds.left && rect.right <= bounds.right &&
+        rect.top >= bounds.top && rect.bottom <= bounds.bottom
+    })
+  }))
   await spacing.evaluate(el => el.remove())
   const activity = page.locator('.day-scrubber-group button[tabindex="0"]')
   const session = page.locator('.session-days button[tabindex="0"]')
