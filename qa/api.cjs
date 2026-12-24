@@ -37,6 +37,10 @@ module.exports = async function checkApi(page, app, checkPaper) {
         calories: 30 + i % 20,
       }))
     }
+    if (scenario === 'custom' && metric === 'performance') {
+      data.kind[1] = 'WWWWWWWWWW'
+      data.data.find(row => row.kind === 1).value = 121.34
+    }
     if (scenario === 'empty') {
       if (data.sessions) data.sessions = []
       if (data.data) data.data = []
@@ -112,16 +116,18 @@ module.exports = async function checkApi(page, app, checkPaper) {
       const plot = document.querySelector('.activity-plot')
       return plot.scrollWidth > plot.clientWidth
     })
-    await active.press('End')
-    await active.press('ArrowLeft')
-    // WebKit can pan a newly mounted group after it has given focus.
-    await page.waitForFunction(() => {
-      const button = document.querySelector('.dated-days button:focus')
-      if (!button) return false
-      const bounds = button.closest('.activity-plot').getBoundingClientRect()
-      const box = button.getBoundingClientRect()
-      return box.left >= bounds.left - 1 && box.right <= bounds.right + 1
-    })
+    // Cross the page boundary in both directions. Focus alone can
+    // succeed while leaving the active date outside the visible plot.
+    for (const key of ['Home', 'End', 'ArrowLeft', 'Home', 'End', 'ArrowLeft']) {
+      await active.press(key)
+      await page.waitForFunction(() => {
+        const button = document.querySelector('.dated-days button:focus')
+        if (!button) return false
+        const bounds = button.closest('.activity-plot').getBoundingClientRect()
+        const box = button.getBoundingClientRect()
+        return box.left >= bounds.left - 1 && box.right <= bounds.right + 1
+      })
+    }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await bigger.evaluate(style => style.remove())
     await active.press('Home')
@@ -171,6 +177,13 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await spark.locator('polyline').count(), 1)
   assert.deepEqual(await spark.locator('circle').evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('cx')))), [19.2, 80])
   assert.deepEqual(await page.locator('.dated-days button').allTextContents(), ['01 juil', '02 juil', '06 juil'])
+
+  scenario = 'custom'
+  await page.goto(app + '/user/12/?fixture=custom#performance')
+  const custom = page.locator('.performance-list div').filter({ hasText: 'WWWWWWWWWW' })
+  await custom.waitFor()
+  assert.equal(await custom.locator('dd').innerText(), '121,34')
+  assert(await custom.evaluate(row => row.scrollWidth <= row.clientWidth))
 
   scenario = 'partial'
   await page.goto(app + '/user/12/')

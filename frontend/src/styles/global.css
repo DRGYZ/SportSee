@@ -778,6 +778,9 @@ body {
 .activity-plot .day-scrub-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .activity-plot > div { min-width: calc(10rem + 42px); }
 .activity-plot:has(.dated-days) > div { min-width: calc(13rem + 42px); }
+/* A final page with one date needs no seven-column minimum. Keep its
+   single bar pair and focused button centred even at double text size. */
+.activity-plot:has(.dated-days button:only-child) > div { min-width: 0; }
 
 .activity-scrubber-row {
   margin-bottom: 12px;

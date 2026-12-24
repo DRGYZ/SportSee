@@ -1,6 +1,14 @@
 import React, { useLayoutEffect, useRef } from "react";
 import PropTypes from "prop-types";
 
+// A newly mounted week may still be outside a horizontally scrolling
+// plot after focus() in WebKit. Align only the edges that are clipped.
+function focusDay(group) {
+  const button = group.querySelector('[tabindex="0"]');
+  button?.focus({ preventScroll: true });
+  button?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+}
+
 export default function DayPicker({ label, days, selected, pinned, onSelect, className, pageSize = days.length }) {
   const offset = Math.floor(Math.max(0, selected) / pageSize) * pageSize;
   const group = useRef(null);
@@ -11,7 +19,7 @@ export default function DayPicker({ label, days, selected, pinned, onSelect, cla
   useLayoutEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
-    group.current.querySelector('[tabindex="0"]')?.focus();
+    focusDay(group.current);
   }, [selected]);
 
   function navigate(event, index) {
@@ -26,7 +34,7 @@ export default function DayPicker({ label, days, selected, pinned, onSelect, cla
     event.preventDefault();
     if (next === selected) {
       // Hover can change the selection without moving keyboard focus.
-      group.current.querySelector('[tabindex="0"]')?.focus();
+      focusDay(group.current);
       return;
     }
     moveFocus.current = true;
