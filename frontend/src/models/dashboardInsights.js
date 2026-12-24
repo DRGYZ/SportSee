@@ -378,6 +378,13 @@ export function activitySummary(rows) {
     `Écart de poids ${fmtSigned(last.kilogram - first.kilogram, "kg")}`;
 }
 
+// The reference can be later than the inspected day. Preserve that
+// direction and compare only measurements recorded on those dates.
+export function activityDifference(reference, current) {
+  return fmtSigned(current.kilogram - reference.kilogram, "kg") + " · " +
+    fmtSigned(current.calories - reference.calories, "kcal");
+}
+
 function pointGap(difference) {
   const value = Number(difference.toFixed(10));
   if (value !== 0 && tenth.format(Math.abs(value)) === "0") {

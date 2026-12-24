@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { activitySpan, activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
+import { activityDifference, activitySpan, activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
 const PAGE_SIZE = 7;
 
@@ -95,6 +95,7 @@ ActivityTooltip.propTypes = {
 
 function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
   const [metric, setMetric] = useState("both");
+  const [pinnedIndex, setPinnedIndex] = useState(null);
   const [wide, setWide] = useState(false);
   const dual = wide && metric === "both";
   const leftAxis = dual ? 72 : 0;
@@ -111,6 +112,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
       ? activeDayIndex
       : maxDayIndex;
   const activePoint = chartData[resolvedDayIndex];
+  const pinned = chartData[pinnedIndex];
   const page = Math.floor(Math.max(0, resolvedDayIndex) / PAGE_SIZE);
   const offset = page * PAGE_SIZE;
   const visible = chartData.slice(offset, offset + PAGE_SIZE);
@@ -252,6 +254,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
           className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
           label="Inspecter un jour avec les flèches gauche et droite"
           selected={resolvedDayIndex}
+          pinned={pinnedIndex}
           onSelect={onSelectDay}
           days={days}
         />
@@ -264,7 +267,25 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             <span>Durée moyenne ce jour de la semaine <b>{averageMinutes == null ? "—" : `${formatMeasure(averageMinutes)} min`}</b></span>
           </>
         ) : "Aucun relevé d’activité pour le jour sélectionné."}
+        {pinned && activePoint && (
+          <span className="activity-difference">
+            {pinned === activePoint ? "Choisissez un autre jour pour voir les écarts." : (
+              <>Écart par rapport au {pinned.fullDate} <b>{activityDifference(pinned, activePoint)}</b></>
+            )}
+          </span>
+        )}
       </div>
+      {chartData.length > 1 && (
+        <button type="button" className="activity-pin" disabled={!activePoint && !pinned}
+          onClick={event => {
+            setPinnedIndex(pinned ? null : resolvedDayIndex);
+            if (!pinned) {
+              event.currentTarget.closest(".activity-chart").querySelector('.day-scrub-btn[tabindex="0"]').focus();
+            }
+          }}>
+          {pinned ? "Détacher le " + pinned.fullDate : "Épingler ce jour pour comparer"}
+        </button>
+      )}
     </div>
   );
 }

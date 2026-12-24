@@ -6,6 +6,7 @@ import { adaptUserActivity } from "./activityAdapter.js";
 import { adaptUserAverageSessions } from "./averageSessionsAdapter.js";
 import { adaptUserPerformance } from "./performanceAdapter.js";
 import {
+  activityDifference,
   computeDashboardInsights,
   computeMacroShares,
   computeProfileDelta,
@@ -347,4 +348,12 @@ test("weight runs use calendar offsets, break at gaps and keep isolated readings
   assert.deepEqual(weightRuns([]), []);
   assert.equal(activitySpan([]), 0);
   assert.equal(activitySpan(rows.slice(0, 1)), 1);
+});
+
+test("activity differences use the pinned day as the baseline in either direction", () => {
+  const first = { kilogram: 80.25, calories: 240.2 };
+  const last = { kilogram: 76, calories: 390.3 };
+  assert.equal(activityDifference(first, last), "-4,25 kg · +150,1 kcal");
+  assert.equal(activityDifference(last, first), "+4,25 kg · -150,1 kcal");
+  assert.equal(activityDifference(first, first), "0 kg · 0 kcal");
 });

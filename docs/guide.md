@@ -14,6 +14,8 @@ En vue combinée sur grand écran, lisez les barres noires en kilogrammes à gau
 
 Les boutons sous les barres d’activité et le sélecteur des sessions permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.
 
+Pour comparer deux dates, choisissez le 1er juillet et activez « Épingler ce jour pour comparer ». Sélectionnez le 7 juillet. Le tableau de bord indique −4 kg et +150 kcal par rapport au 1er juillet. Les durées de séance sont des moyennes par jour de semaine, elles ne participent pas au calcul. « Détacher » efface la référence.
+
 Si plusieurs dates tombent un mercredi, revenir au mercredi sur la courbe des séances retrouve le dernier mercredi consulté dans le profil.
 
 Les durées moyennes décrivent une semaine type. Par exemple, pour Karl, les cinq jours actifs cumulent 208 minutes de moyennes, soit 41,6 minutes par jour actif. Le détail des séances effectuées aux dates des pesées reste inconnu.
