@@ -78,7 +78,7 @@ Les deux radars de démonstration utilisent la même échelle de 0 à 250 points
 
 Dans Communauté, « Performance » compare les axes du radar à échelle commune. Les axes sont rapprochés par nom, indépendamment de la casse, des espaces doublés ou de la représentation Unicode des accents, même si les réponses de l’API sont ordonnées différemment. Un tiret indique un score absent, distinct du zéro. Ouvrez un score pour retrouver sa valeur soulignée sur le profil. Le lien conserve le nom de la qualité, par exemple `user/12/#performance:Force`. Si cette qualité a disparu, le profil le signale. Les points des différentes aptitudes ne sont pas cumulés. Le lien `community/?mesure=performance` ouvre aussi ce tableau imprimable et exportable en CSV.
 
-« Imprimer le comparatif » reprend la mesure choisie, les prénoms et les totaux des jours communs. Les deux colonnes se distinguent même en noir et blanc.
+« Imprimer le comparatif » reprend la mesure choisie, les prénoms et les totaux des jours communs. Les deux colonnes se distinguent même en noir et blanc. Sur plusieurs pages, les prénoms figurent en haut de chaque feuille et le total de la période apparaît une seule fois, à la fin du tableau.
 
 Sous le comparatif, téléchargez la mesure affichée en CSV. Les colonnes indiquent les numéros de profil. Pour retrouver les totaux affichés, filtrez « Jour commun » sur « Oui ». Une cellule vide indique une valeur absente, 0 une mesure enregistrée.
 

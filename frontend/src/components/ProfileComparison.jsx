@@ -145,7 +145,7 @@ export default function ProfileComparison({ profiles }) {
         </div>
       )}
       {!rows.length ? <p role="status">{axes ? "Aucun score enregistré." : dated ? "Aucune dépense enregistrée." : "Aucune durée enregistrée."}</p> : (
-        <table className="week-table tabular" data-measure={metric}>
+        <table className={`week-table tabular${longTable ? " long-calendar" : ""}`} data-measure={metric}>
           <caption>
             {axes ? (
               <strong>{sharedCount} {sharedCount === 1 ? "axe commun" : "axes communs"}. </strong>

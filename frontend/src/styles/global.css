@@ -2107,6 +2107,25 @@ body {
   .week-toolbar, .comparison-gap, .week-help { display: none; }
   .week-table { font-size: 11pt; }
   .week-table tr { break-inside: avoid; }
+  /* A repeated footer looks like a subtotal for each printed page. */
+  .week-table tfoot { display: table-row-group; break-before: avoid; }
+  .week-table tbody tr:last-child { break-after: avoid; }
+  .week-table :is(th, td) { overflow-wrap: anywhere; }
+  .week-table.long-calendar {
+    font-size: 10pt;
+    line-height: 1.25;
+  }
+  .week-table.long-calendar :is(th, td) {
+    padding-block: 2.25pt;
+  }
+  .week-table.long-calendar time { display: inline; margin-left: .5em; font-size: inherit; }
+  .week-table.long-calendar .reading-link { display: inline; padding: 0; }
+  .week-table.long-calendar .week-track {
+    float: left;
+    width: 48%;
+    margin: .45em .5em 0 0;
+  }
+  .week-table.long-calendar th:first-child { width: 31%; }
   .week-table th:first-child { width: 25%; }
   .week-table .reading-link { color: black; text-decoration: none; }
   .week-track span { height: 0; border-top: 4pt solid black; }
