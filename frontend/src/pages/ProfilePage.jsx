@@ -10,7 +10,7 @@ import { loadDashboard } from "../services/dataProvider";
 
 const isDebugEnabled = import.meta.env.VITE_DEBUG === "true";
 function ProfileDashboard({ id }) {
-  const { preferences } = useOutletContext();
+  const { preferences, setMissingId } = useOutletContext();
   // Fetch charts and readings independently. A missing chart bundle should
   // not prevent the visitor from reading, printing or exporting the data.
   const location = useLocation();
@@ -40,6 +40,7 @@ function ProfileDashboard({ id }) {
     loadDashboard(id, controller.signal).then(
       (dashboard) => {
         if (!controller.signal.aborted) {
+          setMissingId(null);
           setErrorState(null);
           setDashState((prev) => {
             const nextPrevious =
@@ -52,12 +53,13 @@ function ProfileDashboard({ id }) {
       },
       (failure) => {
         if (!controller.signal.aborted) {
+          setMissingId(failure.status === 404 ? id : null);
           setErrorState({ failure, failedId: id });
         }
       },
     );
     return () => controller.abort();
-  }, [id, attempt]);
+  }, [id, attempt, setMissingId]);
 
   const targetData = dashState.current;
 

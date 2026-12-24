@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatch } from "react-router-dom";
+import { AVAILABLE_USERS } from "../models/profiles";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 
@@ -60,7 +61,12 @@ function AppLayout() {
       setSettings({ ...next, temporary: true });
     }
   }
-  const currentUserId = useMatch("/user/:id")?.params.id ?? preferences.profile;
+  const [missingId, setMissingId] = useState(null);
+  const routeId = useMatch("/user/:id")?.params.id;
+  // Keep the failed URL visible, but offer a working route out of a 404.
+  const currentUserId = routeId && routeId === missingId
+    ? (preferences.profile === routeId ? AVAILABLE_USERS.find(user => user.id !== routeId).id : preferences.profile)
+    : routeId ?? preferences.profile;
   return (
     <div className="app-shell">
       <button type="button" className="skip-link" onClick={() => main.current.focus()}>
@@ -70,7 +76,7 @@ function AppLayout() {
       <div className="body-shell">
         <Sidebar userId={currentUserId} />
         <main className="main-content" ref={main} tabIndex={-1}>
-          <Outlet context={{ preferences, update, temporary, comparisonReturn }} />
+          <Outlet context={{ preferences, update, temporary, comparisonReturn, setMissingId, automaticLight: saved.light === undefined }} />
         </main>
       </div>
     </div>

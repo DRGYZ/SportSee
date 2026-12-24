@@ -387,6 +387,11 @@ async function check(page) {
   }, base + '/user/0xc')
   await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
   assert.equal(await page.locator('.day-summary').count(), 0)
+  assert.equal(await page.locator('.top-nav a[href$="/user/18"]').count(), 1)
+  assert.equal(await page.locator('.left-sidebar a[href*="/user/18#"]').count(), 4)
+  await page.locator('.left-sidebar a[href$="#activity"]').click()
+  await page.locator('#activity:focus').waitFor()
+  assert.match(await page.locator('main').innerText(), /Cecilia/)
 
   for (const query of ['mesure=unknown', 'mesure=performance&mesure=calories']) {
     await page.goto(origin + base + '/community/?' + query)
@@ -422,6 +427,14 @@ async function check(page) {
   assert(!await lightMode.isChecked())
   await page.locator('.view-choice ~ a').click()
   await page.locator('#activity').waitFor()
+
+  await page.goto(saving)
+  await page.getByRole('button', { name: 'Suivre le navigateur' }).click()
+  await page.getByText(/Choix automatique/).waitFor()
+  await page.locator('#light-mode:focus').waitFor()
+  assert(await lightMode.isChecked())
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('sportsee-view'))),
+    { profile: '12', tables: true })
 
   // A cold lightweight profile must not request the chart chunk.
   await page.goto(origin + base + '/settings/')

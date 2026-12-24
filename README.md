@@ -24,7 +24,7 @@ Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl 
 
 ![Activité de Karl du 1er au 7 juillet 2020, premier jour sélectionné](docs/screenshots/activite.png)
 
-Passez dans **Communauté** et comparez les calories des deux profils. Ouvrez la valeur d’un jour pour retrouver le graphique correspondant. Le mode léger des Réglages permet de consulter les tableaux sans télécharger les graphiques.
+Passez dans **Communauté** et comparez les calories des deux profils. Ouvrez la valeur d’un jour pour retrouver le graphique correspondant. Le mode léger des Réglages permet de consulter les tableaux sans télécharger les graphiques. « Suivre le navigateur » rétablit la détection automatique de l’économie de données sans modifier le profil ni les tableaux.
 
 Le [guide des mesures](docs/guide.md) explique le calcul des moyennes, les jours manquants, les exports CSV et le branchement sur l’API Express.
 

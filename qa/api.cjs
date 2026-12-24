@@ -198,4 +198,5 @@ module.exports = async function checkApi(page, app, checkPaper) {
   scenario = 'missing'
   await page.goto(app + '/user/18/')
   await page.getByRole('heading', { name: 'Profil introuvable' }).waitFor()
+  assert.equal(await page.locator('.left-sidebar a[href*="/user/12#"]').count(), 4)
 }

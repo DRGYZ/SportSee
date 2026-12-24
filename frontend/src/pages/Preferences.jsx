@@ -9,7 +9,7 @@ import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsi
 import { AVAILABLE_USERS } from "../models/profiles";
 
 export function Settings() {
-  const { preferences, update, temporary } = useOutletContext();
+  const { preferences, update, temporary, automaticLight } = useOutletContext();
   return (
     <section className="page-card">
       <title>Réglages · SportSee</title>
@@ -30,10 +30,21 @@ export function Settings() {
         Ouvrir les tableaux de données sous les graphiques
       </label>
       <label className="view-choice">
-        <input type="checkbox" checked={preferences.light}
+        <input id="light-mode" type="checkbox" checked={preferences.light}
           onChange={event => update({ light: event.target.checked })} />
         Mode léger · Charger les graphiques uniquement sur demande
       </label>
+      <div className="light-source">
+        <p role="status">{automaticLight
+          ? `Choix automatique · Économie de données ${preferences.light ? "activée" : "non signalée"} par le navigateur.`
+          : "Choix manuel · Le réglage du navigateur est ignoré."}</p>
+        <button type="button" hidden={automaticLight} onClick={() => {
+          document.getElementById("light-mode").focus();
+          update({ light: undefined });
+        }}>
+          Suivre le navigateur
+        </button>
+      </div>
       <Link className="page-link" to={`/user/${preferences.profile}`}>Voir mon profil</Link>
     </section>
   );
