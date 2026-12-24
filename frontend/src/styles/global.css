@@ -2207,7 +2207,13 @@ body {
 
 @media screen and (pointer: coarse) {
   .activity-period select, .report-period select { font-size: max(1rem, 16px); }
-  .brand-link, .page-link { min-height: 44px; }
+  .brand-link, .page-link, .profile-tab, .day-scrub-btn { min-height: 44px; }
+  .top-nav-link {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
   .readings summary { padding-block: .75rem; }
   .reading-link {
     display: flex;

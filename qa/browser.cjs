@@ -833,6 +833,24 @@ async function checkTouch(page) {
   await page.locator('#sessions:focus').waitFor()
   assert(await page.locator('.report-period select').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16))
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Lun.*30 min/)
+
+  // A tablet keeps touch input when the dashboard switches to desktop columns.
+  for (const width of [840, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 820 })
+    const controls = page.locator('.top-nav-link, .profile-tab, .day-scrub-btn')
+    assert(await controls.evaluateAll(items => items.every(el => el.offsetHeight >= 44)))
+    const days = page.locator('.session-days button')
+    await days.last().tap()
+    await page.waitForFunction(() => {
+      const button = document.querySelector('.session-days button:last-child.is-active')
+      const point = document.querySelector('.session-point circle, circle.session-point')
+      if (!button || !point) return false
+      const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2
+      return Math.abs(center(button) - center(point)) < 2
+    })
+    await days.first().tap()
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
 }
 
 async function run() {
