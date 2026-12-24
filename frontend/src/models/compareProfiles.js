@@ -17,7 +17,7 @@ function readings(profile, metric, labels) {
 
 // Energy readings are keyed by calendar date, averages by weekday and
 // performance by localized axis name, independent of each feed's order.
-export function compareProfiles(profiles, metric) {
+export function compareProfiles(profiles, metric, requestedMonth) {
   const axes = metric === "performance";
   const dated = metric === "calories";
   const labels = new Map();
@@ -32,6 +32,11 @@ export function compareProfiles(profiles, metric) {
     if (dated) keys = [...new Set(values.flatMap(map => [...map.keys()]))].sort();
     else keys = values.some(map => map.size) ? DAY_FULL_LABELS.map((_, index) => index + 1) : [];
   }
+  // Use the union of both calendars. A month with a single athlete still
+  // has readings to inspect, even though no shared total can be shown.
+  const months = dated ? [...new Set(keys.map(date => date.slice(0, 7)))] : [];
+  const month = months.includes(requestedMonth) ? requestedMonth : "";
+  if (month) keys = keys.filter(date => date.startsWith(month + "-"));
   const rows = keys.map(key => ({
     label: axes ? labels.get(key) : DAY_FULL_LABELS[(dated ? activityWeekday(key) : key) - 1],
     date: dated ? key : null,
@@ -43,5 +48,5 @@ export function compareProfiles(profiles, metric) {
   const totals = axes ? null : profiles.map((_, index) => shared.length
     ? shared.reduce((sum, row) => sum + row.values[index], 0)
     : null);
-  return { rows, maximum, sharedCount: shared.length, totals };
+  return { rows, maximum, sharedCount: shared.length, totals, months, month };
 }

@@ -104,6 +104,10 @@ const calendarDate = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
 
+const monthName = new Intl.DateTimeFormat("fr-FR", {
+  month: "long", year: "numeric", timeZone: "UTC",
+});
+
 function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
   const { comparisonReturn } = useOutletContext();
@@ -123,19 +127,24 @@ function ProfileComparison({ profiles }) {
   const metric = invalidMeasure ? "minutes" : requested[0] ?? "minutes";
   const { unit, title, column, exportLabel } = measures[metric];
   const axes = metric === "performance";
-  function setMetric(nextMetric) {
+  function setMetric(nextMetric, month = "") {
     const next = new URLSearchParams(params);
     if (nextMetric !== "minutes") next.set("mesure", nextMetric);
     else next.delete("mesure");
+    if (month) next.set("mois", month);
+    else next.delete("mois");
     setParams(next, { replace: true });
   }
-  const { rows, maximum, sharedCount, totals } = compareProfiles(profiles, metric);
+  const requestedMonths = params.getAll("mois");
+  const { rows, maximum, sharedCount, totals, months, month } = compareProfiles(
+    profiles, metric, requestedMonths.length === 1 ? requestedMonths[0] : undefined,
+  );
   const dated = metric === "calories";
   const coverage = sharedCount === 1 ? "jour commun" : "jours communs";
   return (
     <section className="week-compare" aria-label={axes ? title : dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
       <div className="report-heading">
-        <h1>SportSee · {title}</h1>
+        <h1>SportSee · {title}{month && " · " + monthName.format(new Date(month + "-01"))}</h1>
       </div>
       {invalidMeasure && (
         <p className="week-help" role="status">
@@ -148,11 +157,24 @@ function ProfileComparison({ profiles }) {
         <div className="profile-switcher" role="group" aria-label="Mesure">
           {Object.entries(measures).map(([key, { label }]) => (
             <button type="button" className={`profile-tab${metric === key ? " is-active" : ""}`}
-              key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+              key={key} aria-pressed={metric === key} onClick={() => setMetric(key, key === metric ? month : "")}>
               {label}
             </button>
           ))}
         </div>
+        {dated && (months.length > 1 || requestedMonths.length > 0) && (
+          <label className="comparison-period">Période comparée
+            <select value={month} onChange={event => setMetric(metric, event.target.value)}>
+              <option value="">Toute la période</option>
+              {months.map(value => (
+                <option key={value} value={value}>{monthName.format(new Date(value + "-01"))}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {dated && requestedMonths.length > 0 && !month && (
+          <p role="status">Mois indisponible ou répété. Toute la période est affichée.</p>
+        )}
       </div>
       {!rows.length ? <p role="status">{axes ? "Aucun score enregistré." : dated ? "Aucune dépense enregistrée." : "Aucune durée enregistrée."}</p> : (
         <table className="week-table tabular" data-measure={metric}>
@@ -217,7 +239,7 @@ function ProfileComparison({ profiles }) {
         <div className="reading-actions">
           <a className="page-link page-link-secondary"
             href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv(rows, metric, profiles.map(profile => profile.user.id)))}`}
-            download={`sportsee-comparatif-${metric}.csv`}>
+            download={`sportsee-comparatif-${metric}${month ? "-" + month : ""}.csv`}>
             Télécharger {exportLabel} (CSV)
           </a>
           <button type="button" className="page-link page-link-secondary" onClick={() => window.print()}>
@@ -236,7 +258,7 @@ export function Community() {
     <section className="page-card">
       <title>Communauté · SportSee</title>
       <p className="page-kicker">Communauté</p>
-      <h1 className="page-title">La semaine des athlètes</h1>
+      <h1 className="page-title">Comparer les athlètes</h1>
       <p className="page-subtitle">Comparez les durées moyennes par jour de semaine, les calories brûlées à chaque date et les scores par axe.</p>
       {first.data && second.data && <ProfileComparison profiles={[first.data, second.data]} />}
       <div className="profile-picker"><Member {...first} /><Member {...second} /></div>

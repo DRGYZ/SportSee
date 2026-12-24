@@ -1666,7 +1666,7 @@ body {
 }
 .profile-choice .jersey { grid-row: span 2; align-self: center; width: 100%; }
 .profile-choice:has(option[value="12"]:checked) .jersey { color: var(--bg-dark-card); }
-.profile-choice select {
+.profile-choice select, .comparison-period select {
   max-width: 100%;
   width: 18rem;
   min-height: 44px;
@@ -1762,6 +1762,7 @@ body {
   border-radius: var(--radius-lg);
 }
 .week-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.comparison-period { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-width: 0; font-weight: 600; }
 .week-toolbar .profile-tab { justify-content: center; white-space: normal; }
 .week-toolbar .profile-switcher { flex-wrap: wrap; }
 .week-table[data-measure="performance"] th:first-child { width: 32%; overflow-wrap: anywhere; }

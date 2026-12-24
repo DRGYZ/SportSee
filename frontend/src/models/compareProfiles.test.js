@@ -86,3 +86,17 @@ test("empty session feeds offer no export while a single measured zero preserves
   assert.deepEqual(rows[0].values, [null, 0]);
   assert.equal(sharedCount, 0);
 });
+
+test("monthly comparisons align the union of dates before computing shared totals and scale", () => {
+  const members = [0, 1].map(i => ({ activity: { sessions: [
+    { day: "2020-02-29", calories: 100 * i },
+    { day: i ? "2020-03-01" : "2020-01-31", calories: 560 },
+  ] } }));
+  const feb = compareProfiles(members, "calories", "2020-02");
+  assert.deepEqual(feb.months, ["2020-01", "2020-02", "2020-03"]);
+  assert.deepEqual(feb.rows.map(row => row.date), ["2020-02-29"]);
+  assert.deepEqual(feb.totals, [0, 100]);
+  assert.equal(feb.maximum, 100);
+  assert.equal(compareProfiles(members, "calories", "2020-01").sharedCount, 0);
+  assert.equal(compareProfiles(members, "calories", "2020-04").rows.length, 3);
+});

@@ -46,6 +46,8 @@ Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le
 
 Après avoir ouvert une mesure depuis Communauté, le bouton Retour du navigateur vous ramène à la cellule consultée.
 
+Si les pesées couvrent plusieurs mois, choisissez « Calories brûlées » puis « Période comparée ». Le tableau, son échelle, le CSV et l’impression se limitent au mois choisi. Le paramètre `mois=2020-02` permet par exemple de retrouver février 2020 si le flux contient ces dates. Un mois inconnu ou répété rétablit la période complète avec un avertissement.
+
 Le total de la comparaison ne retient que les jours renseignés pour les deux profils. Une journée à zéro compte. Les chiffres des fiches individuelles couvrent toutes les données du profil.
 
 Au-delà de sept relevés, choisissez la période au-dessus du graphique d’activité. Les flèches passent d’une période à l’autre, Début et Fin rejoignent les deux extrémités de l’historique. Les échelles restent fixes et le tableau conserve toutes les dates.
