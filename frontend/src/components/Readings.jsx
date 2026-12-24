@@ -42,7 +42,7 @@ function reportRange(id, sessions) {
 
 // This report stays in the entry bundle so reading, printing and export
 // work even when the optional chart bundle cannot be downloaded.
-function Readings({ ref, data, scoreLabel, open, pending }) {
+function Readings({ ref, activityChart, data, scoreLabel, open, pending }) {
   const { sessions } = data.activity;
   const id = data.user.id;
   const details = useRef(null);
@@ -171,6 +171,7 @@ function Readings({ ref, data, scoreLabel, open, pending }) {
         <summary>Consulter les chiffres des graphiques</summary>
         {(expanded || visited) && <ReportContent
           data={data} scoreLabel={scoreLabel}
+          activityChart={activityChart}
           start={start} end={end} setStart={setStart} setEnd={setEnd}
         />}
       </details>
@@ -211,7 +212,7 @@ function PreviousPeriod({ sessions, start, end }) {
   );
 }
 
-function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
+function ReportContent({ activityChart, data, scoreLabel, start, end, setStart, setEnd }) {
   const { sessions } = data.activity;
   const filtered = start !== 0 || end !== sessions.length - 1;
   const recent = recentWeekStart(sessions);
@@ -267,6 +268,12 @@ function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
               Toute la période
             </button>
           </div>
+          {activityChart && (
+            <button type="button" className="page-link page-link-secondary inspect-range"
+              onClick={() => activityChart.current.inspectRange(start, end)}>
+              {start === end ? "Voir ce jour sur le graphique ↑" : "Épingler le début et voir la fin sur le graphique ↑"}
+            </button>
+          )}
           <p>Les moyennes par jour, les performances et la nutrition restent inchangées.</p>
           {filtered && <PreviousPeriod sessions={sessions} start={start} end={end} />}
         </div>

@@ -71,6 +71,7 @@ function Dashboard({
   targetInsights: insights,
   profileDelta = null,
   inspection = null,
+  activityChart,
   onReportRange,
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -237,6 +238,7 @@ function Dashboard({
         <div className="charts-column" onMouseMoveCapture={ignoreStationary}>
           <article tabIndex={-1} id="activity" className="panel panel-activity anchor-section" aria-label="Graphique d’activité quotidienne">
             <ActivityChart
+              ref={activityChart}
               firstName={firstName}
               sessions={activitySessions}
               averageMinutes={averageSessions[sessionIndex]?.sessionLength}
@@ -366,6 +368,7 @@ Dashboard.propTypes = {
   targetInsights: PropTypes.object.isRequired,
   profileDelta: PropTypes.object,
   inspection: PropTypes.object,
+  activityChart: PropTypes.object.isRequired,
   onReportRange: PropTypes.func.isRequired,
 };
 

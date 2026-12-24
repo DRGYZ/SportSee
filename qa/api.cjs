@@ -317,6 +317,13 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await month.inputValue(), '2020-02')
   assert.equal(await page.locator('.readings a[download]').getAttribute('download'),
     'sportsee-12-2020-02-01_2020-02-29.csv')
+  await page.locator('.inspect-range').press('Enter')
+  await page.locator('#activity .day-scrub-btn:focus[aria-pressed=true]').waitFor()
+  assert.match(await page.locator('.day-summary strong').innerText(), /29\/02\/2020/)
+  assert.match(await page.locator('.activity-pin').innerText(), /01\/02\/2020/)
+  await page.locator('.activity-report').press('Enter')
+  await opened.waitFor()
+  assert.equal(await month.inputValue(), '2020-02')
   await page.locator('.report-period select').first().selectOption('32')
   assert.equal(await month.inputValue(), '')
   assert.equal(await page.locator('.reading-grid time').count(), 28)

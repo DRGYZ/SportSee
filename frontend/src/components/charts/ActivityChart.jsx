@@ -1,5 +1,5 @@
 import DayPicker from "./DayPicker";
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useImperativeHandle, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Bar,
@@ -100,7 +100,8 @@ ActivityTooltip.propTypes = {
   payload: PropTypes.arrayOf(PropTypes.shape({ dataKey: PropTypes.string, value: PropTypes.number })),
 };
 
-function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null, onReportRange }) {
+function ActivityChart({ ref, firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null, onReportRange }) {
+  const chart = useRef(null);
   const [metric, setMetric] = useState("both");
   const [pinnedIndex, setPinnedIndex] = useState(null);
   const [wide, setWide] = useState(false);
@@ -108,6 +109,22 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
   const leftAxis = dual ? 72 : 0;
   const rightAxis = dual ? 72 : 38;
   const series = useMemo(() => prepareActivity(sessions), [sessions]);
+  // The report uses the same chronological indices. Keep the chosen unit
+  // and focus the end date after its week has mounted.
+  useImperativeHandle(ref, () => ({
+    inspectRange(first, last) {
+      setPinnedIndex(first === last ? null : first);
+      onSelectDay(last);
+      const source = document.activeElement;
+      requestAnimationFrame(() => {
+        if (document.activeElement !== source) return;
+        const day = chart.current?.querySelector('.day-scrub-btn[tabindex="0"]');
+        day?.focus({ preventScroll: true });
+        day?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      });
+    },
+  }), [onSelectDay]);
+
   if (!series) {
     return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
   }
@@ -142,7 +159,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
   }
 
   return (
-    <div className="activity-chart">
+    <div ref={chart} className="activity-chart">
       <div className="activity-chart-header">
         <div>
           <p className="panel-kicker">01 · {firstName} · Poids et calories</p>
