@@ -1,16 +1,12 @@
 import React, { useEffect, useRef } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
+import { formatMonth } from "../models/compareProfiles";
 import { comparisonCsv } from "../models/activityCsv";
-import { compareProfiles } from "../models/compareProfiles";
 import { formatMeasure, performanceScale, WEEKDAYS } from "../models/dashboardInsights";
 import { measures } from "../models/measures";
 
 const calendarDate = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-});
-
-const monthName = new Intl.DateTimeFormat("fr-FR", {
-  month: "long", year: "numeric", timeZone: "UTC",
 });
 
 // Keep native links and Tab order. Vertical moves stay with one athlete
@@ -48,13 +44,13 @@ function navigateReading(event) {
   visible.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
-export default function ProfileComparison({ profiles }) {
+export default function ProfileComparison({ profiles, comparison }) {
   const [params, setParams] = useSearchParams();
   const skipTable = useRef(null);
   const csvLink = useRef(null);
   const peakLink = useRef(null);
   const { comparisonReturn } = useOutletContext();
-  const { key } = useLocation();
+  const { key, state } = useLocation();
 
   // The comparison mounts after both feeds resolve. Restore the exact
   // measurement on Back unless the visitor has already moved elsewhere.
@@ -65,23 +61,21 @@ export default function ProfileComparison({ profiles }) {
     link?.focus({ preventScroll: true });
     link?.scrollIntoView({ block: "center" });
   }, [key, comparisonReturn]);
-  const requested = params.getAll("mesure");
-  const invalidMeasure = requested.length > 1 || (requested.length === 1 && !Object.hasOwn(measures, requested[0]));
-  const metric = invalidMeasure ? "minutes" : requested[0] ?? "minutes";
+  const { metric, invalidMeasure, rows, maximum, sharedCount, totals, months, month, peak, monthLabel } = comparison;
   const { unit, title, column, exportLabel } = measures[metric];
   const axes = metric === "performance";
-  function setMetric(nextMetric, month = "") {
+  // Keep the period on this history entry while viewing undated metrics.
+  const rememberedMonth = metric === "calories" ? month : state?.comparisonMonth;
+  function setMetric(nextMetric, period = nextMetric === "calories" ? rememberedMonth : "") {
     const next = new URLSearchParams(params);
     if (nextMetric !== "minutes") next.set("mesure", nextMetric);
     else next.delete("mesure");
-    if (month) next.set("mois", month);
+    if (period) next.set("mois", period);
     else next.delete("mois");
-    setParams(next, { replace: true });
+    const comparisonMonth = nextMetric === "calories" ? period : rememberedMonth;
+    setParams(next, { replace: true, state: { ...state, comparisonMonth } });
   }
   const requestedMonths = params.getAll("mois");
-  const { rows, maximum, sharedCount, totals, months, month, peak } = compareProfiles(
-    profiles, metric, requestedMonths.length === 1 ? requestedMonths[0] : undefined,
-  );
   const scale = axes ? performanceScale(maximum) : maximum;
   const dated = metric === "calories";
   const longTable = dated && rows.length > 7;
@@ -89,7 +83,7 @@ export default function ProfileComparison({ profiles }) {
   return (
     <section className="week-compare" aria-label={axes ? title : dated ? "Comparaison par date" : "Comparaison par jour de semaine"}>
       <div className="report-heading">
-        <h1>SportSee · {title}{month && " · " + monthName.format(new Date(month + "-01"))}</h1>
+        <h1>SportSee · {title}{month && " · " + monthLabel}</h1>
       </div>
       {invalidMeasure && (
         <p className="week-help" role="status">
@@ -102,7 +96,7 @@ export default function ProfileComparison({ profiles }) {
         <div className="profile-switcher" role="group" aria-label="Mesure">
           {Object.entries(measures).map(([key, { label }]) => (
             <button type="button" className={`profile-tab${metric === key ? " is-active" : ""}`}
-              key={key} aria-pressed={metric === key} onClick={() => setMetric(key, key === metric ? month : "")}>
+              key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
               {label}
             </button>
           ))}
@@ -112,7 +106,7 @@ export default function ProfileComparison({ profiles }) {
             <select value={month} onChange={event => setMetric(metric, event.target.value)}>
               <option value="">Toute la période</option>
               {months.map(value => (
-                <option key={value} value={value}>{monthName.format(new Date(value + "-01"))}</option>
+                <option key={value} value={value}>{formatMonth(value)}</option>
               ))}
             </select>
           </label>

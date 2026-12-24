@@ -66,7 +66,7 @@ Depuis Communauté, ouvrez une valeur pour placer le curseur du graphique sur le
 
 Après avoir ouvert une mesure depuis Communauté, le bouton Retour du navigateur vous ramène à la cellule consultée.
 
-Si les pesées couvrent plusieurs mois, choisissez « Calories brûlées » puis « Période comparée ». Le tableau, son échelle, le CSV et l’impression se limitent au mois choisi. Le paramètre `mois=2020-02` permet par exemple de retrouver février 2020 si le flux contient ces dates. Un mois inconnu ou répété rétablit la période complète avec un avertissement.
+Si les pesées couvrent plusieurs mois, choisissez « Calories brûlées » puis « Période comparée ». Le tableau, son échelle, le CSV et l’impression se limitent au mois choisi. La dépense de chaque athlète sous le tableau inclut tous ses relevés du mois. Les totaux du tableau ne comptent que les jours communs. Vous pouvez consulter les durées ou les performances puis revenir aux calories pour retrouver le même mois. Le paramètre `mois=2020-02` permet par exemple de retrouver février 2020 si le flux contient ces dates. Un mois inconnu ou répété rétablit la période complète avec un avertissement.
 
 Les deux barres partent du même point. Celle du haut correspond au premier profil, celle du bas au second. Une piste vide indique zéro. En l’absence de mesure, la piste disparaît et un tiret remplace la valeur.
 

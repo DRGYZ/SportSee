@@ -30,6 +30,9 @@ module.exports = async function checkApi(page, app, checkPaper) {
         if (id === '18') data.data = data.data.filter(axis => axis.kind !== 4)
       }
     }
+    if (scenario === 'separate' && metric === 'activity' && id === '18') {
+      data.sessions = [{ day: '2020-08-01', kilogram: 70, calories: 0 }]
+    }
     if (scenario === 'long' && metric === 'activity') {
       data.sessions = Array.from({ length: 365 }, (_, i) => ({
         day: new Date(Date.UTC(2020, 0, i + 1)).toISOString().slice(0, 10),
@@ -371,6 +374,21 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await comparisonMonth.inputValue(), '2020-02')
   assert.equal(await page.locator('.week-table tbody tr').count(), 29)
   assert.match(await page.locator('.week-table caption').innerText(), /29 jours communs/)
+  const cards = page.locator('.member-stats')
+  assert.equal(await cards.count(), 2)
+  for (const card of await cards.all()) {
+    assert.match(await card.innerText(), /Dépense · février 2020 · 29 j/)
+    assert.equal(await card.locator('dd').last().innerText(), await page.locator('.week-table tfoot td').first().innerText())
+  }
+  await page.getByRole('button', { name: 'Durée moyenne' }).click()
+  await page.waitForURL(url => !url.searchParams.has('mois'))
+  await page.locator('.week-table[data-measure=minutes]').waitFor()
+  assert.match(await cards.first().innerText(), /Dépense · 365 j/)
+  await page.getByRole('button', { name: 'Performance', exact: true }).click()
+  await page.locator('.week-table[data-measure=performance]').waitFor()
+  await page.getByRole('button', { name: 'Calories brûlées' }).click()
+  await page.locator('.week-table[data-measure=calories]').waitFor()
+  assert.equal(await comparisonMonth.inputValue(), '2020-02')
   const csvMonth = page.locator('.week-compare a[download]')
   assert.equal(await csvMonth.getAttribute('download'), 'sportsee-comparatif-calories-2020-02.csv')
   const csvRows = decodeURIComponent((await csvMonth.getAttribute('href')).split(',')[1]).trim().split('\r\n')
@@ -388,6 +406,13 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await page.locator('.week-table tbody tr').count(), 365)
   await page.getByRole('button', { name: 'Durée moyenne' }).click()
   await page.waitForURL(url => !url.searchParams.has('mois'))
+
+  scenario = 'separate'
+  await page.goto(app + '/community/?mesure=calories&mois=2020-08')
+  await page.locator('.week-table caption').filter({ hasText: 'Aucun jour en commun' }).waitFor()
+  assert.equal(await cards.first().locator('dd').last().innerText(), '—')
+  assert.equal(await cards.last().locator('dd').last().innerText(), '0 kcal')
+  await page.getByText(/La dépense individuelle inclut/).waitFor()
 
   scenario = 'missing'
   await page.goto(app + '/user/18/')

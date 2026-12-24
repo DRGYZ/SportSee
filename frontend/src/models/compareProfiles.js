@@ -1,3 +1,4 @@
+import { measures } from "./measures.js";
 import { axisKey } from "./performanceAdapter.js";
 import { activityWeekday, DAY_FULL_LABELS, sortPerformanceCategories } from "./dashboardInsights.js";
 
@@ -62,4 +63,30 @@ export function compareProfiles(profiles, metric, requestedMonth) {
     : null);
   const peak = !axes && profiles.length === 2 ? largestGap(shared) : null;
   return { rows, maximum, sharedCount: shared.length, totals, months, month, peak };
+}
+
+const monthName = new Intl.DateTimeFormat("fr-FR", {
+  month: "long", year: "numeric", timeZone: "UTC",
+});
+
+export function formatMonth(value) {
+  return monthName.format(new Date(value + "-01"));
+}
+
+// The table adds shared dates only. Athlete cards include every recorded
+// day for that athlete, including days missing from the other feed.
+export function comparisonForQuery(profiles, params) {
+  const requested = params.getAll("mesure");
+  const invalidMeasure = requested.length > 1 || (requested.length === 1 && !Object.hasOwn(measures, requested[0]));
+  const metric = invalidMeasure ? "minutes" : requested[0] ?? "minutes";
+  const months = params.getAll("mois");
+  const comparison = compareProfiles(profiles, metric, months.length === 1 ? months[0] : undefined);
+  const individual = comparison.month ? profiles.map((_, index) => {
+    const values = comparison.rows.map(row => row.values[index]).filter(value => value !== null);
+    return { days: values.length, energy: values.length ? values.reduce((a, b) => a + b, 0) : null };
+  }) : null;
+  return {
+    ...comparison, metric, invalidMeasure, individual,
+    monthLabel: comparison.month ? formatMonth(comparison.month) : "",
+  };
 }

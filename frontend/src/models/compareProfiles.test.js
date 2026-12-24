@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { computeProfileDelta, performanceScale } from "./dashboardInsights.js";
-import { compareProfiles } from "./compareProfiles.js";
+import { compareProfiles, comparisonForQuery } from "./compareProfiles.js";
 
 const profiles = [0, 1].map(index => ({
   activity: { sessions: [{ day: "2020-07-01", calories: 300 * index }] },
@@ -118,4 +118,17 @@ test("performance charts share a stable demo scale and grow for higher scores", 
   for (const maximum of [0, 200, 240, 250]) assert.equal(performanceScale(maximum), 250);
   assert.equal(performanceScale(250.1), 300);
   assert.equal(performanceScale(730), 750);
+});
+
+test("individual cards distinguish zero, missing and unpaired energy in the selected month", () => {
+  const members = [[["2020-02-28", 200], ["2020-02-29", 130]], [["2020-02-29", 0], ["2020-03-01", 40]]]
+    .map(days => ({ activity: { sessions: days.map(([day, calories]) => ({ day, calories })) } }));
+  const view = month => comparisonForQuery(members, new URLSearchParams("mesure=calories&mois=" + month));
+  const feb = view("2020-02");
+  assert.equal(feb.monthLabel, "février 2020");
+  assert.deepEqual(feb.totals, [130, 0]);
+  assert.deepEqual(feb.individual, [{ days: 2, energy: 330 }, { days: 1, energy: 0 }]);
+  assert.deepEqual(view("2020-03").individual, [{ days: 0, energy: null }, { days: 1, energy: 40 }]);
+  assert.equal(view("2020-03&mois=2020-02").individual, null);
+  assert.equal(view("2020-04").individual, null);
 });
