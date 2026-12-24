@@ -119,6 +119,27 @@ export function formatActivityWeekday(day) {
   return DAY_FULL_LABELS[activityWeekday(day) - 1] ?? "—";
 }
 
+// Read the destination athlete's data even before the chart module arrives.
+// Never substitute the most recent date for an unavailable one.
+export function linkedReading(data, inspection) {
+  if (!inspection) return "";
+  const { activityDate, sessionDay, axis } = inspection;
+  if (activityDate !== undefined) {
+    const row = data.activity.sessions.find(item => item.day === activityDate);
+    if (!row) return "Aucun relevé pour la date demandée.";
+    return row.day.split("-").reverse().join("/") +
+      ` · ${formatMeasure(row.kilogram)} kg · ${formatMeasure(row.calories)} kcal`;
+  }
+  if (sessionDay !== undefined) {
+    const row = data.averageSessions.sessions.find(item => item.day === sessionDay);
+    return row ? `${WEEKDAYS[row.day - 1]} · ${formatMeasure(row.sessionLength)} min en moyenne`
+      : "Aucune moyenne pour le jour demandé.";
+  }
+  const category = data.performance.categories.find(item => axisKey(item.labelFr) === axisKey(axis));
+  return category ? `${category.labelFr} · ${formatMeasure(category.value)} pts`
+    : "Cette qualité n’est pas disponible sur ce profil.";
+}
+
 // Only carry the chosen row to the destination, never an athlete's values.
 export function initialSelection(activity, averages, links, defaultIndex, inspection) {
   if (inspection?.sessionDay != null) {

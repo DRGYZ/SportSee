@@ -90,7 +90,7 @@ Si le démarrage prend plus de trois secondes, un message propose de recharger l
 
 Les identifiants de profil doivent être des entiers positifs en écriture décimale. Le tableau de bord refuse les performances dont les axes sont absents, vides ou en double.
 
-La page charge en parallèle les données et le module des graphiques. Si les données arrivent en premier, « Lire les chiffres sans attendre » ouvre les tableaux. Ils restent en place à l’arrivée des graphiques. « Afficher les graphiques » rejoint ensuite la section du lien initial. Si le module est indisponible, les quatre tableaux s’ouvrent directement. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité peut être téléchargée.
+La page charge en parallèle les données et le module des graphiques. Un lien vers une date, un jour de séance ou une qualité affiche la valeur demandée même si les graphiques tardent ou ne se chargent pas. Si les données arrivent en premier, « Lire les chiffres sans attendre » ouvre les tableaux. Ils restent en place à l’arrivée des graphiques. « Afficher les graphiques » rejoint ensuite la section du lien initial. Si le module est indisponible, les quatre tableaux s’ouvrent directement. Vous pouvez passer d’un profil à l’autre dans ce mode. Le bilan reste imprimable et l’activité peut être téléchargée.
 
 ## Utiliser l’API Express
 

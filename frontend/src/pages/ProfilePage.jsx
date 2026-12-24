@@ -4,6 +4,7 @@ import { Link, useLocation, useOutletContext, useParams } from "react-router-dom
 import {
   computeDashboardInsights,
   computeProfileDelta,
+  linkedReading,
 } from "../models/dashboardInsights";
 import Readings from "../components/Readings";
 import { loadDashboard } from "../services/dataProvider";
@@ -147,6 +148,9 @@ function ProfileDashboard({ id }) {
   if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
   const pending = charts === undefined && !reading && !light && requestedKey !== location.key;
   const { age, firstName } = targetData.user;
+  const linked = !Dashboard && inspection ? (
+    <p className="linked-reading tabular">{linkedReading(targetData, inspection)}</p>
+  ) : null;
 
   return (
     <>
@@ -172,6 +176,7 @@ function ProfileDashboard({ id }) {
           </header>
           {pending ? (
             <div className="page-card">
+              {linked}
               <p className="page-subtitle" role="status">Chargement des graphiques…</p>
               <button className="page-link" type="button" onClick={() => setReadingKey(location.key)}>
                 Lire les chiffres sans attendre
@@ -197,6 +202,7 @@ function ProfileDashboard({ id }) {
         <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
           <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
           <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
+          {linked}
           <ProfileSwitcher userId={id} />
           {light ? (
             <>

@@ -273,6 +273,14 @@ body {
   color: var(--ink);
 }
 
+.linked-reading {
+  margin: 1rem 0;
+  padding-inline-start: .75rem;
+  border-inline-start: 4px solid currentColor;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .page-subtitle {
   max-width: 680px;
   margin: 14px 0 0;

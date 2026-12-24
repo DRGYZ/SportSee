@@ -16,12 +16,16 @@ const base = pages ? '/SportSee' : ''
 async function checkPaper(page, label, expected = 1) {
   if (engine !== 'chromium' || page.viewportSize().width !== 320) return
   await page.evaluate(() => document.fonts.ready)
+  // Check scroll restoration around actual printing. In WebKit focus
+  // alone can scroll a frame later, even though no PDF was requested.
+  const position = await page.evaluate(() => scrollY)
   for (const format of ['A4', 'Letter']) {
     const pdf = await page.pdf({
       format, margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' },
     })
     const count = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length
     assert.equal(count, expected, label + ' on ' + format)
+    assert.equal(await page.evaluate(() => scrollY), position, label + ' scroll after ' + format)
     console.log(format, label, count)
   }
 }
@@ -119,9 +123,7 @@ async function checkPreferences(page) {
   const closed = page.locator('.readings:not([open]) summary')
   await closed.focus()
   await closed.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-  const screenPosition = await page.evaluate(() => scrollY)
   await checkPaper(page, 'unopened report')
-  assert.equal(await page.evaluate(() => scrollY), screenPosition)
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
   await page.emulateMedia({ media: 'print' })
   assert.equal(await page.title(), 'Bilan individuel · SportSee')
@@ -575,9 +577,7 @@ async function checkCommunity(page, pin, current) {
   await audit(page, 'Comparaison')
   await page.emulateMedia({ media: null })
   await page.getByText('Imprimer le comparatif').focus()
-  const comparisonPosition = await page.evaluate(() => scrollY)
   await checkPaper(page, 'comparison')
-  assert.equal(await page.evaluate(() => scrollY), comparisonPosition)
   await page.emulateMedia({ media: 'print' })
   assert.match(await page.locator('.report-heading').innerText(), /Calories brûlées par date/)
   assert(await page.locator('.week-table').isVisible())
@@ -760,13 +760,14 @@ async function checkLightMode(page) {
   const resumeCharts = await holdCharts()
   const otherProfile = page.locator('.profile-switcher a[href$="/user/18"]')
   try {
-    await page.goto(origin + base + '/user/12/?delayed#score', { waitUntil: 'domcontentloaded' })
+    await page.goto(origin + base + '/user/12/?delayed#activity:2020-07-01', { waitUntil: 'domcontentloaded' })
     await page.getByText('Lire les chiffres sans attendre').waitFor()
+    assert.equal(await page.locator('.linked-reading').innerText(), '01/07/2020 · 80 kg · 240 kcal')
     await otherProfile.focus()
   } finally {
     resumeCharts()
   }
-  await page.locator('#score').waitFor()
+  await page.locator('#activity').waitFor()
   await page.waitForLoadState()
   assert(await otherProfile.evaluate(el => el === document.activeElement))
 
@@ -793,6 +794,17 @@ async function checkLightMode(page) {
 }
 
 async function checkChartFailure(page) {
+  for (const [fragment, message] of [
+    ['sessions:3', 'Mercredi · 45 min en moyenne'],
+    ['performance:Cardio', 'Cardio · 80 pts'],
+    ['activity:2020-07-01:extra', 'Aucun relevé pour la date demandée.'],
+  ]) {
+    await page.goto('about:blank')
+    await page.route('**/assets/Dashboard-*.js', route => route.abort(), { times: 1 })
+    await page.goto(origin + base + '/user/12/#' + fragment)
+    await page.locator('#chart-error:focus').waitFor()
+    assert.equal(await page.locator('.linked-reading').innerText(), message)
+  }
   // A missing chart chunk must leave the rest of the site usable.
   await page.route('**/assets/Dashboard-*.js', route => route.abort(), { times: 1 })
   await page.goto(origin + base + '/user/18/#score')

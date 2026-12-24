@@ -14,6 +14,7 @@ import {
   formatMeasure,
   matchWeekdays,
   initialSelection,
+  linkedReading,
   activityPeriod,
   activitySpan,
   weightRuns,
@@ -366,4 +367,19 @@ test("nutrition uses the same energy amounts in the breakdown and rounded shares
   assert.equal(total, 2230);
   assert.equal(macroEnergy({ calorieCount: 1930 }).total, 0);
   assert.equal(macroEnergy({ proteinCount: 0.25, lipidCount: 0.5 }).total, 5.5);
+});
+
+test("linked readings preserve zeroes, accents and missing days without charts", () => {
+  const data = {
+    activity: { sessions: [{ day: "2020-07-01", kilogram: 70.5, calories: 0 }] },
+    averageSessions: { sessions: [{ day: 3, sessionLength: 0 }] },
+    performance: { categories: [{ labelFr: "Énergie", value: 0 }] },
+  };
+  assert.equal(linkedReading(data, null), "");
+  assert.equal(linkedReading(data, { activityDate: "2020-07-01" }), "01/07/2020 · 70,5 kg · 0 kcal");
+  assert.match(linkedReading(data, { activityDate: "2020-07-02" }), /Aucun relevé/);
+  assert.equal(linkedReading(data, { sessionDay: 3 }), "Mercredi · 0 min en moyenne");
+  assert.match(linkedReading(data, { sessionDay: 0 }), /Aucune moyenne/);
+  assert.equal(linkedReading(data, { axis: "éNERGIE" }), "Énergie · 0 pts");
+  assert.match(linkedReading(data, { axis: "energie" }), /pas disponible/);
 });
