@@ -752,6 +752,22 @@ body {
   color: var(--ink-muted);
 }
 
+.activity-reference {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.reference-kcal { color: #b91c1c; }
+.activity-reference::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.5rem;
+  margin-right: .4rem;
+  border-top: 2px dashed;
+}
+.pinned-level line { filter: drop-shadow(0 1px white) drop-shadow(0 -1px white); }
+
 .legend-unit { margin-left: -0.15rem; }
 @media (max-width: 355px) {
   .legend-unit { position: absolute; clip-path: inset(50%); }

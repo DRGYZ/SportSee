@@ -366,6 +366,18 @@ async function check(page) {
   await page.locator('.day-scrub-btn[data-pinned]:focus').waitFor()
   await page.keyboard.press('End')
   assert.match(await page.locator('.activity-difference').innerText(), /01\/07\/2020.*-4 kg · \+150 kcal/s)
+  const guide = page.locator('.pinned-level line')
+  for (const [label, bars, value] of [
+    ['Poids (kg)', '.mass-bars path', '80 kg'], ['Calories (kcal)', '.energy-bars path', '240 kcal'],
+  ]) {
+    await measures.getByRole('button', { name: label }).press('Enter')
+    assert.equal(await page.locator('.activity-reference').innerText(), '01/07/2020 · ' + value)
+    const top = (await page.locator(bars).first().boundingBox()).y
+    const line = await guide.boundingBox()
+    assert(Math.abs(line.y + line.height / 2 - top) < 0.5)
+  }
+  await measures.getByRole('button', { name: 'Les deux' }).press('Enter')
+  assert.equal(await guide.count(), 0)
   await activity.press('ArrowLeft')
   await page.locator('.activity-report').press('Enter')
   await page.locator('.readings[open] summary:focus').waitFor()

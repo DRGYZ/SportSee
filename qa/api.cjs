@@ -81,6 +81,8 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await active.press('ArrowLeft')
   assert.match(await page.locator('.activity-difference').innerText(), /08\/07\/2020.*-4,25 kg · -310,75 kcal/s)
   assert.equal(await period.inputValue(), '0')
+  assert.equal(await page.locator('.activity-reference').innerText(), '08/07/2020 · 700,75 kcal')
+  assert.equal(await page.locator('.pinned-level line').getAttribute('y'), '700.75')
   assert.equal(await page.locator('.dated-days button').count(), 7)
   assert(await active.evaluate(button => button.matches(':focus:last-child')))
   await page.locator('.activity-report').press('Enter')

@@ -6,6 +6,7 @@ import {
   BarChart,
   CartesianGrid,
   ReferenceArea,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -119,6 +120,10 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
       : maxDayIndex;
   const activePoint = chartData[resolvedDayIndex];
   const pinned = chartData[pinnedIndex];
+  // A single guide on two independent scales would imply a false equivalence.
+  const reference = pinned && metric !== "both"
+    ? (metric === "kg" ? pinned.kilogram : pinned.calories)
+    : null;
   const page = Math.floor(Math.max(0, resolvedDayIndex) / PAGE_SIZE);
   const offset = page * PAGE_SIZE;
   const visible = chartData.slice(offset, offset + PAGE_SIZE);
@@ -162,8 +167,12 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
           <div className="activity-scale tabular">
             {metric !== "kcal" && <span>Poids · {kilogramScale.domain.join("–")} kg</span>}
             {metric !== "kg" && <span>Calories · 0–{formatMeasure(calorieCeiling)} kcal</span>}
+            {reference !== null && (
+              <span className={"activity-reference reference-" + metric}>
+                {pinned.fullDate} · {formatMeasure(reference)} {metric}
+              </span>
+            )}
           </div>
-
           {ranges.length > 1 && (
             <label className="activity-period">Relevés
               <select value={page} onChange={event => onSelectDay(Number(event.target.value) * PAGE_SIZE)}>
@@ -246,6 +255,11 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
                 barSize={metric === "both" ? 8 : 16}
                 isAnimationActive={false}
               />
+              {reference !== null && (
+                <ReferenceLine className="pinned-level" yAxisId={metric} y={reference}
+                  stroke={metric === "kg" ? "#111317" : "#B91C1C"}
+                  strokeWidth={2} strokeDasharray="6 4" />
+              )}
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -272,7 +286,10 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
         {pinned && activePoint && (
           <span className="activity-difference">
             {pinned === activePoint ? "Choisissez un autre jour pour voir les écarts." : (
-              <>Écart par rapport au {pinned.fullDate} <b>{activityDifference(pinned, activePoint)}</b></>
+              <>
+                <span>Le {pinned.fullDate} · {formatMeasure(pinned.kilogram)} kg · {formatMeasure(pinned.calories)} kcal</span>
+                <b>Écart · {activityDifference(pinned, activePoint)}</b>
+              </>
             )}
           </span>
         )}
