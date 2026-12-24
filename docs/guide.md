@@ -10,6 +10,8 @@ Quand le tableau des calories dépasse sept dates, « Aller au CSV et à l’imp
 
 Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl pesait 80 kg et a brûlé 240 kcal. Les 45 minutes correspondent à sa durée moyenne de séance le mercredi.
 
+En vue combinée sur grand écran, lisez les barres noires en kilogrammes à gauche et les rouges en kilocalories à droite. Les deux échelles sont indépendantes. Sur petit écran, sélectionnez « Calories » pour afficher les graduations en kilocalories.
+
 Les boutons sous les barres d’activité et le sélecteur des sessions permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.
 
 Si plusieurs dates tombent un mercredi, revenir au mercredi sur la courbe des séances retrouve le dernier mercredi consulté dans le profil.

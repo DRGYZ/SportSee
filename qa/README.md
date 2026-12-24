@@ -11,7 +11,9 @@ npm --prefix frontend run build
 node qa/browser.cjs
 ```
 
-Pour contrôler aussi l’accessibilité de quatre écrans à chaque largeur de bureau, ajoutez `axe-core@4.13.0` à la commande d’installation de Playwright et lancez `node qa/browser.cjs chromium --axe`. Un échec indique la règle et les éléments concernés. Ces contrôles automatiques ne remplacent pas un essai au clavier et au lecteur d’écran.
+Pour contrôler aussi l’accessibilité de cinq écrans à chacune des deux largeurs, ajoutez `axe-core@4.13.0` à la commande d’installation de Playwright et lancez `node qa/browser.cjs chromium --axe`. Un échec indique la règle et les éléments concernés. Ces contrôles automatiques ne remplacent pas un essai au clavier et au lecteur d’écran.
+
+Le parcours vérifie l’alignement des boutons de jour et des barres, ainsi que la visibilité des graduations. En vue combinée, le graphique de 500 px ou plus affiche deux axes avec leurs unités. Sur petit écran, vérifiez aussi chaque mesure séparément.
 
 Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
 
@@ -31,4 +33,4 @@ Chaque moteur vérifie aussi un parcours tactile à 360 px. Pour exécuter ce pa
 
 ### Tester le mode API sans serveur
 
-Avec la configuration de `frontend/.env.example` active, lancez `npm --prefix frontend run build` puis `node qa/browser.cjs chromium --api`. Playwright intercepte les appels vers `http://localhost:3000` et fournit des variantes des données locales. Le test vérifie un mélange de profils, un nouvel essai, deux mercredis distincts, des valeurs décimales, un historique vide et une réponse 404. Pour retrouver les parcours de démonstration, repassez en mode démo et reconstruisez le frontend.
+Avec la configuration de `frontend/.env.example` active, lancez `npm --prefix frontend run build` puis `node qa/browser.cjs chromium --api`. Playwright intercepte les appels vers `http://localhost:3000` et fournit des variantes des données locales. Le test vérifie un mélange de profils, un nouvel essai, deux mercredis distincts, des valeurs décimales, un historique vide et une réponse 404. Sur 365 jours, il vérifie aussi le raccourci vers le CSV, les en-têtes pendant le défilement et l’export des 29 dates de février 2020. Pour retrouver les parcours de démonstration, repassez en mode démo et reconstruisez le frontend.

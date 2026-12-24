@@ -63,7 +63,7 @@ function getKilogramScale(chartData) {
   const maxValue = Math.max(...kilograms);
   const startTick = Math.floor(minValue) - 1;
   const endTick = Math.ceil(maxValue) + 1;
-  const middleTick = Math.round((startTick + endTick) / 2);
+  const middleTick = (startTick + endTick) / 2;
   const ticks = [startTick, middleTick, endTick].filter(
     (value, index, values) => values.indexOf(value) === index,
   );
@@ -95,6 +95,10 @@ ActivityTooltip.propTypes = {
 
 function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayIndex = null, onSelectDay = null }) {
   const [metric, setMetric] = useState("both");
+  const [wide, setWide] = useState(false);
+  const dual = wide && metric === "both";
+  const leftAxis = dual ? 72 : 0;
+  const rightAxis = dual ? 72 : 38;
   const series = useMemo(() => prepareActivity(sessions), [sessions]);
   if (!series) {
     return <p className="activity-chart-empty">Aucune donnée d’activité disponible.</p>;
@@ -165,7 +169,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
       </div>
 
       <div className="activity-chart-content">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" onResize={width => setWide(width >= 500)}>
           <BarChart
             data={visible}
             barGap={8}
@@ -194,12 +198,12 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             />
             <YAxis
               yAxisId="kg"
-              orientation="right"
-              width={metric === "kcal" ? 0 : 38}
+              orientation={dual ? "left" : "right"}
+              width={dual ? leftAxis : metric === "kcal" ? 0 : rightAxis}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "#596272", fontSize: 12 }}
-              allowDecimals={false}
+              tickFormatter={value => dual ? formatMeasure(value) + " kg" : formatMeasure(value)}
               hide={metric === "kcal"}
               ticks={kilogramScale.ticks}
               domain={kilogramScale.domain}
@@ -207,14 +211,14 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
             <YAxis
               yAxisId="kcal"
               orientation="right"
-              width={metric === "kcal" ? 38 : 0}
+              width={dual || metric === "kcal" ? rightAxis : 0}
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#596272", fontSize: 12 }}
+              tick={{ fill: "#B91C1C", fontSize: 12 }}
               ticks={[0, calorieCeiling / 2, calorieCeiling]}
-              tickFormatter={formatMeasure}
+              tickFormatter={value => dual ? formatMeasure(value) + " kcal" : formatMeasure(value)}
               domain={[0, calorieCeiling]}
-              hide={metric !== "kcal"}
+              hide={!dual && metric !== "kcal"}
             />
             <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(17, 19, 23, 0.05)" }} />
             <Bar
@@ -242,7 +246,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <div className="activity-scrubber-row">
+      <div className="activity-scrubber-row" style={{ paddingLeft: leftAxis + 2, paddingRight: rightAxis }}>
         <DayPicker
           pageSize={PAGE_SIZE}
           className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}

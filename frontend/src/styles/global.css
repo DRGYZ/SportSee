@@ -769,9 +769,7 @@ body {
   background: var(--accent);
 }
 
-/* Match the chart inset and right axis. The weekday buttons form its x-axis. */
 .activity-scrubber-row {
-  padding: 0 38px 0 2px;
   margin-bottom: 12px;
 }
 

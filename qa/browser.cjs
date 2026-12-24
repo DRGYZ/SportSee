@@ -231,7 +231,7 @@ async function check(page) {
   for (const [label, mass, energy, tick] of [
     ['Calories (kcal)', 0, 7, '390'],
     ['Poids (kg)', 7, 0, '82'],
-    ['Les deux', 7, 7, '82'],
+    ['Les deux', 7, 7, activityBox.width >= 500 ? '82 kg' : '82'],
   ]) {
     const button = measures.getByRole('button', { name: label })
     await button.press('Enter')
@@ -240,12 +240,14 @@ async function check(page) {
     assert.equal(await page.locator('.mass-bars path').count(), mass)
     assert.equal(await page.locator('.energy-bars path').count(), energy)
     // A hidden second axis used to push the visible tick labels outside the SVG.
-    const axis = page.locator('#activity svg text[orientation="right"]')
-    assert.equal(await axis.count(), 3)
+    const dual = activityBox.width >= 500 && mass && energy
+    const axis = page.locator('#activity svg text:is([orientation="right"], [orientation="left"])')
+    assert.equal(await axis.count(), dual ? 6 : 3)
+    if (dual) assert.deepEqual(await axis.allTextContents(), ['75 kg', '78,5 kg', '82 kg', '0 kcal', '195 kcal', '390 kcal'])
     assert(await axis.evaluateAll(labels => labels.every(label => {
       const bounds = label.ownerSVGElement.getBoundingClientRect()
       const box = label.getBoundingClientRect()
-      return box.right <= bounds.right && box.bottom <= bounds.bottom + 1
+      return box.left >= bounds.left && box.right <= bounds.right && box.bottom <= bounds.bottom + 1
     })))
     assert(await page.locator('#activity').evaluate(chart => {
       const centers = selector => Array.from(chart.querySelectorAll(selector), el => {
