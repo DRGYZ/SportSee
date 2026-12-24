@@ -91,11 +91,41 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await page.locator('.activity-difference').count(), 0)
   await period.selectOption('0')
   assert.match(await day.innerText(), /01\/07\/2020/)
-  const dates = page.locator('#activity svg text').filter({ hasText: /\/07$/ })
-  await dates.last().waitFor()
+  const dates = page.locator('.dated-days button')
   assert.equal(await dates.count(), 7)
-  assert(await dates.evaluateAll(nodes => nodes.every((tick, index) =>
-    !index || tick.getBoundingClientRect().left >= nodes[index - 1].getBoundingClientRect().right)))
+  assert.equal(await dates.last().textContent(), '07 juil')
+  assert(await page.locator('#activity').evaluate(chart => {
+    const buttons = [...chart.querySelectorAll('.dated-days button')]
+    const bars = [...chart.querySelectorAll('.energy-bars path')]
+    return buttons.every((button, index) => {
+      const box = button.getBoundingClientRect()
+      const bar = bars[index].getBoundingClientRect()
+      return box.top === buttons[0].getBoundingClientRect().top &&
+        Math.abs(box.left + box.width / 2 - bar.left - bar.width / 2) < 2
+    })
+  }))
+  if (page.viewportSize().width === 320) {
+    const plot = page.locator('.activity-plot')
+    assert(await plot.evaluate(el => el.scrollWidth <= el.clientWidth))
+    const bigger = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    await page.waitForFunction(() => {
+      const plot = document.querySelector('.activity-plot')
+      return plot.scrollWidth > plot.clientWidth
+    })
+    await active.press('End')
+    await active.press('ArrowLeft')
+    // WebKit can pan a newly mounted group after it has given focus.
+    await page.waitForFunction(() => {
+      const button = document.querySelector('.dated-days button:focus')
+      if (!button) return false
+      const bounds = button.closest('.activity-plot').getBoundingClientRect()
+      const box = button.getBoundingClientRect()
+      return box.left >= bounds.left - 1 && box.right <= bounds.right + 1
+    })
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await bigger.evaluate(style => style.remove())
+    await active.press('Home')
+  }
   await page.locator('.readings summary').click()
   assert.match(await page.locator('.reading-grid').innerText(), /80,25.*700,75.*45,4/s)
 
@@ -140,7 +170,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
   const spark = page.locator('.synth-sparkline')
   assert.equal(await spark.locator('polyline').count(), 1)
   assert.deepEqual(await spark.locator('circle').evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('cx')))), [19.2, 80])
-  assert.deepEqual(await page.locator('.dated-days button').allTextContents(), ['01/07', '02/07', '06/07'])
+  assert.deepEqual(await page.locator('.dated-days button').allTextContents(), ['01 juil', '02 juil', '06 juil'])
 
   scenario = 'partial'
   await page.goto(app + '/user/12/')

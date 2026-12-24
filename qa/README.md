@@ -13,7 +13,7 @@ node qa/browser.cjs
 
 Pour contrôler aussi l’accessibilité de cinq écrans à chacune des deux largeurs, ajoutez `axe-core@4.13.0` à la commande d’installation de Playwright et lancez `node qa/browser.cjs chromium --axe`. Un échec indique la règle et les éléments concernés. Ces contrôles automatiques ne remplacent pas un essai au clavier et au lecteur d’écran.
 
-Le parcours vérifie l’alignement des boutons de jour et des barres, ainsi que la visibilité des graduations. En vue combinée, le graphique de 500 px ou plus affiche deux axes avec leurs unités. Sur petit écran, vérifiez aussi chaque mesure séparément.
+Le parcours vérifie l’alignement des boutons de jour et des barres, y compris les dates sur plusieurs semaines en mode API, ainsi que la visibilité des graduations. En vue combinée, le graphique de 500 px ou plus affiche deux axes avec leurs unités. Sur petit écran, vérifiez aussi chaque mesure séparément.
 
 Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
 

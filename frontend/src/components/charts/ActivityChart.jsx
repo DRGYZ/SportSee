@@ -15,6 +15,9 @@ import {
 import { activityDifference, activitySpan, activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
 const PAGE_SIZE = 7;
+// Four letters fit under a bar pair at a 320px viewport. Accessible names
+// retain the weekday and full date even across a year boundary.
+const MONTHS = ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"];
 
 // The series and its scale are independent of pointer and keyboard selection.
 function prepareActivity(sessions) {
@@ -22,7 +25,7 @@ function prepareActivity(sessions) {
   const chartData = sessions.map((session, index) => ({
     dayLabel: String(index + 1),
     fullDate: session.day.split("-").reverse().join("/"),
-    date: session.day.slice(5).split("-").reverse().join("/"),
+    date: session.day.slice(8) + " " + MONTHS[Number(session.day.slice(5, 7)) - 1],
     weekday: formatActivityWeekday(session?.day),
     kilogram: Number(session?.kilogram ?? 0),
     calories: Number(session?.calories ?? 0),
@@ -170,94 +173,90 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
         </div>
       </div>
 
-      <div className="activity-chart-content">
-        <ResponsiveContainer width="100%" height="100%" onResize={width => setWide(width >= 500)}>
-          <BarChart
-            data={visible}
-            barGap={8}
-            barCategoryGap="28%"
-            margin={{ top: 16, right: 0, left: 2, bottom: 10 }}
-            onMouseMove={handleChartPointer}
-            onClick={handleChartPointer}
-          >
-            {activePoint && <ReferenceArea
-              yAxisId={metric === "kcal" ? "kcal" : "kg"}
-              x1={activePoint.dayLabel}
-              x2={activePoint.dayLabel}
-              fill="#E11D24"
-              fillOpacity={0.07}
-              stroke="none"
-            />}
-            <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
-            <XAxis
-              dataKey="dayLabel"
-              hide={!dated}
-              interval={0}
-              tickFormatter={value => days[Number(value) - 1].text}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: "#596272", fontSize: 11 }}
-            />
-            <YAxis
-              yAxisId="kg"
-              orientation={dual ? "left" : "right"}
-              width={dual ? leftAxis : metric === "kcal" ? 0 : rightAxis}
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#596272", fontSize: 12 }}
-              tickFormatter={value => dual ? formatMeasure(value) + " kg" : formatMeasure(value)}
-              hide={metric === "kcal"}
-              ticks={kilogramScale.ticks}
-              domain={kilogramScale.domain}
-            />
-            <YAxis
-              yAxisId="kcal"
-              orientation="right"
-              width={dual || metric === "kcal" ? rightAxis : 0}
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#B91C1C", fontSize: 12 }}
-              ticks={[0, calorieCeiling / 2, calorieCeiling]}
-              tickFormatter={value => dual ? formatMeasure(value) + " kcal" : formatMeasure(value)}
-              domain={[0, calorieCeiling]}
-              hide={!dual && metric !== "kcal"}
-            />
-            <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(17, 19, 23, 0.05)" }} />
-            <Bar
-              yAxisId="kg"
-              hide={metric === "kcal"}
-              dataKey="kilogram"
-              name="kilogram"
-              className="mass-bars"
-              fill="#111317"
-              radius={[5, 5, 0, 0]}
-              barSize={metric === "both" ? 8 : 16}
-              isAnimationActive={false}
-            />
-            <Bar
-              yAxisId="kcal"
-              hide={metric === "kg"}
-              dataKey="calories"
-              name="calories"
-              className="energy-bars"
-              fill="#E11D24"
-              radius={[5, 5, 0, 0]}
-              barSize={metric === "both" ? 8 : 16}
-              isAnimationActive={false}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="activity-scrubber-row" style={{ paddingLeft: leftAxis + 2, paddingRight: rightAxis }}>
-        <DayPicker
-          pageSize={PAGE_SIZE}
-          className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
-          label="Inspecter un jour avec les flèches gauche et droite"
-          selected={resolvedDayIndex}
-          pinned={pinnedIndex}
-          onSelect={onSelectDay}
-          days={days}
-        />
+      <div className="activity-plot">
+        <div className="activity-chart-content">
+          <ResponsiveContainer width="100%" height="100%" onResize={width => setWide(width >= 500)}>
+            <BarChart
+              data={visible}
+              barGap={8}
+              barCategoryGap="28%"
+              margin={{ top: 16, right: 0, left: 2, bottom: 10 }}
+              onMouseMove={handleChartPointer}
+              onClick={handleChartPointer}
+            >
+              {activePoint && <ReferenceArea
+                yAxisId={metric === "kcal" ? "kcal" : "kg"}
+                x1={activePoint.dayLabel}
+                x2={activePoint.dayLabel}
+                fill="#E11D24"
+                fillOpacity={0.07}
+                stroke="none"
+              />}
+              <CartesianGrid stroke="#ECEAE3" strokeDasharray="3 3" vertical={false} />
+              {/* The date buttons below form the horizontal axis, including
+                  on phones where a second row of dates would misalign. */}
+              <XAxis dataKey="dayLabel" hide />
+              <YAxis
+                yAxisId="kg"
+                orientation={dual ? "left" : "right"}
+                width={dual ? leftAxis : metric === "kcal" ? 0 : rightAxis}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#596272", fontSize: 12 }}
+                tickFormatter={value => dual ? formatMeasure(value) + " kg" : formatMeasure(value)}
+                hide={metric === "kcal"}
+                ticks={kilogramScale.ticks}
+                domain={kilogramScale.domain}
+              />
+              <YAxis
+                yAxisId="kcal"
+                orientation="right"
+                width={dual || metric === "kcal" ? rightAxis : 0}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#B91C1C", fontSize: 12 }}
+                ticks={[0, calorieCeiling / 2, calorieCeiling]}
+                tickFormatter={value => dual ? formatMeasure(value) + " kcal" : formatMeasure(value)}
+                domain={[0, calorieCeiling]}
+                hide={!dual && metric !== "kcal"}
+              />
+              <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(17, 19, 23, 0.05)" }} />
+              <Bar
+                yAxisId="kg"
+                hide={metric === "kcal"}
+                dataKey="kilogram"
+                name="kilogram"
+                className="mass-bars"
+                fill="#111317"
+                radius={[5, 5, 0, 0]}
+                barSize={metric === "both" ? 8 : 16}
+                isAnimationActive={false}
+              />
+              <Bar
+                yAxisId="kcal"
+                hide={metric === "kg"}
+                dataKey="calories"
+                name="calories"
+                className="energy-bars"
+                fill="#E11D24"
+                radius={[5, 5, 0, 0]}
+                barSize={metric === "both" ? 8 : 16}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="activity-scrubber-row" style={{ paddingLeft: leftAxis + 2, paddingRight: rightAxis }}>
+          <DayPicker
+            pageSize={PAGE_SIZE}
+            className={dated ? "day-scrubber-group dated-days" : "day-scrubber-group"}
+            label="Inspecter un jour avec les flèches gauche et droite"
+            selected={resolvedDayIndex}
+            pinned={pinnedIndex}
+            onSelect={onSelectDay}
+            days={days}
+          />
+        </div>
       </div>
       <div className="day-summary tabular" data-testid="activity-inspect-pill" role="status">
         {activePoint ? (

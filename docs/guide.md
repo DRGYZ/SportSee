@@ -12,7 +12,7 @@ Ouvrez le profil de Karl et sélectionnez le 1er juillet. Ce mercredi-là, Karl 
 
 En vue combinée sur grand écran, lisez les barres noires en kilogrammes à gauche et les rouges en kilocalories à droite. Les deux échelles sont indépendantes. Sur petit écran, sélectionnez « Calories » pour afficher les graduations en kilocalories.
 
-Les boutons sous les barres d’activité et le sélecteur des sessions permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant.
+Les boutons sous les barres d’activité et le sélecteur des sessions permettent de parcourir les jours avec les flèches gauche et droite, Début et Fin. La touche Tab passe au contrôle suivant. Quand les relevés dépassent une semaine ou comportent des jours manquants, chaque bouton affiche la date sous les barres correspondantes.
 
 Pour comparer deux dates, choisissez le 1er juillet et activez « Épingler ce jour pour comparer ». Sélectionnez le 7 juillet. Le tableau de bord indique −4 kg et +150 kcal par rapport au 1er juillet. Les durées de séance sont des moyennes par jour de semaine, elles ne participent pas au calcul. « Voir le bilan entre ces dates » ouvre le tableau sur tous les relevés de cette période, même si vous avez épinglé la date la plus récente. Vous pouvez ajuster les bornes, imprimer le bilan ou télécharger le CSV. « Détacher » efface la référence sans changer le bilan.
 
