@@ -44,7 +44,7 @@ function navigateReading(event) {
   visible.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
-export default function ProfileComparison({ profiles, numbered, comparison, query }) {
+export default function ProfileComparison({ profiles, numbered, comparison, query, rememberLink }) {
   const labels = profiles.map(({ user }) => numbered ? `Profil ${user.id}` : user.firstName);
   const { params, update, flush } = query;
   const skipTable = useRef(null);
@@ -176,11 +176,7 @@ export default function ProfileComparison({ profiles, numbered, comparison, quer
                         className="reading-link"
                         onKeyDown={navigateReading}
                         id={`reading-${profiles[index].user.id}-${row.date ?? encodeURIComponent(row.label)}`}
-                        onClick={event => {
-                          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                          // Blur may just have committed a month before React renders the new key.
-                          comparisonReturn.current = { key: window.history.state?.key ?? key, id: event.currentTarget.id };
-                        }}
+                        onClick={rememberLink}
                         to={`/user/${profiles[index].user.id}/#${axes ? "performance:" + encodeURIComponent(row.label) : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
                         aria-label={`${formatMeasure(value)} ${unit} · ${labels[index]} · ${row.date || row.label}`}
                       >

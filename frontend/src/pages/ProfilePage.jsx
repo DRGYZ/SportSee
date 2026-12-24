@@ -19,7 +19,8 @@ function ProfileDashboard({ id }) {
   const fragment = location.hash.slice(1);
   const [section] = fragment.split(":");
   const chartLink = ["activity", "sessions", "performance", "score"].includes(section);
-  const light = preferences.light && !chartLink && requestedKey !== location.key;
+  const reportLink = section === "bilan";
+  const light = (preferences.light || reportLink) && !chartLink && requestedKey !== location.key;
   const [charts, setCharts] = useState(undefined);
   useEffect(() => {
     if (light) return;

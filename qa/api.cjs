@@ -400,6 +400,16 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await comparisonMonth.inputValue(), '2020-02')
   assert.equal(await page.locator('.week-table tbody tr').count(), 29)
   assert.match(await page.locator('.week-table caption').innerText(), /29 jours communs/)
+  const reports = page.locator('.monthly-report')
+  assert.equal(await reports.count(), 2)
+  await reports.first().press('Enter')
+  await page.locator('.readings summary:focus').waitFor()
+  assert.equal(await month.inputValue(), '2020-02')
+  assert.equal(await page.locator('.readings a[download]').getAttribute('download'),
+    'sportsee-12-2020-02-01_2020-02-29.csv')
+  await page.goBack()
+  await page.locator('#report-12:focus').waitFor()
+  assert.equal(await comparisonMonth.inputValue(), '2020-02')
   const cards = page.locator('.member-stats')
   assert.equal(await cards.count(), 2)
   for (const card of await cards.all()) {
@@ -408,6 +418,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
   }
   await page.getByRole('button', { name: 'Durée moyenne' }).click()
   await page.waitForURL(url => !url.searchParams.has('mois'))
+  await page.locator('.monthly-report').first().waitFor({ state: 'detached' })
   await page.locator('.week-table[data-measure=minutes]').waitFor()
   assert.match(await cards.first().innerText(), /Dépense · 365 j/)
   await page.getByRole('button', { name: 'Performance', exact: true }).click()
@@ -436,6 +447,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await page.locator('.week-table tbody tr').count(), 365)
   await page.getByRole('button', { name: 'Durée moyenne' }).click()
   await page.waitForURL(url => !url.searchParams.has('mois'))
+  await page.locator('.monthly-report').first().waitFor({ state: 'detached' })
 
   scenario = 'separate'
   await page.goto(app + '/community/?mesure=calories&mois=2020-08')
@@ -443,6 +455,12 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await cards.first().locator('dd').last().innerText(), '—')
   assert.equal(await cards.last().locator('dd').last().innerText(), '0 kcal')
   await page.getByText(/La dépense individuelle inclut/).waitFor()
+
+  assert.equal(await reports.count(), 1)
+  assert.equal(await reports.first().getAttribute('id'), 'report-18')
+  await page.goto(app + '/user/12/#bilan:2020-08')
+  await page.getByText(/Mois indisponible/).waitFor()
+  await page.locator('.readings summary:focus').waitFor()
 
   scenario = 'missing'
   await page.goto(app + '/user/18/')

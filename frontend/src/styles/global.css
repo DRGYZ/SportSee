@@ -391,6 +391,15 @@ body {
   color: var(--ink);
 }
 
+.profile-tile .monthly-report {
+  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: .5rem;
+  overflow-wrap: anywhere;
+}
+
 .profile-tile .page-link {
   margin-top: 0;
 }

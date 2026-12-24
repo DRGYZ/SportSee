@@ -24,7 +24,7 @@ function useMember(id) {
   } };
 }
 
-function Member({ id, data, reload, month, individual, numbered }) {
+function Member({ id, data, reload, month, period, rememberLink, individual, numbered }) {
   if (data === false) return (
     <button className="page-link" type="button" onClick={event => {
       // The comparison appears above both profiles when the retry succeeds.
@@ -46,6 +46,13 @@ function Member({ id, data, reload, month, individual, numbered }) {
         <dt>Dépense{month && " · " + month}{days > 0 && ` · ${days} j`}</dt>
         <dd>{days ? `${formatMeasure(energy)} kcal` : "—"}</dd>
       </dl>
+      {period && days > 0 && (
+        <Link className="reading-link monthly-report" id={`report-${id}`} onClick={rememberLink}
+          aria-label={`Bilan · ${month} · ${numbered ? "Profil " + id : data.user.firstName}`}
+          to={`/user/${id}/#bilan:${period}`}>
+          Bilan · {month}
+        </Link>
+      )}
       <Link className="page-link" to={`/user/${id}`}>{numbered ? `Voir le profil ${id}` : `Voir le profil de ${data.user.firstName}`}</Link>
     </article>
   );
@@ -93,7 +100,13 @@ export default function Community() {
   const first = useMember(AVAILABLE_USERS[0].id);
   const second = useMember(AVAILABLE_USERS[1].id);
   const profiles = [first.data, second.data];
-  const { comparisonNumbers: [numbers, setNumbers] } = useOutletContext();
+  const { comparisonNumbers: [numbers, setNumbers], comparisonReturn } = useOutletContext();
+  const { key } = useLocation();
+  function rememberLink(event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    // Blur may just have committed a month before React renders the new key.
+    comparisonReturn.current = { key: window.history.state?.key ?? key, id: event.currentTarget.id };
+  }
   const comparison = profiles.every(Boolean) ? comparisonForQuery(profiles, query.params) : null;
   return (
     <section className="page-card">
@@ -107,13 +120,13 @@ export default function Community() {
           Remplacer les prénoms par les numéros du CSV
         </label>
       )}
-      {comparison && <ProfileComparison numbered={numbers} profiles={profiles} comparison={comparison} query={query} />}
+      {comparison && <ProfileComparison rememberLink={rememberLink} numbered={numbers} profiles={profiles} comparison={comparison} query={query} />}
       {comparison?.metric === "calories" && comparison.sharedCount < comparison.rows.length && (
         <p className="week-help">La dépense individuelle inclut aussi les dates sans relevé de l’autre athlète.</p>
       )}
       <div className="profile-picker">
         {[first, second].map((member, index) => (
-          <Member numbered={numbers} key={member.id} {...member} month={comparison?.monthLabel} individual={comparison?.individual?.[index]} />
+          <Member period={comparison?.month} rememberLink={rememberLink} numbered={numbers} key={member.id} {...member} month={comparison?.monthLabel} individual={comparison?.individual?.[index]} />
         ))}
       </div>
     </section>

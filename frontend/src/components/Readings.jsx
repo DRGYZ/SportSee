@@ -26,8 +26,8 @@ function Measures({ title, rows }) {
 }
 
 // Only restore a range whose actual bounds are still in this athlete’s feed.
-// A new visit and a shared address always start with all available readings.
-function reportRange(id, sessions) {
+// A monthly shortcut sets the initial bounds. Back restores later edits.
+function reportRange(id, sessions, hash) {
   const saved = window.history.state?.report;
   // An athlete switch uses the router, so the document's navigation timing
   // cannot distinguish Back from the original page load. The range already
@@ -36,6 +36,9 @@ function reportRange(id, sessions) {
     const start = sessions.findIndex(row => row.day === saved.from);
     const end = sessions.findIndex(row => row.day === saved.to);
     if (start >= 0 && end >= start) return { start, end };
+  }
+  if (hash.startsWith("#bilan:")) {
+    return activityMonths(sessions).find(range => range.month === hash.slice(7)) ?? { start: 0, end: sessions.length - 1, missing: true };
   }
   return null;
 }
@@ -47,17 +50,17 @@ function Readings({ ref, activityChart, data, scoreLabel, open, pending }) {
   const id = data.user.id;
   const details = useRef(null);
   const nextWrite = useRef(0);
-  const { key } = useLocation();
+  const { key, hash } = useLocation();
   const action = useNavigationType();
-  const [visit, setVisit] = useState(() => ({ key, saved: reportRange(id, sessions), revision: 0 }));
+  const [visit, setVisit] = useState(() => ({ key, saved: reportRange(id, sessions, hash), revision: 0 }));
   const [start, setStart] = useState(visit.saved?.start ?? 0);
   const [end, setEnd] = useState(visit.saved?.end ?? sessions.length - 1);
   // A chart shortcut keeps the current report. Back and Forward can reuse
   // this component for the same athlete. Restore the destination before
   // the history effect can write the outgoing range into that entry.
   if (visit.key !== key) {
-    if (action === "POP") {
-      const saved = reportRange(id, sessions);
+    if (action === "POP" || hash.startsWith("#bilan:")) {
+      const saved = reportRange(id, sessions, hash);
       setVisit({ key, saved, revision: visit.revision + 1 });
       setStart(saved?.start ?? 0);
       setEnd(saved?.end ?? sessions.length - 1);
@@ -70,6 +73,12 @@ function Readings({ ref, activityChart, data, scoreLabel, open, pending }) {
   // its first opening so folding it cannot lose the chosen range.
   const expanded = open || Boolean(visit.saved);
   const [visited, setVisited] = useState(expanded || sessions.length <= 31);
+  useLayoutEffect(() => {
+    if (!hash.startsWith("#bilan:")) return;
+    const panel = details.current;
+    panel.querySelector("summary").focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  }, [key, hash]);
   // The graph uses the same chronological readings, but either endpoint
   // can be pinned first. Keep ownership of the range and export here.
   useImperativeHandle(ref, () => ({
@@ -168,7 +177,8 @@ function Readings({ ref, activityChart, data, scoreLabel, open, pending }) {
   return (
     <>
       <details key={visit.revision} className="page-card readings tabular" ref={details} open={expanded} hidden={pending}>
-        <summary>Consulter les chiffres des graphiques</summary>
+        <summary>{hash.startsWith("#bilan:") ? `Bilan de ${data.user.firstName}` : "Consulter les chiffres des graphiques"}</summary>
+        {visit.saved?.missing && <p role="status">Mois indisponible. Vérifiez la période avant d’imprimer ou de télécharger.</p>}
         {(expanded || visited) && <ReportContent
           data={data} scoreLabel={scoreLabel}
           activityChart={activityChart}
