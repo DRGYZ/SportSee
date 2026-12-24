@@ -232,6 +232,10 @@ async function check(page) {
   await page.getByRole('button', { name: 'Comparer à la période précédente' }).press('Enter')
   const pair = page.locator('#period-pair')
   await audit(page, 'Périodes consécutives')
+  await page.emulateMedia({ forcedColors: 'active' })
+  assert.deepEqual(await pair.locator('.period-track span').evaluateAll(bars =>
+    bars.map(bar => getComputedStyle(bar).borderTopStyle)), ['none', 'double'])
+  await page.emulateMedia({ forcedColors: 'none' })
   assert.deepEqual(await pair.locator('strong').allTextContents(), ['-78 kcal', '-5 kg', '790 kcal', '712 kcal'])
   assert(await pair.evaluate(el => {
     const [before, now] = el.querySelectorAll('.period-track span')
@@ -426,6 +430,18 @@ async function check(page) {
       a.top >= rect.top && a.bottom < b.top && b.bottom <= rect.bottom
   }))
   assert(await pairedBars(), 'Both profiles must use the same baseline and scale')
+  await page.emulateMedia({ forcedColors: 'active' })
+  assert(await page.locator('.week-table').evaluate(table => {
+    const keys = [...table.querySelectorAll('thead th')].slice(1)
+    const bars = [...table.querySelectorAll('tbody tr:first-child .week-track span')]
+    return keys.length === 2 && keys.every((key, index) => {
+      const symbol = getComputedStyle(key, '::before')
+      const bar = getComputedStyle(bars[index])
+      return symbol.backgroundColor === bar.backgroundColor &&
+        symbol.borderTopStyle === bar.borderTopStyle && bar.borderTopStyle === (index ? 'double' : 'none')
+    })
+  }))
+  await page.emulateMedia({ forcedColors: 'none' })
   assert.equal(await page.locator('.week-table tfoot td').first().innerText(), '208 min')
   assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
   await page.getByRole('button', { name: 'Performance', exact: true }).click()

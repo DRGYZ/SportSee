@@ -2059,6 +2059,24 @@ body {
   }
 }
 
+@media screen and (forced-colors: active) {
+  .synth-sparkline polyline, .pinned-level line { stroke: CanvasText; filter: none; }
+  .synth-sparkline circle, .session-split rect { fill: CanvasText; }
+  /* Use the same solid and double marks as the printed comparison. */
+  .period-track { height: 7px; outline: 1px solid CanvasText; }
+  .period-track span, .week-table thead th:not(:first-child)::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .week-table td:last-child .week-track span,
+  .week-table thead th:last-child::before,
+  .period-pair > :last-child .period-track span {
+    background: Canvas;
+    border-top: 7px double CanvasText;
+    border-radius: 0;
+  }
+}
+
 .reading-actions { display: flex; flex-wrap: wrap; gap: 0 .75rem; margin-bottom: 1.25rem; }
 .report-heading { display: none; }
 .reading-note { font-size: .9rem; line-height: 1.55; margin: 1.25rem 0 0; }
