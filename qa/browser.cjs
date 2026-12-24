@@ -40,6 +40,19 @@ async function audit(page, state) {
 }
 
 async function check(page) {
+  await checkStartupRecovery(page)
+  await checkPreferences(page)
+  await checkReports(page)
+  const pin = page.locator('.activity-pin')
+  const current = page.locator('.sidebar-icon-link[aria-current=location]')
+  await checkDashboard(page, pin, current)
+  await checkCommunity(page, pin, current)
+  await checkRosterLinks(page)
+  await checkLightMode(page)
+  await checkChartFailure(page)
+}
+
+async function checkStartupRecovery(page) {
   await page.route('**/assets/index-*.js', route => route.abort(), { times: 1 })
   const direct = origin + base + '/user/12/#activity'
   await page.goto(direct)
@@ -88,6 +101,9 @@ async function check(page) {
     assert.equal(await page.locator('#startup-retry').count(), 0)
     assert.equal(page.url(), direct)
   }
+}
+
+async function checkPreferences(page) {
   // Simulate denied access before the layout even reads preferences.
   await page.addInitScript(() => {
     if (location.search === '?blocked') Object.defineProperty(window, 'localStorage', {
@@ -157,6 +173,9 @@ async function check(page) {
     assert(await toggle.isHidden())
     assert(await details.isVisible())
   }
+}
+
+async function checkReports(page) {
   await page.goto(origin + base + '/user/12/#sessions')
   await page.locator('#sessions:focus').waitFor()
   assert.equal(await page.title(), 'Karl · SportSee')
@@ -285,6 +304,9 @@ async function check(page) {
   assert.doesNotMatch(await page.locator('body').innerText(), /Karl|Cecilia/i)
   await checkPaper(page, 'individual report')
   await page.emulateMedia({ media: 'screen' })
+}
+
+async function checkDashboard(page, pin, current) {
   assert.equal(await page.locator('.keydata-bar').count(), 3)
   assert.match(await page.locator('.keydata-card').first().innerText(), /1\s930/)
   const radar = page.locator('.performance-radar-chart')
@@ -406,7 +428,7 @@ async function check(page) {
   await activity.press('Home')
   assert.match(await page.locator('.day-summary').innerText(), /01\/07\/2020.*45 min/s)
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Mer.*45 min/)
-  const pin = page.locator('.activity-pin')
+
   await pin.press('Enter')
   await page.locator('.day-scrub-btn[data-pinned]:focus').waitFor()
   await page.keyboard.press('End')
@@ -448,9 +470,12 @@ async function check(page) {
   await activity.press('Home')
   await page.locator('a[href$="#score"]').click()
   await page.waitForFunction(() => document.activeElement.id === 'score')
-  const current = page.locator('.sidebar-icon-link[aria-current=location]')
+
   assert.equal(await current.innerText(), 'Objectif')
   assert(await current.locator('.sidebar-shortcut-label').isVisible())
+}
+
+async function checkCommunity(page, pin, current) {
   await page.locator('a[href$="/community"]').click()
   await page.locator('.member-stats').nth(1).waitFor()
   const largeType = await page.addStyleTag({ content: 'html{font-size:200%!important}' })
@@ -605,6 +630,9 @@ async function check(page) {
   await page.goto(origin + base + '/user/12/#sessions:08')
   await page.locator('#sessions:focus').waitFor()
   assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Jour sans donnée/)
+}
+
+async function checkRosterLinks(page) {
   await page.goto(origin + base + '/home/')
   const roster = page.locator('.roster-link')
   await roster.first().waitFor()
@@ -646,7 +674,9 @@ async function check(page) {
     await warning.waitFor({ state: 'hidden' })
     assert.deepEqual(new URL(page.url()).searchParams.getAll('mesure'), ['calories'])
   }
+}
 
+async function checkLightMode(page) {
   // Simulate a browser's data saver without changing the machine settings.
   await page.addInitScript(() => {
     if (location.search === '?save-data') {
@@ -752,7 +782,9 @@ async function check(page) {
   assert(await page.locator('.readings summary:focus').isVisible())
   await page.getByText('Afficher les graphiques').click()
   await page.locator('#score:focus').waitFor()
+}
 
+async function checkChartFailure(page) {
   // A missing chart chunk must leave the rest of the site usable.
   await page.route('**/assets/Dashboard-*.js', route => route.abort(), { times: 1 })
   await page.goto(origin + base + '/user/18/#score')
