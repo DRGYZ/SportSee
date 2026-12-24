@@ -3,11 +3,12 @@ import PropTypes from "prop-types";
 import {
   PolarAngleAxis,
   PolarGrid,
+  PolarRadiusAxis,
   Radar,
   RadarChart,
   ResponsiveContainer,
 } from "recharts";
-import { formatMeasure, PERFORMANCE_DISPLAY_ORDER, sortPerformanceCategories } from "../../models/dashboardInsights";
+import { formatMeasure, performanceScale, PERFORMANCE_DISPLAY_ORDER, sortPerformanceCategories } from "../../models/dashboardInsights";
 import { axisKey } from "../../models/performanceAdapter";
 
 function PerformanceRadar({ firstName, axis, categories = [], topLabel = "", lowLabel = "" }) {
@@ -18,6 +19,8 @@ function PerformanceRadar({ firstName, axis, categories = [], topLabel = "", low
     return <p className="performance-radar-empty">Aucune donnée de performance disponible.</p>;
   }
 
+  const maximum = performanceScale(chartData.reduce((high, item) => Math.max(high, item.value), 0));
+  const scale = <p className="chart-adds perf-adds">Échelle de 0 à {formatMeasure(maximum)} pts</p>;
   const selected = axis === undefined ? null : chartData.find(item => axisKey(item.labelFr) === axisKey(axis));
   const notice = axis !== undefined && (
     <p className="axis-notice tabular">
@@ -29,11 +32,11 @@ function PerformanceRadar({ firstName, axis, categories = [], topLabel = "", low
   // exceed those slots even when short, so let them wrap in a bar list.
   if (chartData.length < 3 || chartData.some(item =>
     !PERFORMANCE_DISPLAY_ORDER.includes(item.labelFr) || formatMeasure(item.value).length > 6)) {
-    const maximum = Math.max(1, ...chartData.map(item => item.value));
     return (
       <div className="performance-radar-panel">
         <p className="panel-kicker perf-kicker">03 · {firstName}</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
+        {scale}
         {notice}
         <dl className="performance-list tabular">
           {chartData.map(({ labelFr, value }) => (
@@ -68,9 +71,8 @@ function PerformanceRadar({ firstName, axis, categories = [], topLabel = "", low
       <div>
         <p className="panel-kicker perf-kicker">03 · {firstName} · {chartData.length} qualités</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
-        {notice || <p className="chart-adds perf-adds">
-          Plus un point est éloigné du centre, plus le score est élevé.
-        </p>}
+        {scale}
+        {notice}
       </div>
 
       <div className="performance-radar-chart" role="img"
@@ -87,6 +89,7 @@ function PerformanceRadar({ firstName, axis, categories = [], topLabel = "", low
             endAngle={-270}
           >
             <PolarGrid radialLines={false} stroke="rgba(255,255,255,0.18)" />
+            <PolarRadiusAxis domain={[0, maximum]} tickCount={6} axisLine={false} tick={false} />
             <PolarAngleAxis
               dataKey="labelFr"
               tickLine={false}

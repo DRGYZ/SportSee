@@ -11,6 +11,13 @@ export const PERFORMANCE_DISPLAY_ORDER = [
   "Cardio",
 ];
 
+// The two demo profiles should be comparable without fetching the other
+// athlete. Leave room for their scores and expand for higher API readings.
+// This is a display scale, never a target or a limit on incoming values.
+export function performanceScale(highest) {
+  return Math.max(250, Math.ceil(highest / 50) * 50);
+}
+
 function normalizeOrderKey(label) {
   return String(label ?? "")
     .normalize("NFD")

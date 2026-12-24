@@ -4,7 +4,7 @@ import { Link, useLocation, useOutletContext, useSearchParams } from "react-rout
 import { loadDashboard } from "../services/dataProvider";
 import { comparisonCsv } from "../models/activityCsv";
 import { compareProfiles } from "../models/compareProfiles";
-import { computeDashboardInsights, formatMeasure, WEEKDAYS } from "../models/dashboardInsights";
+import { computeDashboardInsights, formatMeasure, performanceScale, WEEKDAYS } from "../models/dashboardInsights";
 
 import Jersey from "../components/Jersey";
 import { AVAILABLE_USERS } from "../models/profiles";
@@ -142,6 +142,7 @@ function ProfileComparison({ profiles }) {
   const { rows, maximum, sharedCount, totals, months, month, peak } = compareProfiles(
     profiles, metric, requestedMonths.length === 1 ? requestedMonths[0] : undefined,
   );
+  const scale = axes ? performanceScale(maximum) : maximum;
   const dated = metric === "calories";
   const longTable = dated && rows.length > 7;
   const coverage = sharedCount === 1 ? "jour commun" : "jours communs";
@@ -208,7 +209,7 @@ function ProfileComparison({ profiles }) {
             ) : sharedCount ? (
               <strong>{dated ? "Total des dépenses" : "Somme des moyennes"} sur {sharedCount} {coverage}. </strong>
             ) : <strong>Aucun jour en commun. </strong>}
-            Échelle commune de 0 à {formatMeasure(maximum)} {unit}. Un tiret indique une donnée absente.
+            Échelle commune de 0 à {formatMeasure(scale)} {unit}. Un tiret indique une donnée absente.
             <span className="week-help">{axes ? " Ouvrez un score pour le repérer sur le profil." : " Ouvrez une valeur pour la retrouver sur le graphique."}</span>
           </caption>
           <thead><tr>
@@ -246,7 +247,7 @@ function ProfileComparison({ profiles }) {
                       </Link>
                     )}
                     <span className={value === null ? "week-track is-missing" : "week-track"} aria-hidden="true">
-                      <span style={{ width: `${100 * value / maximum}%` }} />
+                      <span style={{ width: `${100 * value / scale}%` }} />
                     </span>
                   </td>
                 ))}

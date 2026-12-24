@@ -70,6 +70,8 @@ Le total de la comparaison ne retient que les jours renseignés pour les deux pr
 
 Au-delà de sept relevés, choisissez la période au-dessus du graphique d’activité. Les flèches passent d’une période à l’autre, Début et Fin rejoignent les deux extrémités de l’historique. Les échelles restent fixes et le tableau conserve toutes les dates.
 
+Les deux radars de démonstration utilisent la même échelle de 0 à 250 points. Les 200 points de Karl en vitesse occupent donc le même rayon que les 200 points de Cecilia en cardio. Si l’API fournit un score supérieur à 250, le graphique élargit son échelle au multiple de 50 suivant. Le plafond affiché sert de repère graphique et ne correspond pas à un objectif.
+
 Dans Communauté, « Performance » compare les axes du radar à échelle commune. Les axes sont rapprochés par nom, indépendamment de la casse, des espaces doublés ou de la représentation Unicode des accents, même si les réponses de l’API sont ordonnées différemment. Un tiret indique un score absent, distinct du zéro. Ouvrez un score pour retrouver sa valeur soulignée sur le profil. Le lien conserve le nom de la qualité, par exemple `user/12/#performance:Force`. Si cette qualité a disparu, le profil le signale. Les points des différentes aptitudes ne sont pas cumulés. Le lien `community/?mesure=performance` ouvre aussi ce tableau imprimable et exportable en CSV.
 
 « Imprimer le comparatif » reprend la mesure choisie, les prénoms et les totaux des jours communs. Les deux colonnes se distinguent même en noir et blanc.

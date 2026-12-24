@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { computeProfileDelta } from "./dashboardInsights.js";
+import { computeProfileDelta, performanceScale } from "./dashboardInsights.js";
 import { compareProfiles } from "./compareProfiles.js";
 
 const profiles = [0, 1].map(index => ({
@@ -112,4 +112,10 @@ test("largest shared gap stays in the chosen month and reports decimal ties in d
   assert.equal(compareProfiles(members, "calories").peak.gap, 150);
   assert.equal(compareProfiles([members[0]], "calories").peak, null);
   assert.equal(compareProfiles([members[0], members[0]], "calories").peak.gap, 0);
+});
+
+test("performance charts share a stable demo scale and grow for higher scores", () => {
+  for (const maximum of [0, 200, 240, 250]) assert.equal(performanceScale(maximum), 250);
+  assert.equal(performanceScale(250.1), 300);
+  assert.equal(performanceScale(730), 750);
 });

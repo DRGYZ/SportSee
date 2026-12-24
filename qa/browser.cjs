@@ -155,6 +155,21 @@ async function check(page) {
   await range.last().selectOption('3')
   assert.match(await page.locator('.report-total').innerText(), /3 relevés sur 3 jours · 790 kcal au total · Écart de poids \+1 kg/)
   assert.equal(await page.locator('.reading-grid time').count(), 3)
+  // Equal scores need the same fraction of the radar on both profiles,
+  // even when the responsive container changes size.
+  async function checkSpeed(points) {
+    const panel = page.locator('.performance-radar-panel')
+    await panel.getByText('Échelle de 0 à 250 pts').waitFor()
+    const dot = panel.locator('.recharts-dot').nth(1)
+    const fraction = await dot.evaluate(el => {
+      const ring = el.closest('svg').querySelector('.recharts-polar-grid-concentric-polygon:last-child')
+      const dx = Number(el.getAttribute('cx')) - Number(ring.getAttribute('cx'))
+      const dy = Number(el.getAttribute('cy')) - Number(ring.getAttribute('cy'))
+      return Math.hypot(dx, dy) / Number(ring.getAttribute('radius'))
+    })
+    assert(Math.abs(fraction - points / 250) < .001)
+  }
+  await checkSpeed(200)
   const filtered = page.waitForEvent('download')
   await page.locator('.readings a[download]').click()
   const extract = await filtered
@@ -166,6 +181,7 @@ async function check(page) {
   await page.emulateMedia({ media: 'screen' })
   await page.locator('.profile-switcher a[href$="/user/18"]').click()
   await page.locator('.dashboard-first-name').filter({ hasText: 'Cecilia' }).waitFor()
+  await checkSpeed(220)
   assert.equal(await range.first().inputValue(), '0')
   await page.evaluate(() => {
     const outgoing = document.querySelector('.readings')
@@ -427,6 +443,7 @@ async function check(page) {
   assert.equal(await performance.locator('tfoot').count(), 0)
   assert.equal(await performance.locator('tbody th').first().innerText(), 'Intensité')
   assert.equal(await performance.locator('td').first().innerText(), '90 pts')
+  assert.equal(await performance.locator('.week-track span').first().evaluate(bar => bar.style.width), '36%')
   assert.match(page.url(), /mesure=performance/)
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   const score = await performance.locator('a').last().innerText()
