@@ -254,7 +254,9 @@ body {
 
 .page-title {
   margin: 0;
-  font-size: 2rem;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  font-size: min(2rem, .6rem + 7vw);
   line-height: 1.15;
   color: var(--ink);
 }
@@ -1478,7 +1480,7 @@ body {
     height: auto;
     padding: 12px 12px 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: "brand source" "navigation navigation";
     gap: 8px 12px;
   }
@@ -1494,7 +1496,11 @@ body {
 
   .header-meta {
     grid-area: source;
+    justify-self: end;
   }
+
+  .source-pill { white-space: normal; overflow-wrap: anywhere; }
+  .source-dot { flex: none; }
 
   .top-nav {
     grid-area: navigation;

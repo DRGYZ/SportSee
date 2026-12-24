@@ -347,6 +347,12 @@ async function check(page) {
   await page.getByRole('button', { name: 'Performance', exact: true }).click()
   const performance = page.locator('.week-table[data-measure=performance]')
   await performance.waitFor()
+  const communityType = await page.addStyleTag({ content:
+    'html{font-size:200%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+  assert(await page.locator('.page-title').evaluate(title => title.scrollWidth <= title.clientWidth))
+  assert(await page.evaluate(() => document.querySelector('.brand-mark').getBoundingClientRect().right <=
+    document.querySelector('.source-pill').getBoundingClientRect().left))
+  await communityType.evaluate(el => el.remove())
   assert.equal(await performance.locator('tbody tr').count(), 6)
   assert.equal(await performance.locator('tfoot').count(), 0)
   assert.equal(await performance.locator('tbody th').first().innerText(), 'Intensité')
