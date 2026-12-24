@@ -10,7 +10,8 @@ function focusDay(group) {
 }
 
 export default function DayPicker({ label, days, selected, pinned, onSelect, className, pageSize = days.length }) {
-  const offset = Math.floor(Math.max(0, selected) / pageSize) * pageSize;
+  const first = days.findIndex(day => !day.disabled);
+  const offset = Math.floor(Math.max(first, selected) / pageSize) * pageSize;
   const group = useRef(null);
   const moveFocus = useRef(false);
 
@@ -24,11 +25,13 @@ export default function DayPicker({ label, days, selected, pinned, onSelect, cla
 
   function navigate(event, index) {
     if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const available = days.flatMap((day, i) => day.disabled ? [] : [i]);
+    const position = available.indexOf(index);
     const next = {
-      ArrowLeft: (index + days.length - 1) % days.length,
-      ArrowRight: (index + 1) % days.length,
-      Home: 0,
-      End: days.length - 1,
+      ArrowLeft: available.at(position - 1),
+      ArrowRight: available[(position + 1) % available.length],
+      Home: first,
+      End: available.at(-1),
     }[event.key];
     if (!Number.isInteger(next)) return;
     event.preventDefault();
@@ -43,12 +46,13 @@ export default function DayPicker({ label, days, selected, pinned, onSelect, cla
 
   return (
     <div ref={group} className={className} role="group" aria-label={label}>
-      {days.slice(offset, offset + pageSize).map(({ key, name, text }, index) => (
+      {days.slice(offset, offset + pageSize).map(({ key, name, text, disabled }, index) => (
         <button
           key={key}
+          disabled={disabled}
           type="button"
           className={`day-scrub-btn${offset + index === selected ? " is-active" : ""}`}
-          tabIndex={offset + index === Math.max(0, selected) ? 0 : -1}
+          tabIndex={offset + index === Math.max(first, selected) ? 0 : -1}
           data-pinned={offset + index === pinned || undefined}
           aria-label={offset + index === pinned ? name + " · Jour épinglé" : name}
           aria-pressed={offset + index === selected}
@@ -68,6 +72,7 @@ DayPicker.propTypes = {
     key: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
     name: PropTypes.string.isRequired,
     text: PropTypes.string.isRequired,
+    disabled: PropTypes.bool,
   })).isRequired,
   pageSize: PropTypes.number,
   selected: PropTypes.number.isRequired,

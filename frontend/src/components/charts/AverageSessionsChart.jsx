@@ -5,11 +5,10 @@ import { Line, LineChart, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from
 import { DAY_FULL_LABELS, formatMeasure, sessionCoverage, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
-  return sessions.map((session, index) => ({
-    dayIndex: index,
-    weekday: WEEKDAYS[session.day - 1],
-    sessionLength: Number(session?.sessionLength ?? 0),
-  }));
+  return WEEKDAYS.map((weekday, dayIndex) => {
+    const index = sessions.findIndex(row => row.day === dayIndex + 1);
+    return { dayIndex, weekday, index, sessionLength: sessions[index]?.sessionLength ?? null };
+  });
 }
 
 function AverageSessionsChart({
@@ -27,24 +26,19 @@ function AverageSessionsChart({
   }
 
   const chartData = toChartData(safeSessions);
-  // Joining Monday directly to Friday suggests a trend through unreported
-  // days. Use separate observations when the weekday series has gaps.
-  const disconnected = safeSessions.at(-1).day - safeSessions[0].day + 1 !== chartData.length;
-  const maxIdx = chartData.length - 1;
-  const resolvedDayIndex =
-    Number.isInteger(activeDayIndex) && activeDayIndex >= 0 && activeDayIndex <= maxIdx
-      ? activeDayIndex
-      : maxIdx;
-  const activeSession = activeDayIndex === -1 ? null : chartData[resolvedDayIndex];
+  const incomplete = safeSessions.length < WEEKDAYS.length;
+  const activeSession = activeDayIndex === -1 ? null
+    : chartData.find(row => row.index === activeDayIndex) ?? chartData.findLast(row => row.index >= 0);
+  const resolvedDayIndex = activeSession?.dayIndex ?? -1;
   const dayPercentLeft = ((resolvedDayIndex + 0.5) / chartData.length) * 100;
 
   const computedTotal =
     totalMinutes !== null
       ? totalMinutes
-      : chartData.reduce((sum, item) => sum + item.sessionLength, 0);
+      : safeSessions.reduce((sum, item) => sum + item.sessionLength, 0);
   const computedDaysShort =
     activeDaysShort ||
-    `${chartData.filter((item) => item.sessionLength > 0).length}/${chartData.length} j`;
+    `${safeSessions.filter((item) => item.sessionLength > 0).length}/${safeSessions.length} j`;
 
   function handleMouseMove(chartState) {
     const idx = Number(chartState?.activeTooltipIndex);
@@ -52,10 +46,10 @@ function AverageSessionsChart({
       chartState?.isTooltipActive &&
       Number.isInteger(idx) &&
       idx >= 0 &&
-      idx < chartData.length &&
+      chartData[idx]?.index >= 0 &&
       (!activeSession || idx !== resolvedDayIndex)
     ) {
-      onSelectDay?.(idx);
+      onSelectDay?.(chartData[idx].index);
     }
   }
 
@@ -70,8 +64,8 @@ function AverageSessionsChart({
           <p className="panel-kicker sessions-kicker">02 · {firstName} · {sessionCoverage(safeSessions.length)}</p>
           <h2 className="average-sessions-title">Durée moyenne des sessions</h2>
           <p className="chart-adds sessions-adds">
-            {disconnected
-              ? "Chaque point représente un jour renseigné. Les jours manquants sont omis."
+            {incomplete
+              ? "Un point indique une durée, même nulle. Les jours barrés sont sans relevé."
               : "Sélectionnez un jour pour lire la durée moyenne des séances."}
           </p>
         </div>
@@ -100,10 +94,10 @@ function AverageSessionsChart({
               <Line
                 type="monotone"
                 dataKey="sessionLength"
-                stroke={disconnected ? "none" : "#ffffff"}
+                stroke={incomplete ? "none" : "#ffffff"}
                 strokeOpacity={0.95}
                 strokeWidth={2.5}
-                dot={disconnected || chartData.length === 1 ? { r: 3, fill: "white" } : false}
+                dot={incomplete ? { r: 3, fill: "white" } : false}
                 activeDot={false}
                 isAnimationActive={false}
               />
@@ -119,18 +113,19 @@ function AverageSessionsChart({
         <DayPicker
           label="Choisir le jour des séances avec les flèches gauche et droite"
           className="session-days"
-          selected={activeSession ? resolvedDayIndex : -1}
-          onSelect={onSelectDay}
-          days={safeSessions.map((row, index) => ({
-            key: row.day,
-            name: `${chartData[index].weekday} · ${formatMeasure(row.sessionLength)} min`,
-            text: chartData[index].weekday.slice(0, 2),
+          selected={resolvedDayIndex}
+          onSelect={day => onSelectDay?.(chartData[day].index)}
+          days={chartData.map(({ weekday, index, sessionLength }) => ({
+            key: weekday,
+            disabled: index < 0,
+            name: weekday + " · " + (index < 0 ? "sans relevé" : formatMeasure(sessionLength) + " min"),
+            text: weekday.slice(0, 2),
           }))}
         />
         <div className="sessions-foot tabular">
           <span data-testid="sessions-day-readout">
             {activeSession
-              ? `${DAY_FULL_LABELS[safeSessions[resolvedDayIndex].day - 1] ?? "—"} : ${formatMeasure(activeSession.sessionLength)} min`
+              ? `${DAY_FULL_LABELS[resolvedDayIndex] ?? "—"} : ${formatMeasure(activeSession.sessionLength)} min`
               : "Jour sans donnée"}
           </span>
           <span>{`${formatMeasure(computedTotal)} min · ${computedDaysShort}`}</span>

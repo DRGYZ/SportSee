@@ -216,6 +216,17 @@ module.exports = async function checkApi(page, app, checkPaper) {
   const dot = await plot.locator('.session-point circle').boundingBox()
   assert(Math.abs(dot.x + dot.width / 2 - centre) < 2)
 
+  const weekdays = page.locator('.session-days button')
+  assert.equal(await weekdays.count(), 7)
+  assert.deepEqual(await page.locator('.session-days button:enabled').allTextContents(), ['Lu', 'Ve'])
+  await weekdays.first().press('ArrowRight')
+  await page.locator('.session-days button:nth-child(5).is-active:focus').waitFor()
+  assert.match(await page.getByTestId('sessions-day-readout').innerText(), /Ven.*0 min/)
+  const friday = await plot.locator('.session-point circle').boundingBox()
+  assert(Math.abs(friday.x + friday.width / 2 - bounds.x - bounds.width * 4.5 / 7) < 2)
+  await page.keyboard.press('ArrowRight')
+  await page.locator('.session-days button:first-child.is-active:focus').waitFor()
+
   const summary = page.locator('.weekly-toggle')
   if (await summary.isVisible()) await summary.click()
   assert.match(await page.locator('.weekly-strip').innerText(), /3 relevés sur 6 jours/i)

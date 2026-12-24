@@ -981,7 +981,13 @@ body {
   color: white;
   font-weight: 700;
 }
-.session-days .day-scrub-btn:is(:hover, .is-active) { background: white; color: #a20e16; }
+.session-days .day-scrub-btn:disabled {
+  text-decoration: line-through;
+  cursor: default;
+  background: transparent;
+  opacity: 1;
+}
+.session-days .day-scrub-btn:enabled:is(:hover, .is-active) { background: white; color: #a20e16; }
 .session-days .day-scrub-btn:focus-visible { outline: 2px solid white; outline-offset: 1px; }
 .activity-period, .report-period {
   display: flex;
