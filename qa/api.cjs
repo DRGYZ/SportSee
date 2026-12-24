@@ -371,7 +371,16 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.emulateMedia({ media: 'print' })
   assert.equal(await page.locator('.week-table tfoot').evaluate(el => getComputedStyle(el).display), 'table-row-group')
   await page.emulateMedia({ media: null })
-  await comparisonMonth.selectOption('2020-02')
+  // A held arrow should update the report before the address settles.
+  await comparisonMonth.focus()
+  await comparisonMonth.evaluate(select => {
+    for (let i = 0; i < 111; i++) {
+      select.value = i % 2 ? '2020-03' : '2020-02'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+  })
+  assert.equal(await comparisonMonth.inputValue(), '2020-02')
+  assert.equal(await page.locator('.week-compare a[download]').getAttribute('download'), 'sportsee-comparatif-calories-2020-02.csv')
   await page.waitForURL(/mois=2020-02/)
   await page.reload()
   await page.locator('.week-table').waitFor()
@@ -398,11 +407,15 @@ module.exports = async function checkApi(page, app, checkPaper) {
   const csvRows = decodeURIComponent((await csvMonth.getAttribute('href')).split(',')[1]).trim().split('\r\n')
   assert.equal(csvRows.length, 30)
   assert.match(csvRows.at(-1), /^2020-02-29;/)
-  await page.locator('.week-table .reading-link').last().click()
-  await page.locator('#activity:focus').waitFor()
-  await page.goBack()
-  await page.locator('.week-table .reading-link:focus').waitFor()
-  assert.equal(await comparisonMonth.inputValue(), '2020-02')
+  for (const value of ['2020-03', '2020-02']) {
+    if (value === '2020-02') await comparisonMonth.focus()
+    await comparisonMonth.selectOption(value)
+    await page.locator('.week-table .reading-link').last().click()
+    await page.locator('#activity:focus').waitFor()
+    await page.goBack()
+    await page.locator('.week-table .reading-link:focus').waitFor()
+    assert.equal(await comparisonMonth.inputValue(), value)
+  }
   await page.getByRole('button', { name: 'Calories brûlées' }).click()
   assert.equal(await comparisonMonth.inputValue(), '2020-02')
   await page.goto(app + '/community/?mesure=calories&mois=2020-02&mois=2020-03')

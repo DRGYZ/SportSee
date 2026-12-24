@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext } from "react-router-dom";
 import { formatMonth } from "../models/compareProfiles";
 import { comparisonCsv } from "../models/activityCsv";
 import { formatMeasure, performanceScale, WEEKDAYS } from "../models/dashboardInsights";
@@ -44,8 +44,8 @@ function navigateReading(event) {
   visible.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
-export default function ProfileComparison({ profiles, comparison }) {
-  const [params, setParams] = useSearchParams();
+export default function ProfileComparison({ profiles, comparison, query }) {
+  const { params, update, flush } = query;
   const skipTable = useRef(null);
   const csvLink = useRef(null);
   const peakLink = useRef(null);
@@ -66,14 +66,15 @@ export default function ProfileComparison({ profiles, comparison }) {
   const axes = metric === "performance";
   // Keep the period on this history entry while viewing undated metrics.
   const rememberedMonth = metric === "calories" ? month : state?.comparisonMonth;
-  function setMetric(nextMetric, period = nextMetric === "calories" ? rememberedMonth : "") {
+  function setMetric(nextMetric, selectedMonth) {
+    const period = selectedMonth ?? (nextMetric === "calories" ? rememberedMonth : "");
     const next = new URLSearchParams(params);
     if (nextMetric !== "minutes") next.set("mesure", nextMetric);
     else next.delete("mesure");
     if (period) next.set("mois", period);
     else next.delete("mois");
     const comparisonMonth = nextMetric === "calories" ? period : rememberedMonth;
-    setParams(next, { replace: true, state: { ...state, comparisonMonth } });
+    update(next, { replace: true, state: { ...state, comparisonMonth } }, selectedMonth !== undefined);
   }
   const requestedMonths = params.getAll("mois");
   const scale = axes ? performanceScale(maximum) : maximum;
@@ -103,7 +104,7 @@ export default function ProfileComparison({ profiles, comparison }) {
         </div>
         {dated && (months.length > 1 || requestedMonths.length > 0) && (
           <label className="comparison-period">Période comparée
-            <select value={month} onChange={event => setMetric(metric, event.target.value)}>
+            <select value={month} onBlur={flush} onChange={event => setMetric(metric, event.target.value)}>
               <option value="">Toute la période</option>
               {months.map(value => (
                 <option key={value} value={value}>{formatMonth(value)}</option>
@@ -176,7 +177,8 @@ export default function ProfileComparison({ profiles, comparison }) {
                         id={`reading-${profiles[index].user.id}-${row.date ?? encodeURIComponent(row.label)}`}
                         onClick={event => {
                           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                          comparisonReturn.current = { key, id: event.currentTarget.id };
+                          // Blur may just have committed a month before React renders the new key.
+                          comparisonReturn.current = { key: window.history.state?.key ?? key, id: event.currentTarget.id };
                         }}
                         to={`/user/${profiles[index].user.id}/#${axes ? "performance:" + encodeURIComponent(row.label) : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
                         aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${row.date || row.label}`}
