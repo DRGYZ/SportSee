@@ -82,7 +82,15 @@ function ProfileDashboard({ id }) {
   // A fragment survives a new tab without sending the reading to the server.
   // A malformed inspection must never silently select the latest reading.
   let inspection = null;
-  if (fragment.startsWith("activity:")) {
+  if (fragment.startsWith("performance:")) {
+    let axis = "";
+    try {
+      axis = decodeURIComponent(fragment.slice("performance:".length));
+    } catch {
+      // A broken escape sequence should show an unavailable axis, not crash the profile.
+    }
+    inspection = { axis };
+  } else if (fragment.startsWith("activity:")) {
     inspection = { activityDate: fragment.slice("activity:".length) };
   } else if (fragment.startsWith("sessions:")) {
     const day = fragment.slice("sessions:".length);

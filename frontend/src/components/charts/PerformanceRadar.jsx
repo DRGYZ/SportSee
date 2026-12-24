@@ -8,14 +8,22 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { formatMeasure, PERFORMANCE_DISPLAY_ORDER, sortPerformanceCategories } from "../../models/dashboardInsights";
+import { axisKey } from "../../models/performanceAdapter";
 
-function PerformanceRadar({ firstName, categories = [], topLabel = "", lowLabel = "" }) {
+function PerformanceRadar({ firstName, axis, categories = [], topLabel = "", lowLabel = "" }) {
   const chartData = sortPerformanceCategories(categories);
   const [radius, setRadius] = React.useState(58);
 
   if (chartData.length === 0) {
     return <p className="performance-radar-empty">Aucune donnée de performance disponible.</p>;
   }
+
+  const selected = axis === undefined ? null : chartData.find(item => axisKey(item.labelFr) === axisKey(axis));
+  const notice = axis !== undefined && (
+    <p className="axis-notice tabular">
+      {selected ? <>{selected.labelFr} · {formatMeasure(selected.value)} pts</> : "Cette qualité n’est pas disponible sur ce profil."}
+    </p>
+  );
 
   // Label slots are sized for SportSee's axes. Custom API names can
   // exceed those slots even when short, so let them wrap in a bar list.
@@ -26,9 +34,10 @@ function PerformanceRadar({ firstName, categories = [], topLabel = "", lowLabel 
       <div className="performance-radar-panel">
         <p className="panel-kicker perf-kicker">03 · {firstName}</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
+        {notice}
         <dl className="performance-list tabular">
           {chartData.map(({ labelFr, value }) => (
-            <div key={labelFr}>
+            <div key={labelFr} data-selected={labelFr === selected?.labelFr || undefined}>
               <dt>{labelFr}</dt>
               <dd>{formatMeasure(value)}</dd>
               <span aria-hidden="true" style={{ width: `${100 * value / maximum}%` }} />
@@ -45,7 +54,7 @@ function PerformanceRadar({ firstName, categories = [], topLabel = "", lowLabel 
     const row = chartData[index];
     const top = textAnchor === "middle" ? (index === 0 ? y - 11 : y + 9) : y - 3;
     return (
-      <text x={x} y={top} textAnchor={textAnchor} fill="#CBD5E1" fontSize={11} fontWeight={600}>
+      <text data-selected={row === selected || undefined} x={x} y={top} textAnchor={textAnchor} fill="#CBD5E1" fontSize={11} fontWeight={600}>
         {row.labelFr}
         <tspan className="tabular" x={x} dy={15} fontSize={13} fontWeight={700} fill="#fff">
           {formatMeasure(row.value)}
@@ -59,9 +68,9 @@ function PerformanceRadar({ firstName, categories = [], topLabel = "", lowLabel 
       <div>
         <p className="panel-kicker perf-kicker">03 · {firstName} · {chartData.length} qualités</p>
         <h2 className="panel-title perf-title">Profil de performance</h2>
-        <p className="chart-adds perf-adds">
+        {notice || <p className="chart-adds perf-adds">
           Plus un point est éloigné du centre, plus le score est élevé.
-        </p>
+        </p>}
       </div>
 
       <div className="performance-radar-chart" role="img"
@@ -106,6 +115,7 @@ function PerformanceRadar({ firstName, categories = [], topLabel = "", lowLabel 
 
 PerformanceRadar.propTypes = {
   firstName: PropTypes.string.isRequired,
+  axis: PropTypes.string,
   categories: PropTypes.arrayOf(
     PropTypes.shape({
       labelFr: PropTypes.string,

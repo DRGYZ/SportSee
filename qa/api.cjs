@@ -179,11 +179,15 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.deepEqual(await page.locator('.dated-days button').allTextContents(), ['01 juil', '02 juil', '06 juil'])
 
   scenario = 'custom'
-  await page.goto(app + '/user/12/?fixture=custom#performance')
+  await page.goto(app + '/user/12/?fixture=custom#performance:wwwwwwwwww')
   const custom = page.locator('.performance-list div').filter({ hasText: 'WWWWWWWWWW' })
   await custom.waitFor()
   assert.equal(await custom.locator('dd').innerText(), '121,34')
   assert(await custom.evaluate(row => row.scrollWidth <= row.clientWidth))
+  assert.equal(await custom.getAttribute('data-selected'), 'true')
+  await page.goto(app + '/user/12/?fixture=custom#performance:%ZZ')
+  await page.locator('.axis-notice').filter({ hasText: 'pas disponible' }).waitFor()
+  assert.equal(await page.locator('.performance-list [data-selected]').count(), 0)
 
   scenario = 'partial'
   await page.goto(app + '/user/12/')

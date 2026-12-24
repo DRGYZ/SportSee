@@ -250,6 +250,7 @@ function Dashboard({
               <PerformanceRadar
                 firstName={firstName}
                 categories={performanceCategories}
+                axis={inspection?.axis}
                 topLabel={insights.radarTopLabel}
                 lowLabel={insights.radarLowLabel}
               />

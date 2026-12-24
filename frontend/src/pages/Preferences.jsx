@@ -193,7 +193,7 @@ function ProfileComparison({ profiles }) {
               <strong>{dated ? "Total des dépenses" : "Somme des moyennes"} sur {sharedCount} {coverage}. </strong>
             ) : <strong>Aucun jour en commun. </strong>}
             Échelle commune de 0 à {formatMeasure(maximum)} {unit}. Un tiret indique une donnée absente.
-            <span className="week-help">{axes ? " Ouvrez un score pour consulter le radar du profil." : " Ouvrez une valeur pour la retrouver sur le graphique."}</span>
+            <span className="week-help">{axes ? " Ouvrez un score pour le repérer sur le profil." : " Ouvrez une valeur pour la retrouver sur le graphique."}</span>
           </caption>
           <thead><tr>
             <th scope="col">{column}</th>
@@ -219,7 +219,7 @@ function ProfileComparison({ profiles }) {
                           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                           comparisonReturn.current = { key, id: event.currentTarget.id };
                         }}
-                        to={`/user/${profiles[index].user.id}/#${axes ? "performance" : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
+                        to={`/user/${profiles[index].user.id}/#${axes ? "performance:" + encodeURIComponent(row.label) : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
                         aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${row.date || row.label}`}
                       >
                         {formatMeasure(value)} {unit}
