@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { comparisonForQuery } from "../models/compareProfiles";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import ProfileComparison from "../components/ProfileComparison";
 import { computeDashboardInsights, formatMeasure } from "../models/dashboardInsights";
 import { AVAILABLE_USERS } from "../models/profiles";
@@ -93,7 +93,7 @@ export default function Community() {
   const first = useMember(AVAILABLE_USERS[0].id);
   const second = useMember(AVAILABLE_USERS[1].id);
   const profiles = [first.data, second.data];
-  const [numbers, setNumbers] = useState(false);
+  const { comparisonNumbers: [numbers, setNumbers] } = useOutletContext();
   const comparison = profiles.every(Boolean) ? comparisonForQuery(profiles, query.params) : null;
   return (
     <section className="page-card">
