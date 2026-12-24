@@ -24,7 +24,7 @@ function useMember(id) {
   } };
 }
 
-function Member({ id, data, reload, month, individual }) {
+function Member({ id, data, reload, month, individual, numbered }) {
   if (data === false) return (
     <button className="page-link" type="button" onClick={event => {
       // The comparison appears above both profiles when the retry succeeds.
@@ -38,7 +38,7 @@ function Member({ id, data, reload, month, individual }) {
   const energy = individual ? individual.energy : stats.burnTotal;
   return (
     <article className="profile-tile">
-      <h2 className="profile-tile-title">{data.user.firstName}</h2>
+      <h2 className="profile-tile-title">{numbered ? `Profil ${id}` : data.user.firstName}</h2>
       <dl className="member-stats tabular">
         <dt>Objectif du jour</dt><dd>{stats.scoreLabel} %</dd>
         <dt>Jours actifs</dt><dd>{stats.activeDaysLabel}</dd>
@@ -46,7 +46,7 @@ function Member({ id, data, reload, month, individual }) {
         <dt>Dépense{month && " · " + month}{days > 0 && ` · ${days} j`}</dt>
         <dd>{days ? `${formatMeasure(energy)} kcal` : "—"}</dd>
       </dl>
-      <Link className="page-link" to={`/user/${id}`}>Voir le profil de {data.user.firstName}</Link>
+      <Link className="page-link" to={`/user/${id}`}>{numbered ? `Voir le profil ${id}` : `Voir le profil de ${data.user.firstName}`}</Link>
     </article>
   );
 }
@@ -93,6 +93,7 @@ export default function Community() {
   const first = useMember(AVAILABLE_USERS[0].id);
   const second = useMember(AVAILABLE_USERS[1].id);
   const profiles = [first.data, second.data];
+  const [numbers, setNumbers] = useState(false);
   const comparison = profiles.every(Boolean) ? comparisonForQuery(profiles, query.params) : null;
   return (
     <section className="page-card">
@@ -100,13 +101,19 @@ export default function Community() {
       <p className="page-kicker">Communauté</p>
       <h1 className="page-title">Comparer les athlètes</h1>
       <p className="page-subtitle">Comparez les durées moyennes par jour de semaine, les calories brûlées à chaque date et les scores par axe.</p>
-      {comparison && <ProfileComparison profiles={profiles} comparison={comparison} query={query} />}
+      {comparison && (
+        <label className="comparison-numbers">
+          <input type="checkbox" checked={numbers} onChange={event => setNumbers(event.target.checked)} />
+          Remplacer les prénoms par les numéros du CSV
+        </label>
+      )}
+      {comparison && <ProfileComparison numbered={numbers} profiles={profiles} comparison={comparison} query={query} />}
       {comparison?.metric === "calories" && comparison.sharedCount < comparison.rows.length && (
         <p className="week-help">La dépense individuelle inclut aussi les dates sans relevé de l’autre athlète.</p>
       )}
       <div className="profile-picker">
         {[first, second].map((member, index) => (
-          <Member key={member.id} {...member} month={comparison?.monthLabel} individual={comparison?.individual?.[index]} />
+          <Member numbered={numbers} key={member.id} {...member} month={comparison?.monthLabel} individual={comparison?.individual?.[index]} />
         ))}
       </div>
     </section>

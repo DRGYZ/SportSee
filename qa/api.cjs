@@ -264,6 +264,8 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.locator('.week-table').waitFor()
   await page.locator('main:focus').waitFor()
   await page.keyboard.press('Tab')
+  await page.locator('.comparison-numbers input:focus').waitFor()
+  await page.keyboard.press('Tab')
   await page.locator('.week-toolbar button:focus').waitFor()
 
   scenario = 'empty'

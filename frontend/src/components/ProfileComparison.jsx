@@ -44,7 +44,8 @@ function navigateReading(event) {
   visible.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
-export default function ProfileComparison({ profiles, comparison, query }) {
+export default function ProfileComparison({ profiles, numbered, comparison, query }) {
+  const labels = profiles.map(({ user }) => numbered ? `Profil ${user.id}` : user.firstName);
   const { params, update, flush } = query;
   const skipTable = useRef(null);
   const csvLink = useRef(null);
@@ -152,7 +153,7 @@ export default function ProfileComparison({ profiles, comparison, query }) {
           </caption>
           <thead><tr>
             <th scope="col">{column}</th>
-            {profiles.map(({ user }) => <th scope="col" key={user.id}>{user.firstName}</th>)}
+            {profiles.map(({ user }, index) => <th scope="col" key={user.id}>{labels[index]}</th>)}
           </tr></thead>
           <tbody>
             {rows.map((row, indexInWeek) => (
@@ -181,7 +182,7 @@ export default function ProfileComparison({ profiles, comparison, query }) {
                           comparisonReturn.current = { key: window.history.state?.key ?? key, id: event.currentTarget.id };
                         }}
                         to={`/user/${profiles[index].user.id}/#${axes ? "performance:" + encodeURIComponent(row.label) : row.date ? "activity:" + row.date : "sessions:" + (indexInWeek + 1)}`}
-                        aria-label={`${formatMeasure(value)} ${unit} · ${profiles[index].user.firstName} · ${row.date || row.label}`}
+                        aria-label={`${formatMeasure(value)} ${unit} · ${labels[index]} · ${row.date || row.label}`}
                       >
                         {formatMeasure(value)} {unit}
                       </Link>
