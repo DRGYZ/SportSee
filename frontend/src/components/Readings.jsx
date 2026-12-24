@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
 import { WEEKDAYS, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
@@ -41,7 +42,7 @@ function reportRange(id, sessions) {
 
 // This report stays in the entry bundle so reading, printing and export
 // work even when the optional chart bundle cannot be downloaded.
-function Readings({ ref, data, scoreLabel, open }) {
+function Readings({ ref, data, scoreLabel, open, pending }) {
   const { sessions } = data.activity;
   const id = data.user.id;
   const details = useRef(null);
@@ -131,14 +132,59 @@ function Readings({ ref, data, scoreLabel, open }) {
       window.removeEventListener("pagehide", rememberReport);
     };
   }, [key, id, sessions, start, end, filtered]);
+  // Native printing also runs before someone opens the report. Build a
+  // paper copy synchronously, without toggling details or changing history.
+  const [paper, setPaper] = useState(false);
+  useLayoutEffect(() => {
+    // PDF exporters can use the document title for metadata and filenames.
+    const printTitle = "Bilan individuel · SportSee";
+    let screenTitle;
+    let position;
+    function prepare() {
+      // Paper layout replaces the scrolling table and shortens the page.
+      // Capture both offsets before the browser clamps them to zero.
+      position ??= {
+        top: window.scrollY,
+        row: details.current?.querySelector(".reading-history")?.scrollTop,
+      };
+      if (!details.current?.open) flushSync(() => setPaper(true));
+      screenTitle ??= document.title;
+      document.title = printTitle;
+    }
+    function restoreTitle() {
+      if (screenTitle !== undefined && document.title === printTitle) document.title = screenTitle;
+      screenTitle = undefined;
+    }
+    function finish() {
+      restoreTitle();
+      setPaper(false);
+      if (!position) return;
+      const panel = details.current?.querySelector(".reading-history");
+      if (panel && position.row !== undefined) panel.scrollTop = position.row;
+      window.scrollTo({ top: position.top, behavior: "instant" });
+      position = undefined;
+    }
+    window.addEventListener("beforeprint", prepare);
+    window.addEventListener("afterprint", finish);
+    return () => {
+      restoreTitle();
+      window.removeEventListener("beforeprint", prepare);
+      window.removeEventListener("afterprint", finish);
+    };
+  }, []);
   return (
-    <details key={visit.revision} className="page-card readings tabular" ref={details} open={expanded}>
-      <summary>Consulter les chiffres des graphiques</summary>
-      {(expanded || visited) && <ReportContent
-        data={data} scoreLabel={scoreLabel}
-        start={start} end={end} setStart={setStart} setEnd={setEnd}
-      />}
-    </details>
+    <>
+      <details key={visit.revision} className="page-card readings tabular" ref={details} open={expanded} hidden={pending}>
+        <summary>Consulter les chiffres des graphiques</summary>
+        {(expanded || visited) && <ReportContent
+          data={data} scoreLabel={scoreLabel}
+          start={start} end={end} setStart={setStart} setEnd={setEnd}
+        />}
+      </details>
+      {paper && <section className="page-card readings tabular print-report">
+        <ReportTables data={data} scoreLabel={scoreLabel} activity={sessions.slice(start, end + 1)} />
+      </section>}
+    </>
   );
 }
 
@@ -149,15 +195,8 @@ function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
   const months = activityMonths(sessions);
   const selectedMonth = months.find(range => range.start === start && range.end === end);
   const activity = filtered ? sessions.slice(start, end + 1) : sessions;
-  const historyPanel = useRef(null);
-  const longHistory = activity.length > 14;
-  useLayoutEffect(() => {
-    historyPanel.current.scrollTop = 0;
-  }, [start, end]);
-
   const suffix = filtered ? `_${activity.at(-1).day}` : "";
   const { sessions: averages } = data.averageSessions;
-  const nutrition = data.user.keyData;
 
   return (
     <>
@@ -220,6 +259,22 @@ function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
           </a>
         )}
       </div>
+      <ReportTables data={data} scoreLabel={scoreLabel} activity={activity} start={start} end={end} />
+    </>
+  );
+}
+
+function ReportTables({ data, scoreLabel, activity, start, end }) {
+  const { sessions: averages } = data.averageSessions;
+  const nutrition = data.user.keyData;
+  const historyPanel = useRef(null);
+  const longHistory = activity.length > 14;
+  useLayoutEffect(() => {
+    historyPanel.current.scrollTop = 0;
+  }, [start, end]);
+
+  return (
+    <>
       <div className="report-heading">
         <h1>SportSee · Bilan individuel</h1>
         <p>Objectif du jour atteint à {scoreLabel} %</p>

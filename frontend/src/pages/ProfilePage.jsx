@@ -228,13 +228,14 @@ function ProfileDashboard({ id }) {
           )}
         </section>
       )}
-      {!pending && <Readings
+      <Readings
+        pending={pending}
         ref={report}
         key={id}
         data={targetData}
         scoreLabel={targetInsights.scoreLabel}
-        open={!Dashboard || preferences.tables}
-      />}
+        open={!pending && (!Dashboard || preferences.tables)}
+      />
       {isDebugEnabled ? (
         <details className="debug-panel">
           <summary>Données du profil</summary>

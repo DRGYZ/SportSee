@@ -1990,17 +1990,19 @@ body {
 .report-heading { display: none; }
 .reading-note { font-size: .9rem; line-height: 1.55; margin: 1.25rem 0 0; }
 
+.print-report { display: none; }
 @media print {
-  :is(html, body, #app, .app-shell):has(.readings[open], .week-table) {
+  details.readings:not([open]) { display: none !important; }
+  :is(html, body, #app, .app-shell):has(.readings, .week-table) {
     background: white;
     color: black;
   }
-  .app-shell:has(.readings[open], .week-table) :is(.skip-link, .dashboard, #chart-error, .debug-panel, .report-range, .reading-actions, summary),
-  .app-shell:has(.readings[open], .week-table) > :not(.body-shell),
-  .body-shell:has(.readings[open], .week-table) > :not(main) { display: none; }
-  #app:has(.readings[open], .week-table),
-  .app-shell:has(.readings[open], .week-table),
-  .app-shell:has(.readings[open], .week-table) :is(.body-shell, main, .readings, .page-card, .week-compare) {
+  .app-shell:has(.readings, .week-table) :is(.skip-link, .dashboard, #chart-error, .debug-panel, .report-range, .reading-actions, summary),
+  .app-shell:has(.readings, .week-table) > :not(.body-shell),
+  .body-shell:has(.readings, .week-table) > :not(main) { display: none; }
+  #app:has(.readings, .week-table),
+  .app-shell:has(.readings, .week-table),
+  .app-shell:has(.readings, .week-table) :is(.body-shell, main, .readings, .page-card, .week-compare) {
     display: block;
     padding: 0;
     margin: 0;
