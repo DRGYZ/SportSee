@@ -1738,6 +1738,17 @@ body {
 .readings { margin-top: 1rem; }
 .report-range { margin: 1rem 0; font-size: .9rem; }
 .report-period { margin-block: .5rem; gap: .75rem; align-items: end; }
+.period-comparison { margin-top: .75rem; }
+#period-pair { margin-top: .75rem; padding: .875rem; border-radius: var(--radius-md); background: var(--bg-canvas); overflow-wrap: anywhere; }
+#period-pair p { margin: 0; }
+#period-pair strong { color: var(--ink); }
+#period-pair p strong { display: inline-block; max-width: 100%; }
+.period-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-block: 1rem; }
+.period-pair > div { display: grid; gap: .35rem; font-size: .85rem; }
+.period-pair strong { font-size: 1.15rem; }
+.period-track { height: .45rem; border-radius: 1rem; overflow: hidden; background: var(--border); }
+.period-track span { display: block; height: 100%; background: var(--ink-muted); }
+.period-pair > :last-child .period-track span { background: var(--accent); }
 .report-range label { display: grid; gap: .25rem; max-width: 100%; }
 .report-range p, .report-total { color: var(--ink-muted); font-weight: 400; }
 .report-total { display: block; margin-top: .4rem; line-height: 1.5; }

@@ -378,6 +378,30 @@ export function activitySummary(rows) {
     `Écart de poids ${fmtSigned(last.kilogram - first.kilogram, "kg")}`;
 }
 
+// Compare equal calendar windows ending on the selected date. In the
+// validated feed each date occurs once, so a shorter run indicates a gap.
+export function adjacentPeriods(rows, start, end) {
+  const size = end - start + 1;
+  if (size < 1 || start < size || end >= rows.length) return null;
+  const pair = rows.slice(start - size, end + 1);
+  if (activitySpan(pair) !== 2 * size) return null;
+
+  function totals(period) {
+    return {
+      dates: frenchPeriod.formatRange(new Date(period[0].day), new Date(period.at(-1).day)),
+      energy: period.reduce((sum, row) => sum + row.calories, 0),
+      weight: period.at(-1).kilogram,
+    };
+  }
+  const previous = totals(pair.slice(0, size));
+  const current = totals(pair.slice(size));
+  return {
+    previous, current,
+    energyChange: fmtSigned(current.energy - previous.energy, "kcal"),
+    weightChange: fmtSigned(current.weight - previous.weight, "kg"),
+  };
+}
+
 // The reference can be later than the inspected day. Preserve that
 // direction and compare only measurements recorded on those dates.
 export function activityDifference(reference, current) {

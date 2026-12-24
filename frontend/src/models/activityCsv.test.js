@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activityMonths, activitySummary, recentWeekStart } from "./dashboardInsights.js";
+import { adjacentPeriods, activityMonths, activitySummary, recentWeekStart } from "./dashboardInsights.js";
 import { activityCsv, comparisonCsv } from "./activityCsv.js";
 
 test("French CSV aligns weekday averages with dates, preserving rest and unknown values", () => {
@@ -61,4 +61,26 @@ test("month shortcuts use recorded bounds and distinguish years", () => {
     { month: "2020-12", start: 1, end: 2 },
     { month: "2021-02", start: 3, end: 3 },
   ]);
+});
+
+test("equal report periods compare totals and closing weights through leap day", () => {
+  const rows = ["2024-02-28", "2024-02-29", "2024-03-01", "2024-03-02"].map((day, i) => ({
+    day, kilogram: [79, 80.4, 78, 80.2][i], calories: [0, 100.5, 120, 45.25][i],
+  }));
+  const change = adjacentPeriods(rows, 2, 3);
+  assert.equal(change.previous.energy, 100.5);
+  assert.equal(change.current.energy, 165.25);
+  assert.equal(change.energyChange, "+64,75 kcal");
+  assert.equal(change.weightChange, "-0,2 kg");
+  assert.equal(adjacentPeriods(rows, 1, 1).previous.energy, 0);
+});
+
+test("incomplete or non-adjacent windows never include older substitute readings", () => {
+  const rows = ["2023-12-29", "2023-12-30", "2024-01-01", "2024-01-02"].map(day => ({
+    day, kilogram: 70, calories: 0,
+  }));
+  assert.equal(adjacentPeriods(rows, 0, 3), null);
+  assert.equal(adjacentPeriods(rows, 2, 3), null);
+  assert.equal(adjacentPeriods(rows, 2, 2), null);
+  assert.equal(adjacentPeriods(rows, 3, 3).energyChange, "0 kcal");
 });

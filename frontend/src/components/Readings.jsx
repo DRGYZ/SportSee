@@ -2,7 +2,7 @@ import React, { memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { flushSync } from "react-dom";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
-import { WEEKDAYS, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
+import { WEEKDAYS, adjacentPeriods, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
 
 const monthName = new Intl.DateTimeFormat("fr-FR", {
   month: "long", year: "numeric", timeZone: "UTC",
@@ -181,6 +181,36 @@ function Readings({ ref, data, scoreLabel, open, pending }) {
   );
 }
 
+function PreviousPeriod({ sessions, start, end }) {
+  const [shown, setShown] = useState(false);
+  const comparison = adjacentPeriods(sessions, start, end);
+  if (!comparison) return null;
+  const { previous, current, energyChange, weightChange } = comparison;
+  const scale = Math.max(1, previous.energy, current.energy);
+  return (
+    <div className="period-comparison">
+      <button type="button" className="page-link page-link-secondary"
+        aria-expanded={shown} aria-controls="period-pair" onClick={() => setShown(!shown)}>
+        {shown ? "Masquer la comparaison" : "Comparer à la période précédente"}
+      </button>
+      <div id="period-pair" hidden={!shown}>
+        <p>Écart de dépense totale <strong>{energyChange}</strong> · Écart de poids en fin de période <strong>{weightChange}</strong></p>
+        <div className="period-pair">
+          {[previous, current].map(period => (
+            <div key={period.dates}>
+              <span>{period === previous ? "Avant" : "Sélection"} · {period.dates}</span>
+              <strong>{formatMeasure(period.energy)} kcal</strong>
+              <div className="period-track" aria-hidden="true"><span style={{ width: `${100 * period.energy / scale}%` }} /></div>
+              <span>Dernier poids · {formatMeasure(period.weight)} kg</span>
+            </div>
+          ))}
+        </div>
+        <p>Seule la sélection figure dans le CSV et le bilan imprimé.</p>
+      </div>
+    </div>
+  );
+}
+
 function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
   const { sessions } = data.activity;
   const filtered = start !== 0 || end !== sessions.length - 1;
@@ -238,6 +268,7 @@ function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
             </button>
           </div>
           <p>Les moyennes par jour, les performances et la nutrition restent inchangées.</p>
+          {filtered && <PreviousPeriod sessions={sessions} start={start} end={end} />}
         </div>
       )}
       <div className="reading-actions">
