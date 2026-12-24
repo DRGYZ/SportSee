@@ -163,11 +163,14 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.locator('#sessions:focus').waitFor()
   assert.match(await page.locator('.sessions-kicker').textContent(), /2 jours renseignés/)
   const plot = page.locator('.average-sessions-content')
+  await plot.locator('.recharts-line-dots circle').first().waitFor()
+  assert.equal(await plot.locator('.recharts-line-dots circle').count(), 2)
+  assert.equal(await plot.locator('.recharts-line-curve').getAttribute('stroke'), 'none')
   const monday = await page.locator('.session-days button').first().boundingBox()
   const bounds = await plot.boundingBox()
   const centre = monday.x + monday.width / 2
   await page.mouse.move(centre, bounds.y + bounds.height / 2)
-  const dot = await plot.locator('.recharts-active-dot circle').boundingBox()
+  const dot = await plot.locator('.session-point circle').boundingBox()
   assert(Math.abs(dot.x + dot.width / 2 - centre) < 2)
 
   const summary = page.locator('.weekly-toggle')

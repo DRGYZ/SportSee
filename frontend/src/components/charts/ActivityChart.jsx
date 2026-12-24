@@ -77,8 +77,9 @@ function getKilogramScale(chartData) {
   };
 }
 
-function ActivityTooltip({ active, payload }) {
-  if (!active || !payload || payload.length === 0) {
+function ActivityTooltip({ active, payload, label, selected }) {
+  // Hover can outlive a change of day made with the keyboard.
+  if (!active || label !== selected || !payload?.length) {
     return null;
   }
 
@@ -93,6 +94,8 @@ function ActivityTooltip({ active, payload }) {
 
 ActivityTooltip.propTypes = {
   active: PropTypes.bool,
+  label: PropTypes.string,
+  selected: PropTypes.string,
   payload: PropTypes.arrayOf(PropTypes.shape({ dataKey: PropTypes.string, value: PropTypes.number })),
 };
 
@@ -220,7 +223,7 @@ function ActivityChart({ firstName, sessions = [], averageMinutes, activeDayInde
                 domain={[0, calorieCeiling]}
                 hide={!dual && metric !== "kcal"}
               />
-              <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(17, 19, 23, 0.05)" }} />
+              <Tooltip content={<ActivityTooltip selected={activePoint?.dayLabel} />} cursor={false} />
               <Bar
                 yAxisId="kg"
                 hide={metric === "kcal"}

@@ -900,10 +900,6 @@ body {
   transition: left 180ms var(--ease-out-expo);
 }
 
-.average-sessions-hover-overlay.is-hovering {
-  transition: none;
-}
-
 .average-sessions-inner {
   position: relative;
   z-index: 2;
@@ -973,7 +969,8 @@ body {
 .sessions-active-pill {
   position: absolute;
   top: 2px;
-  transform: translateX(-50%);
+  left: var(--position);
+  transform: translateX(calc(-1 * var(--position)));
   background: #FFFFFF;
   color: var(--ink);
   font-family: var(--font-mono);
@@ -985,26 +982,11 @@ body {
   pointer-events: none;
   white-space: nowrap;
   z-index: 3;
-  transition: left 180ms var(--ease-out-expo);
+  transition: left 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo);
 }
 
 .average-sessions-chart .recharts-surface {
   overflow: visible;
-}
-
-.average-sessions-tooltip {
-  background: #FFFFFF;
-  color: var(--ink);
-  padding: 5px 9px;
-  border-radius: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
-}
-
-.average-sessions-tooltip p {
-  margin: 0;
 }
 
 .sessions-foot,

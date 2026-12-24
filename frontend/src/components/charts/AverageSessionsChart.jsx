@@ -1,7 +1,7 @@
 import DayPicker from "./DayPicker";
-import React, { memo, useState } from "react";
+import React, { memo } from "react";
 import PropTypes from "prop-types";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Line, LineChart, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { DAY_FULL_LABELS, formatMeasure, sessionCoverage, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
@@ -12,25 +12,6 @@ function toChartData(sessions) {
   }));
 }
 
-function AverageSessionsTooltip({ active, payload }) {
-  if (!active || !payload || payload.length === 0) {
-    return null;
-  }
-
-  const minutes = formatMeasure(payload[0]?.value ?? 0);
-
-  return (
-    <div className="average-sessions-tooltip tabular" aria-hidden="true">
-      <p>{`${minutes} min`}</p>
-    </div>
-  );
-}
-
-AverageSessionsTooltip.propTypes = {
-  active: PropTypes.bool,
-  payload: PropTypes.arrayOf(PropTypes.shape({ value: PropTypes.number })),
-};
-
 function AverageSessionsChart({
   firstName,
   sessions = [],
@@ -40,13 +21,15 @@ function AverageSessionsChart({
   activeDaysShort = "",
 }) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
-  const [hoverX, setHoverX] = useState(null);
 
   if (safeSessions.length === 0) {
     return <p className="average-sessions-empty">Aucune donnée de session disponible.</p>;
   }
 
   const chartData = toChartData(safeSessions);
+  // Joining Monday directly to Friday suggests a trend through unreported
+  // days. Use separate observations when the weekday series has gaps.
+  const disconnected = safeSessions.at(-1).day - safeSessions[0].day + 1 !== chartData.length;
   const maxIdx = chartData.length - 1;
   const resolvedDayIndex =
     Number.isInteger(activeDayIndex) && activeDayIndex >= 0 && activeDayIndex <= maxIdx
@@ -54,7 +37,6 @@ function AverageSessionsChart({
       : maxIdx;
   const activeSession = activeDayIndex === -1 ? null : chartData[resolvedDayIndex];
   const dayPercentLeft = ((resolvedDayIndex + 0.5) / chartData.length) * 100;
-  const pillLeft = Math.min(86, Math.max(14, dayPercentLeft));
 
   const computedTotal =
     totalMinutes !== null
@@ -65,9 +47,6 @@ function AverageSessionsChart({
     `${chartData.filter((item) => item.sessionLength > 0).length}/${chartData.length} j`;
 
   function handleMouseMove(chartState) {
-    const activeX = chartState?.activeCoordinate?.x;
-    setHoverX(Number.isFinite(activeX) ? activeX : null);
-
     const idx = Number(chartState?.activeTooltipIndex);
     if (
       chartState?.isTooltipActive &&
@@ -83,23 +62,25 @@ function AverageSessionsChart({
   return (
     <div className="average-sessions-chart">
       <div
-        className={`average-sessions-hover-overlay${hoverX !== null ? " is-hovering" : ""}`}
-        style={{ left: hoverX ?? (activeSession ? `${dayPercentLeft}%` : "100%") }}
+        className="average-sessions-hover-overlay"
+        style={{ left: activeSession ? `${dayPercentLeft}%` : "100%" }}
       />
       <div className="average-sessions-inner">
         <div>
           <p className="panel-kicker sessions-kicker">02 · {firstName} · {sessionCoverage(safeSessions.length)}</p>
           <h2 className="average-sessions-title">Durée moyenne des sessions</h2>
           <p className="chart-adds sessions-adds">
-            Sélectionnez un jour pour lire la durée moyenne des séances.
+            {disconnected
+              ? "Chaque point représente un jour renseigné. Les jours manquants sont omis."
+              : "Sélectionnez un jour pour lire la durée moyenne des séances."}
           </p>
         </div>
 
         <div className="average-sessions-content">
-          {hoverX === null && activeSession ? (
+          {activeSession ? (
             <div
               className="sessions-active-pill tabular"
-              style={{ left: `${pillLeft}%` }}
+              style={{ "--position": `${dayPercentLeft}%` }}
               aria-hidden="true"
             >
               {`${formatMeasure(activeSession.sessionLength)} min`}
@@ -109,30 +90,28 @@ function AverageSessionsChart({
           <ResponsiveContainer width="100%" height={116}>
             <LineChart
               data={chartData}
-              margin={{ top: 20, right: 0, left: 0, bottom: 4 }}
+              margin={{ top: 32, right: 0, left: 0, bottom: 4 }}
               onMouseMove={handleMouseMove}
               onClick={handleMouseMove}
-              onMouseLeave={() => setHoverX(null)}
             >
               {/* Align each point with its button, including sparse weeks. */}
               <XAxis dataKey="dayIndex" scale="band" hide />
               <YAxis hide domain={["dataMin - 10", "dataMax + 14"]} />
-              <Tooltip content={<AverageSessionsTooltip />} animationDuration={0} cursor={false} />
               <Line
                 type="monotone"
                 dataKey="sessionLength"
-                stroke="#ffffff"
+                stroke={disconnected ? "none" : "#ffffff"}
                 strokeOpacity={0.95}
                 strokeWidth={2.5}
-                dot={chartData.length === 1}
-                activeDot={{
-                  r: 4,
-                  fill: "#ffffff",
-                  stroke: "rgba(255,255,255,0.35)",
-                  strokeWidth: 8,
-                }}
+                dot={disconnected || chartData.length === 1 ? { r: 3, fill: "white" } : false}
+                activeDot={false}
                 isAnimationActive={false}
               />
+              {/* A stationary pointer must not override a newer keyboard selection. */}
+              {activeSession && (
+                <ReferenceDot className="session-point" x={resolvedDayIndex} y={activeSession.sessionLength}
+                  r={4} fill="white" stroke="rgba(255,255,255,0.35)" strokeWidth={8} />
+              )}
             </LineChart>
           </ResponsiveContainer>
         </div>

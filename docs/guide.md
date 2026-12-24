@@ -30,7 +30,7 @@ Le score affiche 100 % uniquement si l’objectif est atteint. Pour les axes per
 
 Sous « Activité quotidienne », choisissez « Poids (kg) » ou « Calories (kcal) » pour isoler les barres et lire la graduation correspondante. « Les deux » superpose les deux échelles distinctes, avec les graduations du poids à droite. Chaque série conserve son échelle sur toutes les pages du profil. La date sélectionnée, le tableau et les exports restent inchangés.
 
-Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les journées absentes ne sont pas comptées comme du repos. La courbe de poids laisse un espace entre les séries de dates consécutives. Les points isolés restent visibles. Le graphique d’activité affiche alors les dates des mesures. Lors d’un changement de profil, seuls les écarts portant sur les mêmes dates, jours de semaine ou axes de performance sont affichés.
+Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les journées absentes ne sont pas comptées comme du repos. La courbe de poids laisse un espace entre les séries de dates consécutives. Quand les jours de séance renseignés ne se suivent pas, des points séparés indiquent les durées disponibles. Les points isolés restent visibles. Le graphique d’activité affiche alors les dates des mesures. Lors d’un changement de profil, seuls les écarts portant sur les mêmes dates, jours de semaine ou axes de performance sont affichés.
 
 Le total calorique affiché vient du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
 
