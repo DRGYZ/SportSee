@@ -1,104 +1,9 @@
-import { measures } from "../models/measures";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
-import { loadDashboard } from "../services/dataProvider";
 import { comparisonCsv } from "../models/activityCsv";
 import { compareProfiles } from "../models/compareProfiles";
-import { computeDashboardInsights, formatMeasure, performanceScale, WEEKDAYS } from "../models/dashboardInsights";
-
-import Jersey from "../components/Jersey";
-import { AVAILABLE_USERS } from "../models/profiles";
-
-export function Settings() {
-  const { preferences, update, temporary, automaticLight } = useOutletContext();
-  return (
-    <section className="page-card settings">
-      <title>Réglages · SportSee</title>
-      <h1 className="page-title">Réglages</h1>
-      <p className="page-subtitle" role="status">
-        {temporary ? "Choix temporaires, stockage indisponible." : "Vos choix sont enregistrés dans ce navigateur."}
-      </p>
-      <label className="profile-choice">
-        <Jersey number={preferences.profile} />
-        <span>Profil par défaut</span>
-        <select value={preferences.profile} onChange={event => update({ profile: event.target.value })}>
-          {AVAILABLE_USERS.map(user => (
-            <option key={user.id} value={user.id}>{user.name}</option>
-          ))}
-        </select>
-      </label>
-      <h2>Affichage du bilan</h2>
-      <label className="view-choice">
-        <input type="checkbox" checked={preferences.tables}
-          onChange={event => update({ tables: event.target.checked })} />
-        <span>Ouvrir les tableaux
-          <small>Afficher les données sous les graphiques dès l’ouverture.</small>
-        </span>
-      </label>
-      <label className="view-choice">
-        <input id="light-mode" aria-describedby="light-source" type="checkbox" checked={preferences.light}
-          onChange={event => update({ light: event.target.checked })} />
-        <span>Mode léger
-          <small>Afficher les tableaux seuls. Charger les graphiques sur demande.</small>
-        </span>
-      </label>
-      <div className="light-source">
-        <p id="light-source" role="status">{automaticLight
-          ? `Choix automatique · Économie de données ${preferences.light ? "activée" : "non signalée"} par le navigateur.`
-          : "Choix manuel"}</p>
-        <button type="button" hidden={automaticLight} onClick={() => {
-          document.getElementById("light-mode").focus();
-          update({ light: undefined });
-        }}>
-          Suivre le navigateur
-        </button>
-      </div>
-      <Link className="page-link" to={`/user/${preferences.profile}`}>Voir mon profil</Link>
-    </section>
-  );
-}
-
-function useMember(id) {
-  const [data, setData] = useState(null);
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    loadDashboard(id, controller.signal).then(
-      result => { if (!controller.signal.aborted) setData(result); },
-      () => { if (!controller.signal.aborted) setData(false); },
-    );
-    return () => controller.abort();
-  }, [id, attempt]);
-
-  return { id, data, reload: () => {
-    setData(null);
-    retry(count => count + 1);
-  } };
-}
-
-function Member({ id, data, reload }) {
-  if (data === false) return (
-    <button className="page-link" type="button" onClick={event => {
-      // The comparison appears above both profiles when the retry succeeds.
-      event.currentTarget.closest("main")?.focus();
-      reload();
-    }}>Profil {id} indisponible · Réessayer</button>
-  );
-  if (!data) return <p role="status">Chargement du profil {id}…</p>;
-  const stats = computeDashboardInsights(data);
-  return (
-    <article className="profile-tile">
-      <h2 className="profile-tile-title">{data.user.firstName}</h2>
-      <dl className="member-stats tabular">
-        <dt>Objectif du jour</dt><dd>{stats.scoreLabel} %</dd>
-        <dt>Jours actifs</dt><dd>{stats.activeDaysLabel}</dd>
-        <dt>{stats.totalDays ? stats.coverage : 'Durées'}</dt><dd>{stats.totalDays ? `${formatMeasure(stats.sessionTotal)} min` : "—"}</dd>
-        <dt>Dépense{stats.kilograms.length > 0 && ` · ${stats.kilograms.length} j`}</dt><dd>{stats.kilograms.length ? `${formatMeasure(stats.burnTotal)} kcal` : "—"}</dd>
-      </dl>
-      <Link className="page-link" to={`/user/${id}`}>Voir le profil de {data.user.firstName}</Link>
-    </article>
-  );
-}
+import { formatMeasure, performanceScale, WEEKDAYS } from "../models/dashboardInsights";
+import { measures } from "../models/measures";
 
 const calendarDate = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
@@ -108,7 +13,7 @@ const monthName = new Intl.DateTimeFormat("fr-FR", {
   month: "long", year: "numeric", timeZone: "UTC",
 });
 
-function ProfileComparison({ profiles }) {
+export default function ProfileComparison({ profiles }) {
   const [params, setParams] = useSearchParams();
   const skipTable = useRef(null);
   const csvLink = useRef(null);
@@ -281,21 +186,6 @@ function ProfileComparison({ profiles }) {
           )}
         </div>
       )}
-    </section>
-  );
-}
-
-export function Community() {
-  const first = useMember(AVAILABLE_USERS[0].id);
-  const second = useMember(AVAILABLE_USERS[1].id);
-  return (
-    <section className="page-card">
-      <title>Communauté · SportSee</title>
-      <p className="page-kicker">Communauté</p>
-      <h1 className="page-title">Comparer les athlètes</h1>
-      <p className="page-subtitle">Comparez les durées moyennes par jour de semaine, les calories brûlées à chaque date et les scores par axe.</p>
-      {first.data && second.data && <ProfileComparison profiles={[first.data, second.data]} />}
-      <div className="profile-picker"><Member {...first} /><Member {...second} /></div>
     </section>
   );
 }
