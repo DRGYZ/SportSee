@@ -139,14 +139,9 @@ function Readings({ ref, data, scoreLabel, open, pending }) {
     // PDF exporters can use the document title for metadata and filenames.
     const printTitle = "Bilan individuel · SportSee";
     let screenTitle;
-    let position;
+    let rowOffset;
     function prepare() {
-      // Paper layout replaces the scrolling table and shortens the page.
-      // Capture both offsets before the browser clamps them to zero.
-      position ??= {
-        top: window.scrollY,
-        row: details.current?.querySelector(".reading-history")?.scrollTop,
-      };
+      rowOffset ??= details.current?.querySelector(".reading-history")?.scrollTop;
       if (!details.current?.open) flushSync(() => setPaper(true));
       screenTitle ??= document.title;
       document.title = printTitle;
@@ -158,11 +153,9 @@ function Readings({ ref, data, scoreLabel, open, pending }) {
     function finish() {
       restoreTitle();
       setPaper(false);
-      if (!position) return;
       const panel = details.current?.querySelector(".reading-history");
-      if (panel && position.row !== undefined) panel.scrollTop = position.row;
-      window.scrollTo({ top: position.top, behavior: "instant" });
-      position = undefined;
+      if (panel && rowOffset !== undefined) panel.scrollTop = rowOffset;
+      rowOffset = undefined;
     }
     window.addEventListener("beforeprint", prepare);
     window.addEventListener("afterprint", finish);

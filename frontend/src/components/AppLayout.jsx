@@ -38,6 +38,24 @@ function AppLayout() {
     main.current.focus({ preventScroll: true });
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [location]);
+  // Both reports shorten the page on paper. Keep the viewport with
+  // the current visit, even when printing from a browser shortcut.
+  useEffect(() => {
+    let top;
+    function remember() {
+      top ??= window.scrollY;
+    }
+    function restore() {
+      if (top !== undefined) window.scrollTo({ top, behavior: "instant" });
+      top = undefined;
+    }
+    window.addEventListener("beforeprint", remember);
+    window.addEventListener("afterprint", restore);
+    return () => {
+      window.removeEventListener("beforeprint", remember);
+      window.removeEventListener("afterprint", restore);
+    };
+  }, [location.key]);
   const [settings, setSettings] = useState(readPreferences);
   const { temporary, ...saved } = settings;
   // Read once per page load so a network change cannot displace a chart
