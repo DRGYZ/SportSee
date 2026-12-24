@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useImperativeHandle, useRef, useState } from "react";
+import React, { memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { activityCsv } from "../models/activityCsv";
 import { WEEKDAYS, activityMonths, activitySummary, formatMeasure, recentWeekStart } from "../models/dashboardInsights";
@@ -149,6 +149,12 @@ function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
   const months = activityMonths(sessions);
   const selectedMonth = months.find(range => range.start === start && range.end === end);
   const activity = filtered ? sessions.slice(start, end + 1) : sessions;
+  const historyPanel = useRef(null);
+  const longHistory = activity.length > 14;
+  useLayoutEffect(() => {
+    historyPanel.current.scrollTop = 0;
+  }, [start, end]);
+
   const suffix = filtered ? `_${activity.at(-1).day}` : "";
   const { sessions: averages } = data.averageSessions;
   const nutrition = data.user.keyData;
@@ -219,24 +225,29 @@ function ReportContent({ data, scoreLabel, start, end, setStart, setEnd }) {
         <p>Objectif du jour atteint à {scoreLabel} %</p>
       </div>
       <div className="reading-grid">
-        <table>
-          <caption>Activité quotidienne
-            <span className="report-total" role="status">{activitySummary(activity)}</span>
-          </caption>
-          <thead>
-            <tr><th scope="col">Date</th><th scope="col">kg</th><th scope="col">kcal</th></tr>
-          </thead>
-          <tbody>
-            {!activity.length && <tr><td colSpan={3}>Aucun relevé</td></tr>}
-            {activity.map(row => (
-              <tr key={row.day}>
-                <th scope="row"><time dateTime={row.day}>{row.day.split("-").reverse().join("/")}</time></th>
-                <td>{formatMeasure(row.kilogram)}</td>
-                <td>{formatMeasure(row.calories)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div ref={historyPanel} className={longHistory ? "reading-history" : undefined}
+          role={longHistory ? "region" : undefined}
+          aria-label={longHistory ? "Faire défiler les relevés d’activité" : undefined}
+          tabIndex={longHistory ? 0 : undefined}>
+          <table>
+            <caption>Activité quotidienne
+              <span className="report-total" role="status">{activitySummary(activity)}</span>
+            </caption>
+            <thead>
+              <tr><th scope="col">Date</th><th scope="col">kg</th><th scope="col">kcal</th></tr>
+            </thead>
+            <tbody>
+              {!activity.length && <tr><td colSpan={3}>Aucun relevé</td></tr>}
+              {activity.map(row => (
+                <tr key={row.day}>
+                  <th scope="row"><time dateTime={row.day}>{row.day.split("-").reverse().join("/")}</time></th>
+                  <td>{formatMeasure(row.kilogram)}</td>
+                  <td>{formatMeasure(row.calories)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <Measures title="Séances · moyennes par jour"
           rows={averages.map(row => [WEEKDAYS[row.day - 1], row.sessionLength, "min"])} />
         <Measures title="Performances"

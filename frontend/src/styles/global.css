@@ -1892,7 +1892,26 @@ body {
 .skip-link:focus { transform: none; }
 
 .app-shell { container-type: inline-size; }
-.reading-grid table { font-size: .9rem; }
+.reading-grid table { font-size: .9rem; width: 100%; }
+@media screen {
+  .reading-history {
+    max-height: clamp(14rem, 55dvh, 26rem);
+    overflow: auto;
+    border-bottom: 2px solid var(--border);
+    scrollbar-color: var(--ink-muted) var(--bg-surface);
+  }
+  .reading-history:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+  .reading-history table { border-spacing: 0 2px; }
+  .reading-history thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-surface);
+    box-shadow: 0 1px var(--border);
+  }
+}
+@media print {
+  .reading-grid > div { display: contents; }
+}
 .reading-grid th, .reading-grid td { padding-inline: .25em; }
 .reading-grid th { overflow-wrap: anywhere; }
 @container (max-width: 39rem) {

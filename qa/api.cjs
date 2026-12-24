@@ -227,10 +227,24 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.getByRole('button', { name: 'Toute la période' }).click()
   await page.locator('.reading-grid time').last().waitFor()
   assert.equal(await page.locator('.reading-grid time').count(), 365)
+  const historyPanel = page.getByRole('region', { name: 'Faire défiler les relevés d’activité' })
+  await historyPanel.press('End')
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('.reading-history')
+    return panel.scrollTop > 0 && panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+  })
+  assert(await historyPanel.evaluate(panel => {
+    const heading = panel.querySelector('thead th').getBoundingClientRect()
+    return Math.abs(heading.top - panel.getBoundingClientRect().top) < 2 &&
+      panel.scrollWidth <= panel.clientWidth && panel.clientHeight < innerHeight
+  }))
+  const csv = await page.locator('.readings a[download]').getAttribute('href')
+  assert.equal(decodeURIComponent(csv).trimEnd().split('\n').length, 366)
   await checkPaper(page, '365 readings', 6)
   const month = page.getByLabel('Par mois')
   await month.selectOption('2020-02')
   assert.equal(await page.locator('.reading-grid time').count(), 29)
+  assert.equal(await historyPanel.evaluate(panel => panel.scrollTop), 0)
   await page.locator('.readings summary').click()
   await page.locator('.readings:not([open])').waitFor()
   await page.locator('.readings summary').click()
@@ -243,6 +257,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.equal(await page.locator('.reading-grid time').count(), 28)
   await page.getByRole('button', { name: /7 jours au/ }).click()
   assert.equal(await page.locator('.reading-grid time').count(), 7)
+  assert.equal(await historyPanel.count(), 0)
   await checkPaper(page, 'recent week', 1)
 
   await page.goto(app + '/community/?mesure=calories')
