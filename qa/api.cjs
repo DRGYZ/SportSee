@@ -45,6 +45,7 @@ module.exports = async function checkApi(page, app, checkPaper) {
       data.data.find(row => row.kind === 1).value = 121.34
     }
     if (scenario === 'empty') {
+      if (metric === 'profile') Object.assign(data.keyData, { proteinCount: 0, carbohydrateCount: 0, lipidCount: 0 })
       if (data.sessions) data.sessions = []
       if (data.data) data.data = []
     }
@@ -262,6 +263,9 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.locator('.weekly-strip').waitFor()
   assert.match(await page.locator('.weekly-strip').innerText(), /Aucun relevé de poids/)
   assert.equal(await page.locator('.day-summary').count(), 0)
+  assert.match(await page.locator('.keydata-column').innerText(), /Répartition indisponible/)
+  assert.match(await page.locator('.keydata-value-number').first().innerText(), /2\s500/)
+  assert.equal(await page.locator('.fuel-details, .keydata-share, .fuel-split-bar').count(), 0)
   assert.equal(await page.locator('.readings a[download]').count(), 0)
   assert.equal(await page.locator('.report-range').count(), 0)
 

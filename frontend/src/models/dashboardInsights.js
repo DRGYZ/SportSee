@@ -56,18 +56,30 @@ export function formatMeasure(value) {
 
 // Energy shares among the reported macros. The API calorie total is a
 // separate measurement and supplies no daily target.
-export function computeMacroShares(keyData = {}) {
-  const energy = [
-    Math.max(0, keyData.proteinCount ?? 0) * 4,
-    Math.max(0, keyData.carbohydrateCount ?? 0) * 4,
-    Math.max(0, keyData.lipidCount ?? 0) * 9,
-  ];
-  const total = energy.reduce((sum, value) => sum + value, 0);
+const nutrients = [
+  { field: "proteinCount", label: "Protéines", factor: 4, type: "proteins" },
+  { field: "carbohydrateCount", label: "Glucides", factor: 4, type: "carbs" },
+  { field: "lipidCount", label: "Lipides", factor: 9, type: "lipids" },
+];
+
+export function macroEnergy(keyData = {}) {
+  const parts = nutrients.map(({ field, ...nutrient }) => {
+    const grams = Math.max(0, keyData[field] ?? 0);
+    return { ...nutrient, grams, energy: grams * nutrient.factor };
+  });
+  return { parts, total: parts.reduce((sum, part) => sum + part.energy, 0) };
+}
+
+export function computeMacroShares(keyData) {
+  return roundedShares(macroEnergy(keyData));
+}
+
+function roundedShares({ parts, total }) {
   if (!total) return { proteinShare: 0, carbShare: 0, lipidShare: 0 };
 
   // Largest remainders keep rounded shares at 100 without assigning a
   // rounding correction to a nutrient that isn't present.
-  const exact = energy.map(value => value / total * 100);
+  const exact = parts.map(({ energy }) => energy / total * 100);
   const shares = exact.map(Math.floor);
   const remaining = 100 - shares.reduce((sum, value) => sum + value, 0);
   const fractions = exact.map((value, i) => ({ i, fraction: value - shares[i] }));
@@ -298,7 +310,8 @@ export function computeDashboardInsights(dashboard) {
   if (kilograms.length === 1) summary.push(`Relevé unique · ${formatMeasure(endKg)} kg et ${formatMeasure(burnTotal)} kcal`);
   if (calories.length > 1) summary.push(burnHighlight);
   const heroSubtitle = summary.length ? summary.join(" · ") + "." : "Aucune donnée d’activité ou de séance disponible.";
-  const macros = computeMacroShares(user.keyData ?? {});
+  const breakdown = macroEnergy(user.keyData ?? {});
+  const macros = roundedShares(breakdown);
 
   return {
     kilograms,
@@ -341,6 +354,7 @@ export function computeDashboardInsights(dashboard) {
     heroSubtitle,
     period: activityPeriod(activitySessions),
     macros,
+    breakdown,
   };
 }
 

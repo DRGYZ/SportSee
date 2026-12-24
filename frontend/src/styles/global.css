@@ -1191,6 +1191,24 @@ body {
   padding: 15px 18px;
 }
 
+.fuel-details {
+  border-top: 1px solid var(--border);
+  padding-inline: 16px;
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fuel-details summary {
+  padding-block: 12px;
+  color: var(--accent-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.fuel-details dl { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 0; }
+.fuel-details dt { font-weight: 700; }
+.fuel-details dd { margin: 0; color: var(--ink-muted); }
+.fuel-details p { margin-block: .75rem 1rem; }
+
 .fuel-split-mini {
   margin-top: 10px;
   display: flex;

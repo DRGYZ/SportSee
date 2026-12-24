@@ -9,6 +9,7 @@ import {
   activityDifference,
   computeDashboardInsights,
   computeMacroShares,
+  macroEnergy,
   computeProfileDelta,
   formatMeasure,
   matchWeekdays,
@@ -356,4 +357,13 @@ test("activity differences use the pinned day as the baseline in either directio
   assert.equal(activityDifference(first, last), "-4,25 kg · +150,1 kcal");
   assert.equal(activityDifference(last, first), "+4,25 kg · -150,1 kcal");
   assert.equal(activityDifference(first, first), "0 kg · 0 kcal");
+});
+
+test("nutrition uses the same energy amounts in the breakdown and rounded shares", () => {
+  const data = { proteinCount: 155, carbohydrateCount: 290, lipidCount: 50, calorieCount: 1930 };
+  const { parts, total } = macroEnergy(data);
+  assert.deepEqual(parts.map(item => item.energy), [620, 1160, 450]);
+  assert.equal(total, 2230);
+  assert.equal(macroEnergy({ calorieCount: 1930 }).total, 0);
+  assert.equal(macroEnergy({ proteinCount: 0.25, lipidCount: 0.5 }).total, 5.5);
 });

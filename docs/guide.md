@@ -34,11 +34,11 @@ Les mesures décimales de l’API gardent leur précision à l’affichage (jusq
 
 Le score affiche 100 % uniquement si l’objectif est atteint. Pour les axes personnalisés de l’API ou les scores trop longs pour le radar, des barres indiquent chaque valeur sur une échelle commune.
 
-Sous « Activité quotidienne », choisissez « Poids (kg) » ou « Calories (kcal) » pour isoler les barres et lire la graduation correspondante. « Les deux » superpose les deux échelles distinctes, avec les graduations du poids à droite. Chaque série conserve son échelle sur toutes les pages du profil. La date sélectionnée, le tableau et les exports restent inchangés.
+Sous « Activité quotidienne », choisissez « Poids (kg) » ou « Calories (kcal) » pour isoler les barres et lire la graduation correspondante. « Les deux » superpose les deux échelles distinctes, avec le poids à gauche en vue combinée sur grand écran et à droite en vue « Poids ». Chaque série conserve son échelle sur toutes les pages du profil. La date sélectionnée, le tableau et les exports restent inchangés.
 
 Un relevé de poids isolé indique la mesure sans calculer d’évolution. Les journées absentes ne sont pas comptées comme du repos. La courbe de poids laisse un espace entre les séries de dates consécutives. Quand les jours de séance renseignés ne se suivent pas, des points séparés indiquent les durées disponibles. Les points isolés restent visibles. Le graphique d’activité affiche alors les dates des mesures. Lors d’un changement de profil, seuls les écarts portant sur les mêmes dates, jours de semaine ou axes de performance sont affichés.
 
-Le total calorique affiché vient du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
+Ouvrez « Calcul des pourcentages » pour voir le détail. Chez Karl, les trois apports représentent 620 + 1 160 + 450 = 2 230 kcal. Ce total sert à calculer les parts de 28 %, 52 % et 20 %. La valeur de 1 930 kcal vient directement du profil. Les pourcentages du panneau Nutrition représentent la répartition des trois macronutriments après conversion des grammes en énergie (4, 4 et 9). L’API ne fournit pas de cible calorique. Un lien comme `/user/12/#sessions` attend le chargement du tableau de bord, même après un nouvel essai.
 
 ## Tableaux et exports
 

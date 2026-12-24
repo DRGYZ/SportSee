@@ -4,7 +4,7 @@ import ActivityChart from "./charts/ActivityChart";
 import AverageSessionsChart from "./charts/AverageSessionsChart";
 import PerformanceRadar from "./charts/PerformanceRadar";
 import ScoreRadial from "./charts/ScoreRadial";
-import KeyDataCard from "./ui/KeyDataCard";
+import Nutrition from "./Nutrition";
 import {
   formatMeasure,
   activitySpan,
@@ -135,8 +135,6 @@ function Dashboard({
   const selectSession = useCallback(index => {
     setSelection(current => ({ ...current, activeDayIndex: current.dates[index], sessionIndex: index }));
   }, []);
-
-  const { proteinShare, carbShare, lipidShare } = insights.macros;
 
   return (
     <>
@@ -273,66 +271,7 @@ function Dashboard({
           </div>
         </div>
 
-        <aside className="panel keydata-column" aria-label="Bilan nutritionnel quotidien">
-          <div className="nutrition-header-card">
-            <p className="panel-kicker">Nutrition</p>
-            <h2 className="panel-title">Apports quotidiens</h2>
-            <p className="chart-adds">
-              Parts de l’énergie calculées à partir des protéines, glucides et lipides.
-            </p>
-            <div className="fuel-split-mini">
-              <div className="fuel-split-bar" aria-hidden="true">
-                <span className="fuel-seg" style={{ width: `${proteinShare}%`, background: "#3B82F6" }} />
-                <span className="fuel-seg" style={{ width: `${carbShare}%`, background: "#EAB308" }} />
-                <span className="fuel-seg" style={{ width: `${lipidShare}%`, background: "#EC4899" }} />
-              </div>
-              <span className="fuel-split-caption tabular">
-                {`P ${proteinShare}% · G ${carbShare}% · L ${lipidShare}%`}
-              </span>
-            </div>
-          </div>
-
-          <div className="macro-cards-list">
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Calories"
-                value={keyData.calorieCount}
-                unit="kcal"
-                type="calories"
-              />
-            </article>
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Protéines"
-                value={keyData.proteinCount}
-                unit="g"
-                type="proteins"
-                shareLabel={`${proteinShare}%`}
-                barPercent={proteinShare}
-              />
-            </article>
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Glucides"
-                value={keyData.carbohydrateCount}
-                unit="g"
-                type="carbs"
-                shareLabel={`${carbShare}%`}
-                barPercent={carbShare}
-              />
-            </article>
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Lipides"
-                value={keyData.lipidCount}
-                unit="g"
-                type="lipids"
-                shareLabel={`${lipidShare}%`}
-                barPercent={lipidShare}
-              />
-            </article>
-          </div>
-        </aside>
+        <Nutrition calories={keyData.calorieCount} breakdown={insights.breakdown} shares={insights.macros} />
       </div>
     </>
   );
