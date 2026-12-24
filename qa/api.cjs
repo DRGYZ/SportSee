@@ -146,6 +146,37 @@ module.exports = async function checkApi(page, app, checkPaper) {
   assert.match(await page.locator('.report-total').innerText(), /2 relevés sur 2 jours.*1\s090,75 kcal.*\+4,25 kg/)
   assert.equal(await page.locator('.reading-grid time').count(), 2)
 
+  // Hold the second athlete until Back starts another request for the
+  // first. The original 7–8 July range no longer exists in the fresh feed.
+  let resume
+  const pending = new Promise(resolve => { resume = resolve })
+  const hold = async route => {
+    await pending
+    await route.fallback()
+  }
+  const api = 'http://localhost:3000/user/**'
+  await page.route(api, hold)
+  try {
+    await page.locator('.athlete-controls .profile-tab').last().click()
+    const loading = page.getByText('Chargement…', { exact: true })
+    await loading.waitFor()
+    scenario = 'sparse'
+    const returning = page.waitForRequest('http://localhost:3000/user/12')
+    await page.goBack()
+    await returning
+    assert(await loading.isVisible())
+    assert.equal(await day.count(), 0)
+  } finally {
+    resume()
+    await page.unroute(api, hold)
+  }
+  await page.locator('#activity:focus').waitFor()
+  const disclosure = page.locator('.readings summary')
+  if (!await page.locator('.readings[open]').count()) await disclosure.click()
+  assert.equal(await page.locator('.reading-grid time').count(), 3)
+  assert.doesNotMatch(await day.innerText(), /08\/07\/2020/)
+  scenario = 'extended'
+
   await page.goto(app + '/community/?mesure=calories')
   const extra = page.locator('tr').filter({ has: page.locator('time[datetime="2020-07-08"]') })
   await extra.waitFor()

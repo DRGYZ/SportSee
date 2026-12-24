@@ -35,37 +35,37 @@ function ProfileDashboard({ id }) {
   const [readingKey, setReadingKey] = useState(null);
   const reading = readingKey === location.key;
   const Dashboard = light || reading ? null : charts?.default;
-  const [dashState, setDashState] = useState({ current: null, previous: null });
-  const [errorState, setErrorState] = useState(null);
-  const [attempt, setAttempt] = useState(0);
+  // A → B → Back can revisit A before B responds. Keep the last athlete
+  // for comparisons, but never mount charts or date controls with a prior
+  // response. The new feed may contain a different number of readings.
+  const [request, setRequest] = useState({ id });
+  if (request.id !== id) setRequest({ id });
+  const [dashState, setDashState] = useState({});
 
   useEffect(() => {
     const controller = new AbortController();
-    loadDashboard(id, controller.signal).then(
+    loadDashboard(request.id, controller.signal).then(
       (dashboard) => {
-        if (!controller.signal.aborted) {
-          setMissingId(null);
-          setErrorState(null);
-          setDashState((prev) => {
-            const nextPrevious =
-              prev.current && String(prev.current.user?.id) !== String(dashboard.user?.id)
-                ? prev.current
-                : prev.previous;
-            return { current: dashboard, previous: nextPrevious };
-          });
-        }
+        if (controller.signal.aborted) return;
+        setMissingId(null);
+        setDashState(({ current, previous }) => ({
+          request,
+          current: dashboard,
+          previous: current && current.user.id !== dashboard.user.id ? current : previous,
+        }));
       },
       (failure) => {
-        if (!controller.signal.aborted) {
-          setMissingId(failure.status === 404 ? id : null);
-          setErrorState({ failure, failedId: id });
-        }
+        if (controller.signal.aborted) return;
+        setMissingId(failure.status === 404 ? request.id : null);
+        setDashState(previous => ({ ...previous, request, failure }));
       },
     );
     return () => controller.abort();
-  }, [id, attempt, setMissingId]);
+  }, [request, setMissingId]);
 
-  const targetData = dashState.current;
+  const settled = dashState.request === request;
+  const activeError = settled ? dashState.failure : null;
+  const targetData = settled && !activeError ? dashState.current : null;
 
   const profileDelta = useMemo(
     () => computeProfileDelta(dashState.previous, targetData),
@@ -75,8 +75,6 @@ function ProfileDashboard({ id }) {
     () => (targetData ? computeDashboardInsights(targetData) : null),
     [targetData],
   );
-
-  const activeError = errorState && errorState.failedId === id ? errorState.failure : null;
 
   // Run only after the requested profile has mounted, including after a retry.
   // A fragment survives a new tab without sending the reading to the server.
@@ -137,8 +135,7 @@ function ProfileDashboard({ id }) {
             // The retry button disappears during the request. Start the next
             // Tab inside the dashboard, even without a chart fragment.
             event.currentTarget.closest("main")?.focus();
-            setErrorState(null);
-            setAttempt((count) => count + 1);
+            setRequest({ id });
           }}>Réessayer</button>
         )}
         {isDebugEnabled ? <p className="debug-error">{activeError.message}</p> : null}
