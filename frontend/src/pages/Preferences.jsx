@@ -219,11 +219,13 @@ function ProfileComparison({ profiles }) {
             {rows.map((row, indexInWeek) => (
               <tr key={row.date ?? row.label}>
                 <th scope="row">
-                  {row.label}
-                  {totals && sharedCount > 0 && row.values.includes(null) && !row.values.every(value => value === null) && (
-                    <small className="outside-total">Hors total</small>
-                  )}
-                  {row.date && <time dateTime={row.date}>{calendarDate.format(new Date(row.date))}</time>}
+                  <span>
+                    {row.label}
+                    {totals && sharedCount > 0 && row.values.includes(null) && !row.values.every(value => value === null) && (
+                      <small className="outside-total">Hors total</small>
+                    )}
+                    {row.date && <time dateTime={row.date}>{calendarDate.format(new Date(row.date))}</time>}
+                  </span>
                 </th>
                 {row.values.map((value, index) => (
                   <td key={profiles[index].user.id}>
@@ -243,7 +245,7 @@ function ProfileComparison({ profiles }) {
                         {formatMeasure(value)} {unit}
                       </Link>
                     )}
-                    <span className="week-track" aria-hidden="true">
+                    <span className={value === null ? "week-track is-missing" : "week-track"} aria-hidden="true">
                       <span style={{ width: `${100 * value / maximum}%` }} />
                     </span>
                   </td>

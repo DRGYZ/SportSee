@@ -1869,8 +1869,6 @@ body {
 .week-table .outside-total { display: block; color: var(--ink-muted); font-weight: 400; }
 .week-table time { display: block; font-size: .9em; font-weight: 400; }
 @media (max-width: 480px) {
-  .week-table:has(time) th:first-child { width: 31%; }
-  .week-table :is(th, td) { overflow-wrap: anywhere; }
   .week-table :is(td:nth-child(2), thead th:nth-child(2)) { padding-right: 5px; }
   .week-table :is(td:last-child, thead th:last-child) { padding-left: 5px; }
 }
@@ -1913,6 +1911,57 @@ body {
 @media (max-width: 480px) {
   .week-table th, .week-table td { padding: 7px 3px; font-size: .78rem; }
   .week-table th:first-child { width: 2.4rem; }
+}
+
+/* Pair the two bars on one baseline. Preserve the separate value cells
+   for navigation, screen readers and monochrome printing. */
+@media screen {
+  .week-compare { container-type: inline-size; }
+  .week-table tbody tr { position: relative; }
+  .week-table thead th:not(:first-child)::before {
+    content: "";
+    display: inline-block;
+    width: .875rem;
+    height: .5rem;
+    margin-right: .4rem;
+    border-radius: 4px;
+    background: var(--ink);
+  }
+  .week-table thead th:last-child::before { background: var(--accent); }
+  .week-table .week-track {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 20px;
+    margin: 0;
+  }
+  .week-table td:last-child .week-track { bottom: 9px; }
+  .week-table .week-track.is-missing { visibility: hidden; }
+  .week-table tbody :is(th, td) { padding-bottom: 32px; }
+  .week-table tbody td:nth-child(2) { border-right: 0; }
+  @container (max-width: 24rem) {
+    .week-table:has(time) th:first-child { width: 31%; }
+    .week-table :is(th, td) { overflow-wrap: anywhere; }
+  }
+
+  @container (min-width: 38rem) {
+    .week-table { --label: 8rem; --measure: 8rem; }
+    .week-table[data-measure] tr th:first-child { width: auto; }
+    .week-table thead th:not(:first-child) { width: var(--measure); overflow-wrap: anywhere; }
+    .week-table tbody th > span {
+      display: block;
+      max-width: calc(var(--label) - 1rem);
+      overflow-wrap: anywhere;
+    }
+    .week-table tbody :is(th, td) { padding-block: .75rem; }
+    .week-table .week-track {
+      left: var(--label);
+      right: calc(2 * var(--measure) + 1rem);
+      top: calc(50% - 9px);
+      bottom: auto;
+    }
+    .week-table td:last-child .week-track { top: calc(50% + 2px); bottom: auto; }
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2090,6 +2139,5 @@ body {
     justify-content: flex-end;
     min-height: 44px;
   }
-  .week-table tbody td { padding-block: 4px; }
-  .week-track { margin-top: 0; }
+  .week-table tbody td { padding-top: 4px; }
 }

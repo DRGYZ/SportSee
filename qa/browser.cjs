@@ -403,6 +403,13 @@ async function check(page) {
   const wednesday = page.locator('.week-table tbody tr').nth(2).locator('td').first()
   assert.match(await page.locator('.comparison-gap').innerText(), /50 min.*Samedi/s)
   assert.equal(await wednesday.innerText(), '45 min')
+  const pairedBars = () => page.locator('.week-table tbody tr').evaluateAll(rows => rows.every(row => {
+    const [a, b] = Array.from(row.querySelectorAll('.week-track'), el => el.getBoundingClientRect())
+    const rect = row.getBoundingClientRect()
+    return a.width > 0 && Math.abs(a.width - b.width) < 1 && Math.abs(a.x - b.x) < 1 &&
+      a.top >= rect.top && a.bottom < b.top && b.bottom <= rect.bottom
+  }))
+  assert(await pairedBars(), 'Both profiles must use the same baseline and scale')
   assert.equal(await page.locator('.week-table tfoot td').first().innerText(), '208 min')
   assert.match(await page.locator('.week-table caption').innerText(), /7 jours communs/)
   await page.getByRole('button', { name: 'Performance', exact: true }).click()
@@ -415,6 +422,7 @@ async function check(page) {
   assert(await page.evaluate(() => document.querySelector('.brand-mark').getBoundingClientRect().right <=
     document.querySelector('.source-pill').getBoundingClientRect().left))
   await communityType.evaluate(el => el.remove())
+  assert(await pairedBars())
   assert.equal(await performance.locator('tbody tr').count(), 6)
   assert.equal(await performance.locator('tfoot').count(), 0)
   assert.equal(await performance.locator('tbody th').first().innerText(), 'Intensité')
@@ -440,6 +448,15 @@ async function check(page) {
   assert.equal(await page.locator('.week-table a:focus').innerText(), '500 kcal')
   await page.keyboard.press('Shift+Tab')
   assert.equal(await page.locator('.week-table a:focus').innerText(), '290 kcal')
+  if (page.viewportSize().width === 320) {
+    const view = page.viewportSize()
+    await page.setViewportSize({ ...view, width: 481 })
+    const large = await page.addStyleTag({ content:
+      'html{font-size:200%!important} *{letter-spacing:.12em!important;word-spacing:.16em!important}' })
+    assert(await page.locator('.week-table :is(td, th)').evaluateAll(cells => cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1)))
+    await large.evaluate(el => el.remove())
+    await page.setViewportSize(view)
+  }
   const julyFirst = page.locator('.week-table tr').filter({ has: page.locator('time[datetime="2020-07-01"]') })
   assert.equal(await julyFirst.locator('td').first().innerText(), '240 kcal')
 
@@ -679,6 +696,8 @@ async function checkTouch(page) {
   const reading = page.locator('.reading-link').first()
   await reading.waitFor()
   assert((await reading.boundingBox()).height >= 44)
+  assert(await reading.evaluate(link => link.getBoundingClientRect().bottom <=
+    link.nextElementSibling.getBoundingClientRect().top))
   await reading.tap()
   await page.locator('#sessions:focus').waitFor()
   assert(await page.locator('.report-period select').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16))
