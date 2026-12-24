@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const engine = process.argv[2] ?? 'chromium'
+const motion = process.argv.includes('--motion')
 assert(['chromium', 'firefox', 'webkit'].includes(engine), 'Unknown browser engine')
 const browserType = require('playwright-core')[engine]
 
@@ -507,7 +508,13 @@ async function check(page) {
   const julyFirst = page.locator('.week-table tr').filter({ has: page.locator('time[datetime="2020-07-01"]') })
   assert.equal(await julyFirst.locator('td').first().innerText(), '240 kcal')
 
-  assert.equal(await page.locator('.profile-tab.is-active').first().evaluate(el => getComputedStyle(el).transitionDuration), '0s')
+  // Exercise an element that really transitions, then restore the run's preference.
+  const transition = () => page.locator('.top-nav-link').first().evaluate(el =>
+    getComputedStyle(el).transitionDuration.split(',').some(time => parseFloat(time) > 0))
+  assert.equal(await transition(), motion)
+  await page.emulateMedia({ reducedMotion: motion ? 'reduce' : 'no-preference' })
+  assert.equal(await transition(), !motion)
+  await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' })
   await audit(page, 'Comparaison')
   await page.emulateMedia({ media: null })
   await page.getByText('Imprimer le comparatif').focus()
@@ -766,7 +773,7 @@ async function run() {
         viewport: { width, height: 820 },
         hasTouch: touch,
         isMobile: touch && engine !== 'firefox',
-        reducedMotion: 'reduce',
+        reducedMotion: motion ? 'no-preference' : 'reduce',
       })
       page.setDefaultTimeout(5000)
       const errors = []
