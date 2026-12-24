@@ -47,6 +47,30 @@ async function check(page) {
   await page.locator('#activity:focus').waitFor()
   assert.equal(page.url(), direct)
   if (page.viewportSize().width === 320) {
+    // Keep the date controls under the same finger while the heading swaps fonts.
+    let releaseFont
+    const fontPending = new Promise(resolve => { releaseFont = resolve })
+    await page.route('**/*.woff2', async route => {
+      await fontPending
+      await route.fallback()
+    }, { times: 1 })
+    const controls = page.locator('.day-scrubber-group')
+    let top
+    try {
+      await page.goto(origin + base + '/user/12/', { waitUntil: 'domcontentloaded' })
+      await controls.waitFor()
+      top = await controls.evaluate(el => el.offsetTop)
+    } finally {
+      releaseFont()
+    }
+    await page.evaluate(() => document.fonts.ready)
+    // Local fallback faces may be unavailable under privacy restrictions.
+    if (await page.evaluate(() => Array.from(document.fonts).some(face =>
+      face.family.includes('Barlow Fallback') && face.status === 'loaded'))) {
+      assert(Math.abs(await controls.evaluate(el => el.offsetTop) - top) <= 1)
+    }
+    await page.goto(direct)
+    await page.locator('#activity:focus').waitFor()
     let resume
     const pendingEntry = new Promise(resolve => { resume = resolve })
     await page.route('**/assets/index-*.js', async route => {

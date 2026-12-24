@@ -6,6 +6,17 @@
   font-display: swap;
 }
 
+/* Approximate Barlow’s uppercase width on a slow first visit. The
+   heading and summary should not push the active chart down a line. */
+@font-face {
+  font-family: "Barlow Fallback";
+  src: local("Arial Bold Italic"), local("Arial-BoldItalicMT"),
+    local("Liberation Sans Bold Italic"), local("Roboto Bold Italic");
+  font-style: italic;
+  font-weight: 700;
+  size-adjust: 66%;
+}
+
 :root {
   --bg-canvas: #F2F4F6;
   --bg-surface: #FFFFFF;
@@ -25,6 +36,7 @@
   --radius-md: 10px;
   --radius-sm: 6px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-display: "Barlow Condensed", "Barlow Fallback", Impact, var(--font-sans);
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, SFMono-Regular, monospace;
 
@@ -292,7 +304,7 @@ body {
 
 .roster { overflow-wrap: anywhere; }
 .roster .page-title {
-  font: italic 700 2.75rem/1 "Barlow Condensed", var(--font-sans);
+  font: italic 700 2.75rem/1 var(--font-display);
   text-transform: uppercase;
 }
 .roster-link {
@@ -310,12 +322,12 @@ body {
 }
 .roster-link:is(:hover, :focus-visible) { border-color: var(--accent); }
 .jersey { width: 35%; flex: none; color: var(--accent); }
-.jersey text { font: italic 700 70px "Barlow Condensed", var(--font-sans); }
+.jersey text { font: italic 700 70px var(--font-display); }
 .roster-link:nth-child(odd) .jersey { color: var(--bg-dark-card); }
 .roster-id { color: var(--ink-muted); font: 600 .8rem/1.5 var(--font-mono); }
 .roster-link strong {
   display: block;
-  font: italic 700 2rem/1.1 "Barlow Condensed", var(--font-sans);
+  font: italic 700 2rem/1.1 var(--font-display);
   text-transform: uppercase;
   margin: 6px 0 18px;
 }
@@ -430,7 +442,7 @@ body {
 
 .dashboard-title {
   margin: 0;
-  font: italic 700 clamp(2.5rem, 4vw, 3.75rem)/.98 "Barlow Condensed", var(--font-sans);
+  font: italic 700 clamp(2.5rem, 4vw, 3.75rem)/.98 var(--font-display);
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
@@ -650,7 +662,7 @@ body {
 
 .synth-top { justify-content: space-between; }
 .synth-value {
-  font: italic 700 2.45rem/1 "Barlow Condensed", var(--font-sans);
+  font: italic 700 2.45rem/1 var(--font-display);
 }
 
 .synth-badge {
@@ -1469,7 +1481,7 @@ body {
 
   .weekly-toggle strong {
     display: block;
-    font: italic 700 1.5rem "Barlow Condensed", var(--font-sans);
+    font: italic 700 1.5rem/1.2 var(--font-display);
   }
   .weekly-action { color: #FF9595; }
   .weekly-toggle[aria-expanded="false"] + .weekly-strip { display: none; }
