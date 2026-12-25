@@ -24,7 +24,7 @@ Pour comparer deux dates, choisissez le 1er juillet et activez « Épingler ce j
 
 Si plusieurs dates tombent un mercredi, revenir au mercredi sur la courbe des séances retrouve le dernier mercredi consulté dans le profil.
 
-Les durées moyennes décrivent une semaine type. Par exemple, pour Karl, les cinq jours actifs cumulent 208 minutes de moyennes, soit 41,6 minutes par jour actif. Le détail des séances effectuées aux dates des pesées reste inconnu.
+Les durées moyennes décrivent une semaine type. Quand vous changez de jour sur la courbe, le graphique d’activité privilégie la période affichée. Si ce jour manque, il rejoint la date correspondante la plus proche du dernier relevé choisi. Par exemple, pour Karl, les cinq jours actifs cumulent 208 minutes de moyennes, soit 41,6 minutes par jour actif. Le détail des séances effectuées aux dates des pesées reste inconnu.
 
 Les moyennes sont arrondies au dixième à l’affichage. La comparaison des performances calcule la différence des moyennes avant de l’arrondir. Le radar indique le score de chaque qualité à côté de son nom. Les axes ex æquo figurent ensemble sous le radar.
 

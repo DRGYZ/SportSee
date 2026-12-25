@@ -10,6 +10,7 @@ import {
   activitySpan,
   weightRuns,
   matchWeekdays,
+  linkedActivityIndex,
   initialSelection,
 } from "../models/dashboardInsights";
 
@@ -106,13 +107,11 @@ function Dashboard({
     [activitySessions, averageSessions],
   );
   // The average curve has one point per weekday, but several dates can
-  // correspond to it. Return to the last date inspected for that weekday.
+  // correspond to it. Keep the last explicit date as the navigation anchor.
   function fromLink() {
     const start = initialSelection(activitySessions, averageSessions, { sessionForActivity, activityForSession },
       insights.defaultDayIndex, inspection);
-    const dates = activityForSession.slice();
-    if (start.sessionIndex >= 0) dates[start.sessionIndex] = start.activeDayIndex;
-    return { ...start, dates };
+    return { ...start, anchor: start.activeDayIndex };
   }
   const [selection, setSelection] = useState(fromLink);
   // A dated link or weekday is an explicit selection. Ordinary shortcuts
@@ -126,15 +125,15 @@ function Dashboard({
   const { activeDayIndex, sessionIndex } = selection;
   const handleSelectDay = useCallback(index => {
     const session = sessionForActivity[index];
-    setSelection(current => {
-      const dates = current.dates.slice();
-      if (session >= 0) dates[session] = index;
-      return { dates, activeDayIndex: index, sessionIndex: session };
-    });
+    setSelection({ anchor: index, activeDayIndex: index, sessionIndex: session });
   }, [sessionForActivity]);
   const selectSession = useCallback(index => {
-    setSelection(current => ({ ...current, activeDayIndex: current.dates[index], sessionIndex: index }));
-  }, []);
+    setSelection(current => ({
+      ...current,
+      activeDayIndex: linkedActivityIndex(activitySessions, sessionForActivity, current.anchor, index),
+      sessionIndex: index,
+    }));
+  }, [activitySessions, sessionForActivity]);
 
   return (
     <>

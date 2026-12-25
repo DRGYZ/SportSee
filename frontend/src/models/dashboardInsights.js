@@ -155,6 +155,27 @@ export function initialSelection(activity, averages, links, defaultIndex, inspec
   };
 }
 
+export const ACTIVITY_PAGE_SIZE = 7;
+
+// The weekday curve spans the entire feed. Keep its cursor on the
+// inspected chart page whenever possible. On a partial page, choose
+// the nearest actual date, measuring gaps in days rather than rows.
+export function linkedActivityIndex(activity, sessions, anchor, weekdayIndex) {
+  if (weekdayIndex < 0) return -1;
+  if (!activity[anchor]) return sessions.indexOf(weekdayIndex);
+  // The feed is chronological, so only the neighbours can win.
+  const before = sessions.lastIndexOf(weekdayIndex, anchor);
+  const after = sessions.indexOf(weekdayIndex, anchor);
+  if (before === -1) return after;
+  if (after === -1 || before === after) return before;
+  const page = i => Math.floor(i / ACTIVITY_PAGE_SIZE);
+  if (page(before) === page(anchor) && page(after) !== page(anchor)) return before;
+  if (page(after) === page(anchor) && page(before) !== page(anchor)) return after;
+  const time = Date.parse(activity[anchor].day);
+  return time - Date.parse(activity[before].day) <= Date.parse(activity[after].day) - time
+    ? before : after;
+}
+
 // Dated measurements and weekday averages may start on different days.
 export function matchWeekdays(activity, averages) {
   const weekdays = activity.map(({ day }) => activityWeekday(day));

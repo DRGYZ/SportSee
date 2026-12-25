@@ -13,9 +13,8 @@ import {
   YAxis,
 } from "recharts";
 
-import { activityDifference, activitySpan, activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
+import { ACTIVITY_PAGE_SIZE as PAGE_SIZE, activityDifference, activitySpan, activityWeekday, formatActivityWeekday, formatMeasure, WEEKDAYS } from "../../models/dashboardInsights";
 
-const PAGE_SIZE = 7;
 // Four letters fit under a bar pair at a 320px viewport. Accessible names
 // retain the weekday and full date even across a year boundary.
 const MONTHS = ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"];

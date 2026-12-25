@@ -13,6 +13,7 @@ import {
   computeProfileDelta,
   formatMeasure,
   matchWeekdays,
+  linkedActivityIndex,
   initialSelection,
   linkedReading,
   activityPeriod,
@@ -382,4 +383,18 @@ test("linked readings preserve zeroes, accents and missing days without charts",
   assert.match(linkedReading(data, { sessionDay: 0 }), /Aucune moyenne/);
   assert.equal(linkedReading(data, { axis: "éNERGIE" }), "Énergie · 0 pts");
   assert.match(linkedReading(data, { axis: "energie" }), /pas disponible/);
+});
+
+test("weekday navigation prefers the displayed readings and handles calendar gaps", () => {
+  const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(day =>
+    ({ day: "2020-07-" + String(day).padStart(2, "0") }));
+  const averages = [{ day: 3 }, { day: 4 }];
+  const { sessionForActivity } = matchWeekdays(rows, averages);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 13, 0), 7);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 7, 1), 8);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 14, 1), 8);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 14, 2), -1);
+  const sparse = [rows[0], rows[7], { day: "2020-09-10" }];
+  assert.equal(linkedActivityIndex(sparse, [0, 0, 1], 2, 0), 1);
+  assert.equal(linkedActivityIndex([], [], -1, 0), -1);
 });
