@@ -60,10 +60,6 @@ function AppLayout() {
   }, [location.key]);
   const [settings, setSettings] = useState(readPreferences);
   const { temporary, ...saved } = settings;
-  // Read once per page load so a network change cannot displace a chart
-  // someone is inspecting. Never persist an inferred choice.
-  const [saveData] = useState(() => navigator.connection?.saveData === true);
-  const preferences = { ...saved, light: saved.light ?? saveData };
   useEffect(() => {
     function refresh(event) {
       if (event.key === preferencesKey || event.key === null) setSettings(readPreferences());
@@ -85,8 +81,8 @@ function AppLayout() {
   const routeId = useMatch("/user/:id")?.params.id;
   // Keep the failed URL visible, but offer a working route out of a 404.
   const currentUserId = routeId && routeId === missingId
-    ? (preferences.profile === routeId ? AVAILABLE_USERS.find(user => user.id !== routeId).id : preferences.profile)
-    : routeId ?? preferences.profile;
+    ? (saved.profile === routeId ? AVAILABLE_USERS.find(user => user.id !== routeId).id : saved.profile)
+    : routeId ?? saved.profile;
   return (
     <div className="app-shell">
       <button type="button" className="skip-link" onClick={() => main.current.focus()}>
@@ -96,7 +92,7 @@ function AppLayout() {
       <div className="body-shell">
         <Sidebar userId={currentUserId} />
         <main className="main-content" ref={main} tabIndex={-1}>
-          <Outlet context={{ preferences, update, temporary, comparisonReturn, comparisonNumbers, setMissingId, automaticLight: saved.light === undefined }} />
+          <Outlet context={{ preferences: saved, update, temporary, comparisonReturn, comparisonNumbers, setMissingId }} />
         </main>
       </div>
     </div>

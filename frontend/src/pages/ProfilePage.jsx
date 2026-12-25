@@ -20,7 +20,10 @@ function ProfileDashboard({ id }) {
   const [section] = fragment.split(":");
   const chartLink = ["activity", "sessions", "performance", "score"].includes(section);
   const reportLink = section === "bilan" && requestedKey !== location.key;
-  const light = (preferences.light || reportLink) && !chartLink && requestedKey !== location.key;
+  // Sample once per athlete. Network changes must never dismiss an open chart.
+  const [network, setNetwork] = useState(() => ({ id, saving: navigator.connection?.saveData === true }));
+  if (network.id !== id) setNetwork({ id, saving: navigator.connection?.saveData === true });
+  const light = ((preferences.light ?? network.saving) || reportLink) && !chartLink && requestedKey !== location.key;
   const [charts, setCharts] = useState(undefined);
   useEffect(() => {
     if (light) return;
