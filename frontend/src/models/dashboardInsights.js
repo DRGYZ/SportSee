@@ -11,6 +11,13 @@ export const PERFORMANCE_DISPLAY_ORDER = [
   "Cardio",
 ];
 
+// The two demo profiles should be comparable without fetching the other
+// athlete. Leave room for their scores and expand for higher API readings.
+// This is a display scale, never a target or a limit on incoming values.
+export function performanceScale(highest) {
+  return Math.max(250, Math.ceil(highest / 50) * 50);
+}
+
 function normalizeOrderKey(label) {
   return String(label ?? "")
     .normalize("NFD")
@@ -49,18 +56,30 @@ export function formatMeasure(value) {
 
 // Energy shares among the reported macros. The API calorie total is a
 // separate measurement and supplies no daily target.
-export function computeMacroShares(keyData = {}) {
-  const energy = [
-    Math.max(0, keyData.proteinCount ?? 0) * 4,
-    Math.max(0, keyData.carbohydrateCount ?? 0) * 4,
-    Math.max(0, keyData.lipidCount ?? 0) * 9,
-  ];
-  const total = energy.reduce((sum, value) => sum + value, 0);
+const nutrients = [
+  { field: "proteinCount", label: "Protéines", factor: 4, type: "proteins" },
+  { field: "carbohydrateCount", label: "Glucides", factor: 4, type: "carbs" },
+  { field: "lipidCount", label: "Lipides", factor: 9, type: "lipids" },
+];
+
+export function macroEnergy(keyData = {}) {
+  const parts = nutrients.map(({ field, ...nutrient }) => {
+    const grams = Math.max(0, keyData[field] ?? 0);
+    return { ...nutrient, grams, energy: grams * nutrient.factor };
+  });
+  return { parts, total: parts.reduce((sum, part) => sum + part.energy, 0) };
+}
+
+export function computeMacroShares(keyData) {
+  return roundedShares(macroEnergy(keyData));
+}
+
+function roundedShares({ parts, total }) {
   if (!total) return { proteinShare: 0, carbShare: 0, lipidShare: 0 };
 
   // Largest remainders keep rounded shares at 100 without assigning a
   // rounding correction to a nutrient that isn't present.
-  const exact = energy.map(value => value / total * 100);
+  const exact = parts.map(({ energy }) => energy / total * 100);
   const shares = exact.map(Math.floor);
   const remaining = 100 - shares.reduce((sum, value) => sum + value, 0);
   const fractions = exact.map((value, i) => ({ i, fraction: value - shares[i] }));
@@ -100,6 +119,27 @@ export function formatActivityWeekday(day) {
   return DAY_FULL_LABELS[activityWeekday(day) - 1] ?? "—";
 }
 
+// Read the destination athlete's data even before the chart module arrives.
+// Never substitute the most recent date for an unavailable one.
+export function linkedReading(data, inspection) {
+  if (!inspection) return "";
+  const { activityDate, sessionDay, axis } = inspection;
+  if (activityDate !== undefined) {
+    const row = data.activity.sessions.find(item => item.day === activityDate);
+    if (!row) return "Aucun relevé pour la date demandée.";
+    return row.day.split("-").reverse().join("/") +
+      ` · ${formatMeasure(row.kilogram)} kg · ${formatMeasure(row.calories)} kcal`;
+  }
+  if (sessionDay !== undefined) {
+    const row = data.averageSessions.sessions.find(item => item.day === sessionDay);
+    return row ? `${WEEKDAYS[row.day - 1]} · ${formatMeasure(row.sessionLength)} min en moyenne`
+      : "Aucune moyenne pour le jour demandé.";
+  }
+  const category = data.performance.categories.find(item => axisKey(item.labelFr) === axisKey(axis));
+  return category ? `${category.labelFr} · ${formatMeasure(category.value)} pts`
+    : "Cette qualité n’est pas disponible sur ce profil.";
+}
+
 // Only carry the chosen row to the destination, never an athlete's values.
 export function initialSelection(activity, averages, links, defaultIndex, inspection) {
   if (inspection?.sessionDay != null) {
@@ -113,6 +153,27 @@ export function initialSelection(activity, averages, links, defaultIndex, inspec
     activeDayIndex: index,
     sessionIndex: links.sessionForActivity[index] ?? (dated ? -1 : averages.length - 1),
   };
+}
+
+export const ACTIVITY_PAGE_SIZE = 7;
+
+// The weekday curve spans the entire feed. Keep its cursor on the
+// inspected chart page whenever possible. On a partial page, choose
+// the nearest actual date, measuring gaps in days rather than rows.
+export function linkedActivityIndex(activity, sessions, anchor, weekdayIndex) {
+  if (weekdayIndex < 0) return -1;
+  if (!activity[anchor]) return sessions.indexOf(weekdayIndex);
+  // The feed is chronological, so only the neighbours can win.
+  const before = sessions.lastIndexOf(weekdayIndex, anchor);
+  const after = sessions.indexOf(weekdayIndex, anchor);
+  if (before === -1) return after;
+  if (after === -1 || before === after) return before;
+  const page = i => Math.floor(i / ACTIVITY_PAGE_SIZE);
+  if (page(before) === page(anchor) && page(after) !== page(anchor)) return before;
+  if (page(after) === page(anchor) && page(before) !== page(anchor)) return after;
+  const time = Date.parse(activity[anchor].day);
+  return time - Date.parse(activity[before].day) <= Date.parse(activity[after].day) - time
+    ? before : after;
 }
 
 // Dated measurements and weekday averages may start on different days.
@@ -291,7 +352,8 @@ export function computeDashboardInsights(dashboard) {
   if (kilograms.length === 1) summary.push(`Relevé unique · ${formatMeasure(endKg)} kg et ${formatMeasure(burnTotal)} kcal`);
   if (calories.length > 1) summary.push(burnHighlight);
   const heroSubtitle = summary.length ? summary.join(" · ") + "." : "Aucune donnée d’activité ou de séance disponible.";
-  const macros = computeMacroShares(user.keyData ?? {});
+  const breakdown = macroEnergy(user.keyData ?? {});
+  const macros = roundedShares(breakdown);
 
   return {
     kilograms,
@@ -334,6 +396,7 @@ export function computeDashboardInsights(dashboard) {
     heroSubtitle,
     period: activityPeriod(activitySessions),
     macros,
+    breakdown,
   };
 }
 
@@ -376,6 +439,37 @@ export function activitySummary(rows) {
   const days = activitySpan(rows);
   return `${rows.length} relevés sur ${days} jours · ${formatMeasure(energy)} kcal au total · ` +
     `Écart de poids ${fmtSigned(last.kilogram - first.kilogram, "kg")}`;
+}
+
+// Compare equal calendar windows ending on the selected date. In the
+// validated feed each date occurs once, so a shorter run indicates a gap.
+export function adjacentPeriods(rows, start, end) {
+  const size = end - start + 1;
+  if (size < 1 || start < size || end >= rows.length) return null;
+  const pair = rows.slice(start - size, end + 1);
+  if (activitySpan(pair) !== 2 * size) return null;
+
+  function totals(period) {
+    return {
+      dates: frenchPeriod.formatRange(new Date(period[0].day), new Date(period.at(-1).day)),
+      energy: period.reduce((sum, row) => sum + row.calories, 0),
+      weight: period.at(-1).kilogram,
+    };
+  }
+  const previous = totals(pair.slice(0, size));
+  const current = totals(pair.slice(size));
+  return {
+    previous, current,
+    energyChange: fmtSigned(current.energy - previous.energy, "kcal"),
+    weightChange: fmtSigned(current.weight - previous.weight, "kg"),
+  };
+}
+
+// The reference can be later than the inspected day. Preserve that
+// direction and compare only measurements recorded on those dates.
+export function activityDifference(reference, current) {
+  return fmtSigned(current.kilogram - reference.kilogram, "kg") + " · " +
+    fmtSigned(current.calories - reference.calories, "kcal");
 }
 
 function pointGap(difference) {

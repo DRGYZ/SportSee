@@ -1,21 +1,29 @@
 import ProfileSwitcher from "../components/ProfileSwitcher";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import {
   computeDashboardInsights,
   computeProfileDelta,
+  linkedReading,
 } from "../models/dashboardInsights";
 import Readings from "../components/Readings";
 import { loadDashboard } from "../services/dataProvider";
 
 const isDebugEnabled = import.meta.env.VITE_DEBUG === "true";
 function ProfileDashboard({ id }) {
-  const { preferences } = useOutletContext();
+  const { preferences, setMissingId } = useOutletContext();
   // Fetch charts and readings independently. A missing chart bundle should
   // not prevent the visitor from reading, printing or exporting the data.
   const location = useLocation();
   const [requestedKey, setRequestedKey] = useState(null);
-  const light = preferences.light && !location.hash && requestedKey !== location.key;
+  const fragment = location.hash.slice(1);
+  const [section] = fragment.split(":");
+  const chartLink = ["activity", "sessions", "performance", "score"].includes(section);
+  const reportLink = section === "bilan" && requestedKey !== location.key;
+  // Sample once per athlete. Network changes must never dismiss an open chart.
+  const [network, setNetwork] = useState(() => ({ id, saving: navigator.connection?.saveData === true }));
+  if (network.id !== id) setNetwork({ id, saving: navigator.connection?.saveData === true });
+  const light = ((preferences.light ?? network.saving) || reportLink) && !chartLink && requestedKey !== location.key;
   const [charts, setCharts] = useState(undefined);
   useEffect(() => {
     if (light) return;
@@ -28,38 +36,42 @@ function ProfileDashboard({ id }) {
   }, [light]);
   // Once someone starts reading, a late bundle must not move their tables
   // or steal focus. Offer the charts when they are ready.
+  const report = useRef(null);
+  const activityChart = useRef(null);
   const [readingKey, setReadingKey] = useState(null);
   const reading = readingKey === location.key;
   const Dashboard = light || reading ? null : charts?.default;
-  const [dashState, setDashState] = useState({ current: null, previous: null });
-  const [errorState, setErrorState] = useState(null);
-  const [attempt, setAttempt] = useState(0);
+  // A → B → Back can revisit A before B responds. Keep the last athlete
+  // for comparisons, but never mount charts or date controls with a prior
+  // response. The new feed may contain a different number of readings.
+  const [request, setRequest] = useState({ id });
+  if (request.id !== id) setRequest({ id });
+  const [dashState, setDashState] = useState({});
 
   useEffect(() => {
     const controller = new AbortController();
-    loadDashboard(id, controller.signal).then(
+    loadDashboard(request.id, controller.signal).then(
       (dashboard) => {
-        if (!controller.signal.aborted) {
-          setErrorState(null);
-          setDashState((prev) => {
-            const nextPrevious =
-              prev.current && String(prev.current.user?.id) !== String(dashboard.user?.id)
-                ? prev.current
-                : prev.previous;
-            return { current: dashboard, previous: nextPrevious };
-          });
-        }
+        if (controller.signal.aborted) return;
+        setMissingId(null);
+        setDashState(({ current, previous }) => ({
+          request,
+          current: dashboard,
+          previous: current && current.user.id !== dashboard.user.id ? current : previous,
+        }));
       },
       (failure) => {
-        if (!controller.signal.aborted) {
-          setErrorState({ failure, failedId: id });
-        }
+        if (controller.signal.aborted) return;
+        setMissingId(failure.status === 404 ? request.id : null);
+        setDashState(previous => ({ ...previous, request, failure }));
       },
     );
     return () => controller.abort();
-  }, [id, attempt]);
+  }, [request, setMissingId]);
 
-  const targetData = dashState.current;
+  const settled = dashState.request === request;
+  const activeError = settled ? dashState.failure : null;
+  const targetData = settled && !activeError ? dashState.current : null;
 
   const profileDelta = useMemo(
     () => computeProfileDelta(dashState.previous, targetData),
@@ -70,15 +82,19 @@ function ProfileDashboard({ id }) {
     [targetData],
   );
 
-  const activeError = errorState && errorState.failedId === id ? errorState.failure : null;
-
   // Run only after the requested profile has mounted, including after a retry.
   // A fragment survives a new tab without sending the reading to the server.
-  const fragment = location.hash.slice(1);
-  const [section] = fragment.split(":");
   // A malformed inspection must never silently select the latest reading.
   let inspection = null;
-  if (fragment.startsWith("activity:")) {
+  if (fragment.startsWith("performance:")) {
+    let axis = "";
+    try {
+      axis = decodeURIComponent(fragment.slice("performance:".length));
+    } catch {
+      // A broken escape sequence should show an unavailable axis, not crash the profile.
+    }
+    inspection = { axis };
+  } else if (fragment.startsWith("activity:")) {
     inspection = { activityDate: fragment.slice("activity:".length) };
   } else if (fragment.startsWith("sessions:")) {
     const day = fragment.slice("sessions:".length);
@@ -88,24 +104,32 @@ function ProfileDashboard({ id }) {
   // Delayed data or charts must not interrupt someone already navigating.
   // A new shortcut, retry or explicit return from the tables can still focus.
   const movedFocus = useRef(null);
-  useEffect(() => {
-    if (!location.hash || reading || activeError || (ready && charts !== undefined)) return;
+  useLayoutEffect(() => {
+    if (reading || activeError) return;
+    if (reportLink ? ready : !chartLink || (ready && charts !== undefined)) return;
     function rememberFocus(event) {
       movedFocus.current = { location, element: event.target };
     }
     document.addEventListener("focusin", rememberFocus);
     return () => document.removeEventListener("focusin", rememberFocus);
-  }, [location, reading, activeError, ready, charts]);
+  }, [location, reading, activeError, ready, charts, chartLink, reportLink]);
 
   useEffect(() => {
-    if (!ready || !location.hash || charts === undefined || reading) return;
+    if (!ready || reading) return;
     if (movedFocus.current?.location === location && movedFocus.current.element === document.activeElement) return;
+    if (reportLink) {
+      const summary = document.querySelector(".readings summary");
+      summary?.focus({ preventScroll: true });
+      summary?.parentElement.scrollIntoView({ block: "start" });
+      return;
+    }
+    if (!chartLink || charts === undefined) return;
     const target = document.getElementById(charts ? section : "chart-error");
     if (!target?.classList.contains("anchor-section")) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }, [location, ready, charts, section, reading]);
+  }, [location, ready, charts, section, reading, chartLink, reportLink]);
 
   useEffect(() => {
     if (reading && ready) document.querySelector(".readings summary")?.focus();
@@ -125,8 +149,7 @@ function ProfileDashboard({ id }) {
             // The retry button disappears during the request. Start the next
             // Tab inside the dashboard, even without a chart fragment.
             event.currentTarget.closest("main")?.focus();
-            setErrorState(null);
-            setAttempt((count) => count + 1);
+            setRequest({ id });
           }}>Réessayer</button>
         )}
         {isDebugEnabled ? <p className="debug-error">{activeError.message}</p> : null}
@@ -137,6 +160,9 @@ function ProfileDashboard({ id }) {
   if (!ready) return <><title>Profil · SportSee</title><p role="status">Chargement…</p></>;
   const pending = charts === undefined && !reading && !light && requestedKey !== location.key;
   const { age, firstName } = targetData.user;
+  const linked = !Dashboard && inspection ? (
+    <p className="linked-reading tabular">{linkedReading(targetData, inspection)}</p>
+  ) : null;
 
   return (
     <>
@@ -162,6 +188,7 @@ function ProfileDashboard({ id }) {
           </header>
           {pending ? (
             <div className="page-card">
+              {linked}
               <p className="page-subtitle" role="status">Chargement des graphiques…</p>
               <button className="page-link" type="button" onClick={() => setReadingKey(location.key)}>
                 Lire les chiffres sans attendre
@@ -169,8 +196,10 @@ function ProfileDashboard({ id }) {
             </div>
           ) : (
             <Dashboard
-              key={inspection ? id + location.hash : id}
+              key={id}
               inspection={inspection}
+              activityChart={activityChart}
+              onReportRange={(first, last) => report.current.openRange(first, last)}
               firstName={firstName}
               activitySessions={targetData.activity.sessions}
               averageSessions={targetData.averageSessions.sessions}
@@ -185,6 +214,7 @@ function ProfileDashboard({ id }) {
         <section id="chart-error" tabIndex={-1} className="page-card anchor-section">
           <h1 className="page-title">Bilan de {targetData.user.firstName}</h1>
           <p>Objectif du jour atteint à {targetInsights.scoreLabel} %</p>
+          {linked}
           <ProfileSwitcher userId={id} />
           {light ? (
             <>
@@ -192,7 +222,10 @@ function ProfileDashboard({ id }) {
               <button className="page-link" type="button" onClick={() => {
                 setReadingKey(null);
                 setRequestedKey(location.key);
-                document.querySelector("main")?.focus();
+                document.querySelector("main")?.focus({ preventScroll: true });
+                // At a nonzero offset, scroll anchoring can keep the tables
+                // in view when the dashboard mounts above them.
+                window.scrollTo({ top: 0, behavior: "instant" });
               }}>Afficher les graphiques</button>
             </>
           ) : charts === null ? (
@@ -209,18 +242,21 @@ function ProfileDashboard({ id }) {
               <p role="status">{charts ? "Graphiques prêts" : "Chargement des graphiques…"}</p>
               <button className="page-link" type="button" disabled={!charts} onClick={() => {
                 setReadingKey(null);
-                if (!location.hash) document.querySelector("main")?.focus();
+                if (!chartLink) document.querySelector("main")?.focus();
               }}>Afficher les graphiques</button>
             </>
           )}
         </section>
       )}
-      {!pending && <Readings
+      <Readings
+        pending={pending}
+        ref={report}
+        activityChart={Dashboard ? activityChart : null}
         key={id}
         data={targetData}
         scoreLabel={targetInsights.scoreLabel}
-        open={!Dashboard || preferences.tables}
-      />}
+        open={!pending && (!Dashboard || preferences.tables)}
+      />
       {isDebugEnabled ? (
         <details className="debug-panel">
           <summary>Données du profil</summary>

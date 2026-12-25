@@ -6,12 +6,16 @@ import { adaptUserActivity } from "./activityAdapter.js";
 import { adaptUserAverageSessions } from "./averageSessionsAdapter.js";
 import { adaptUserPerformance } from "./performanceAdapter.js";
 import {
+  activityDifference,
   computeDashboardInsights,
   computeMacroShares,
+  macroEnergy,
   computeProfileDelta,
   formatMeasure,
   matchWeekdays,
+  linkedActivityIndex,
   initialSelection,
+  linkedReading,
   activityPeriod,
   activitySpan,
   weightRuns,
@@ -347,4 +351,50 @@ test("weight runs use calendar offsets, break at gaps and keep isolated readings
   assert.deepEqual(weightRuns([]), []);
   assert.equal(activitySpan([]), 0);
   assert.equal(activitySpan(rows.slice(0, 1)), 1);
+});
+
+test("activity differences use the pinned day as the baseline in either direction", () => {
+  const first = { kilogram: 80.25, calories: 240.2 };
+  const last = { kilogram: 76, calories: 390.3 };
+  assert.equal(activityDifference(first, last), "-4,25 kg · +150,1 kcal");
+  assert.equal(activityDifference(last, first), "+4,25 kg · -150,1 kcal");
+  assert.equal(activityDifference(first, first), "0 kg · 0 kcal");
+});
+
+test("nutrition uses the same energy amounts in the breakdown and rounded shares", () => {
+  const data = { proteinCount: 155, carbohydrateCount: 290, lipidCount: 50, calorieCount: 1930 };
+  const { parts, total } = macroEnergy(data);
+  assert.deepEqual(parts.map(item => item.energy), [620, 1160, 450]);
+  assert.equal(total, 2230);
+  assert.equal(macroEnergy({ calorieCount: 1930 }).total, 0);
+  assert.equal(macroEnergy({ proteinCount: 0.25, lipidCount: 0.5 }).total, 5.5);
+});
+
+test("linked readings preserve zeroes, accents and missing days without charts", () => {
+  const data = {
+    activity: { sessions: [{ day: "2020-07-01", kilogram: 70.5, calories: 0 }] },
+    averageSessions: { sessions: [{ day: 3, sessionLength: 0 }] },
+    performance: { categories: [{ labelFr: "Énergie", value: 0 }] },
+  };
+  assert.equal(linkedReading(data, null), "");
+  assert.equal(linkedReading(data, { activityDate: "2020-07-01" }), "01/07/2020 · 70,5 kg · 0 kcal");
+  assert.match(linkedReading(data, { activityDate: "2020-07-02" }), /Aucun relevé/);
+  assert.equal(linkedReading(data, { sessionDay: 3 }), "Mercredi · 0 min en moyenne");
+  assert.match(linkedReading(data, { sessionDay: 0 }), /Aucune moyenne/);
+  assert.equal(linkedReading(data, { axis: "éNERGIE" }), "Énergie · 0 pts");
+  assert.match(linkedReading(data, { axis: "energie" }), /pas disponible/);
+});
+
+test("weekday navigation prefers the displayed readings and handles calendar gaps", () => {
+  const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(day =>
+    ({ day: "2020-07-" + String(day).padStart(2, "0") }));
+  const averages = [{ day: 3 }, { day: 4 }];
+  const { sessionForActivity } = matchWeekdays(rows, averages);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 13, 0), 7);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 7, 1), 8);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 14, 1), 8);
+  assert.equal(linkedActivityIndex(rows, sessionForActivity, 14, 2), -1);
+  const sparse = [rows[0], rows[7], { day: "2020-09-10" }];
+  assert.equal(linkedActivityIndex(sparse, [0, 0, 1], 2, 0), 1);
+  assert.equal(linkedActivityIndex([], [], -1, 0), -1);
 });

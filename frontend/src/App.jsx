@@ -2,7 +2,8 @@ import React from "react";
 import { Navigate, Route, Routes, useOutletContext } from "react-router-dom";
 import AppLayout from "./components/AppLayout";
 import HomePage from "./pages/HomePage";
-import { Community, Settings } from "./pages/Preferences";
+import Community from "./pages/Community";
+import Settings from "./pages/Settings";
 import ProfilePage from "./pages/ProfilePage";
 
 function DefaultProfile() {

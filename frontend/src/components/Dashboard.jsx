@@ -4,12 +4,13 @@ import ActivityChart from "./charts/ActivityChart";
 import AverageSessionsChart from "./charts/AverageSessionsChart";
 import PerformanceRadar from "./charts/PerformanceRadar";
 import ScoreRadial from "./charts/ScoreRadial";
-import KeyDataCard from "./ui/KeyDataCard";
+import Nutrition from "./Nutrition";
 import {
   formatMeasure,
   activitySpan,
   weightRuns,
   matchWeekdays,
+  linkedActivityIndex,
   initialSelection,
 } from "../models/dashboardInsights";
 
@@ -71,6 +72,8 @@ function Dashboard({
   targetInsights: insights,
   profileDelta = null,
   inspection = null,
+  activityChart,
+  onReportRange,
 }) {
   const [expanded, setExpanded] = useState(false);
   // WebKit can dispatch mousemove when a chart scrolls beneath a stationary
@@ -104,27 +107,33 @@ function Dashboard({
     [activitySessions, averageSessions],
   );
   // The average curve has one point per weekday, but several dates can
-  // correspond to it. Return to the last date inspected for that weekday.
-  const [{ activeDayIndex, sessionIndex }, setSelection] = useState(() => {
+  // correspond to it. Keep the last explicit date as the navigation anchor.
+  function fromLink() {
     const start = initialSelection(activitySessions, averageSessions, { sessionForActivity, activityForSession },
       insights.defaultDayIndex, inspection);
-    const dates = activityForSession.slice();
-    if (start.sessionIndex >= 0) dates[start.sessionIndex] = start.activeDayIndex;
-    return { ...start, dates };
-  });
+    return { ...start, anchor: start.activeDayIndex };
+  }
+  const [selection, setSelection] = useState(fromLink);
+  // A dated link or weekday is an explicit selection. Ordinary shortcuts
+  // only move focus. Keep the chart mounted so its pin and units survive.
+  const target = inspection?.activityDate ?? inspection?.sessionDay ?? null;
+  const [previousTarget, setPreviousTarget] = useState(target);
+  if (target !== previousTarget) {
+    setPreviousTarget(target);
+    if (target !== null) setSelection(fromLink());
+  }
+  const { activeDayIndex, sessionIndex } = selection;
   const handleSelectDay = useCallback(index => {
     const session = sessionForActivity[index];
-    setSelection(current => {
-      const dates = current.dates.slice();
-      if (session >= 0) dates[session] = index;
-      return { dates, activeDayIndex: index, sessionIndex: session };
-    });
+    setSelection({ anchor: index, activeDayIndex: index, sessionIndex: session });
   }, [sessionForActivity]);
   const selectSession = useCallback(index => {
-    setSelection(current => ({ ...current, activeDayIndex: current.dates[index], sessionIndex: index }));
-  }, []);
-
-  const { proteinShare, carbShare, lipidShare } = insights.macros;
+    setSelection(current => ({
+      ...current,
+      activeDayIndex: linkedActivityIndex(activitySessions, sessionForActivity, current.anchor, index),
+      sessionIndex: index,
+    }));
+  }, [activitySessions, sessionForActivity]);
 
   return (
     <>
@@ -226,11 +235,13 @@ function Dashboard({
         <div className="charts-column" onMouseMoveCapture={ignoreStationary}>
           <article tabIndex={-1} id="activity" className="panel panel-activity anchor-section" aria-label="Graphique d’activité quotidienne">
             <ActivityChart
+              ref={activityChart}
               firstName={firstName}
               sessions={activitySessions}
               averageMinutes={averageSessions[sessionIndex]?.sessionLength}
               activeDayIndex={activeDayIndex}
               onSelectDay={handleSelectDay}
+              onReportRange={onReportRange}
             />
           </article>
           <div className="small-panels-row">
@@ -248,6 +259,7 @@ function Dashboard({
               <PerformanceRadar
                 firstName={firstName}
                 categories={performanceCategories}
+                axis={inspection?.axis}
                 topLabel={insights.radarTopLabel}
                 lowLabel={insights.radarLowLabel}
               />
@@ -258,66 +270,7 @@ function Dashboard({
           </div>
         </div>
 
-        <aside className="panel keydata-column" aria-label="Bilan nutritionnel quotidien">
-          <div className="nutrition-header-card">
-            <p className="panel-kicker">Nutrition</p>
-            <h2 className="panel-title">Apports quotidiens</h2>
-            <p className="chart-adds">
-              Parts de l’énergie calculées à partir des protéines, glucides et lipides.
-            </p>
-            <div className="fuel-split-mini">
-              <div className="fuel-split-bar" aria-hidden="true">
-                <span className="fuel-seg" style={{ width: `${proteinShare}%`, background: "#3B82F6" }} />
-                <span className="fuel-seg" style={{ width: `${carbShare}%`, background: "#EAB308" }} />
-                <span className="fuel-seg" style={{ width: `${lipidShare}%`, background: "#EC4899" }} />
-              </div>
-              <span className="fuel-split-caption tabular">
-                {`P ${proteinShare}% · G ${carbShare}% · L ${lipidShare}%`}
-              </span>
-            </div>
-          </div>
-
-          <div className="macro-cards-list">
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Calories"
-                value={keyData.calorieCount}
-                unit="kcal"
-                type="calories"
-              />
-            </article>
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Protéines"
-                value={keyData.proteinCount}
-                unit="g"
-                type="proteins"
-                shareLabel={`${proteinShare}%`}
-                barPercent={proteinShare}
-              />
-            </article>
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Glucides"
-                value={keyData.carbohydrateCount}
-                unit="g"
-                type="carbs"
-                shareLabel={`${carbShare}%`}
-                barPercent={carbShare}
-              />
-            </article>
-            <article className="keydata-card">
-              <KeyDataCard
-                label="Lipides"
-                value={keyData.lipidCount}
-                unit="g"
-                type="lipids"
-                shareLabel={`${lipidShare}%`}
-                barPercent={lipidShare}
-              />
-            </article>
-          </div>
-        </aside>
+        <Nutrition calories={keyData.calorieCount} breakdown={insights.breakdown} shares={insights.macros} />
       </div>
     </>
   );
@@ -353,6 +306,8 @@ Dashboard.propTypes = {
   targetInsights: PropTypes.object.isRequired,
   profileDelta: PropTypes.object,
   inspection: PropTypes.object,
+  activityChart: PropTypes.object.isRequired,
+  onReportRange: PropTypes.func.isRequired,
 };
 
 export default Dashboard;

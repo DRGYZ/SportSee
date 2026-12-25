@@ -1,35 +1,15 @@
 import DayPicker from "./DayPicker";
-import React, { memo, useState } from "react";
+import React, { memo } from "react";
 import PropTypes from "prop-types";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Line, LineChart, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { DAY_FULL_LABELS, formatMeasure, sessionCoverage, WEEKDAYS } from "../../models/dashboardInsights";
 
 function toChartData(sessions) {
-  return sessions.map((session, index) => ({
-    dayIndex: index,
-    weekday: WEEKDAYS[session.day - 1],
-    sessionLength: Number(session?.sessionLength ?? 0),
-  }));
+  return WEEKDAYS.map((weekday, dayIndex) => {
+    const index = sessions.findIndex(row => row.day === dayIndex + 1);
+    return { dayIndex, weekday, index, sessionLength: sessions[index]?.sessionLength ?? null };
+  });
 }
-
-function AverageSessionsTooltip({ active, payload }) {
-  if (!active || !payload || payload.length === 0) {
-    return null;
-  }
-
-  const minutes = formatMeasure(payload[0]?.value ?? 0);
-
-  return (
-    <div className="average-sessions-tooltip tabular" aria-hidden="true">
-      <p>{`${minutes} min`}</p>
-    </div>
-  );
-}
-
-AverageSessionsTooltip.propTypes = {
-  active: PropTypes.bool,
-  payload: PropTypes.arrayOf(PropTypes.shape({ value: PropTypes.number })),
-};
 
 function AverageSessionsChart({
   firstName,
@@ -40,66 +20,61 @@ function AverageSessionsChart({
   activeDaysShort = "",
 }) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
-  const [hoverX, setHoverX] = useState(null);
 
   if (safeSessions.length === 0) {
     return <p className="average-sessions-empty">Aucune donnée de session disponible.</p>;
   }
 
   const chartData = toChartData(safeSessions);
-  const maxIdx = chartData.length - 1;
-  const resolvedDayIndex =
-    Number.isInteger(activeDayIndex) && activeDayIndex >= 0 && activeDayIndex <= maxIdx
-      ? activeDayIndex
-      : maxIdx;
-  const activeSession = activeDayIndex === -1 ? null : chartData[resolvedDayIndex];
+  const incomplete = safeSessions.length < WEEKDAYS.length;
+  const activeSession = activeDayIndex === -1 ? null
+    : chartData.find(row => row.index === activeDayIndex) ?? chartData.findLast(row => row.index >= 0);
+  const resolvedDayIndex = activeSession?.dayIndex ?? -1;
   const dayPercentLeft = ((resolvedDayIndex + 0.5) / chartData.length) * 100;
-  const pillLeft = Math.min(86, Math.max(14, dayPercentLeft));
 
   const computedTotal =
     totalMinutes !== null
       ? totalMinutes
-      : chartData.reduce((sum, item) => sum + item.sessionLength, 0);
+      : safeSessions.reduce((sum, item) => sum + item.sessionLength, 0);
   const computedDaysShort =
     activeDaysShort ||
-    `${chartData.filter((item) => item.sessionLength > 0).length}/${chartData.length} j`;
+    `${safeSessions.filter((item) => item.sessionLength > 0).length}/${safeSessions.length} j`;
 
   function handleMouseMove(chartState) {
-    const activeX = chartState?.activeCoordinate?.x;
-    setHoverX(Number.isFinite(activeX) ? activeX : null);
-
     const idx = Number(chartState?.activeTooltipIndex);
     if (
       chartState?.isTooltipActive &&
       Number.isInteger(idx) &&
       idx >= 0 &&
-      idx < chartData.length &&
+      chartData[idx]?.index >= 0 &&
       (!activeSession || idx !== resolvedDayIndex)
     ) {
-      onSelectDay?.(idx);
+      onSelectDay?.(chartData[idx].index);
     }
   }
 
   return (
     <div className="average-sessions-chart">
       <div
-        className={`average-sessions-hover-overlay${hoverX !== null ? " is-hovering" : ""}`}
-        style={{ left: hoverX ?? (activeSession ? `${dayPercentLeft}%` : "100%") }}
+        className="average-sessions-hover-overlay"
+        style={{ left: activeSession ? `${dayPercentLeft}%` : "100%" }}
       />
       <div className="average-sessions-inner">
         <div>
           <p className="panel-kicker sessions-kicker">02 · {firstName} · {sessionCoverage(safeSessions.length)}</p>
           <h2 className="average-sessions-title">Durée moyenne des sessions</h2>
           <p className="chart-adds sessions-adds">
-            Sélectionnez un jour pour lire la durée moyenne des séances.
+            {incomplete
+              ? "Un point indique une durée, même nulle. Les jours barrés sont sans relevé."
+              : "Sélectionnez un jour pour lire la durée moyenne des séances."}
           </p>
         </div>
 
         <div className="average-sessions-content">
-          {hoverX === null && activeSession ? (
+          {activeSession ? (
             <div
               className="sessions-active-pill tabular"
-              style={{ left: `${pillLeft}%` }}
+              style={{ "--position": `${dayPercentLeft}%` }}
               aria-hidden="true"
             >
               {`${formatMeasure(activeSession.sessionLength)} min`}
@@ -109,30 +84,28 @@ function AverageSessionsChart({
           <ResponsiveContainer width="100%" height={116}>
             <LineChart
               data={chartData}
-              margin={{ top: 20, right: 0, left: 0, bottom: 4 }}
+              margin={{ top: 32, right: 0, left: 0, bottom: 4 }}
               onMouseMove={handleMouseMove}
               onClick={handleMouseMove}
-              onMouseLeave={() => setHoverX(null)}
             >
               {/* Align each point with its button, including sparse weeks. */}
               <XAxis dataKey="dayIndex" scale="band" hide />
               <YAxis hide domain={["dataMin - 10", "dataMax + 14"]} />
-              <Tooltip content={<AverageSessionsTooltip />} animationDuration={0} cursor={false} />
               <Line
                 type="monotone"
                 dataKey="sessionLength"
-                stroke="#ffffff"
+                stroke={incomplete ? "none" : "#ffffff"}
                 strokeOpacity={0.95}
                 strokeWidth={2.5}
-                dot={chartData.length === 1}
-                activeDot={{
-                  r: 4,
-                  fill: "#ffffff",
-                  stroke: "rgba(255,255,255,0.35)",
-                  strokeWidth: 8,
-                }}
+                dot={incomplete ? { r: 3, fill: "white" } : false}
+                activeDot={false}
                 isAnimationActive={false}
               />
+              {/* A stationary pointer must not override a newer keyboard selection. */}
+              {activeSession && (
+                <ReferenceDot className="session-point" x={resolvedDayIndex} y={activeSession.sessionLength}
+                  r={4} fill="white" stroke="rgba(255,255,255,0.35)" strokeWidth={8} />
+              )}
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -140,18 +113,19 @@ function AverageSessionsChart({
         <DayPicker
           label="Choisir le jour des séances avec les flèches gauche et droite"
           className="session-days"
-          selected={activeSession ? resolvedDayIndex : -1}
-          onSelect={onSelectDay}
-          days={safeSessions.map((row, index) => ({
-            key: row.day,
-            name: `${chartData[index].weekday} · ${formatMeasure(row.sessionLength)} min`,
-            text: chartData[index].weekday.slice(0, 2),
+          selected={resolvedDayIndex}
+          onSelect={day => onSelectDay?.(chartData[day].index)}
+          days={chartData.map(({ weekday, index, sessionLength }) => ({
+            key: weekday,
+            disabled: index < 0,
+            name: weekday + " · " + (index < 0 ? "sans relevé" : formatMeasure(sessionLength) + " min"),
+            text: weekday.slice(0, 2),
           }))}
         />
         <div className="sessions-foot tabular">
           <span data-testid="sessions-day-readout">
             {activeSession
-              ? `${DAY_FULL_LABELS[safeSessions[resolvedDayIndex].day - 1] ?? "—"} : ${formatMeasure(activeSession.sessionLength)} min`
+              ? `${DAY_FULL_LABELS[resolvedDayIndex] ?? "—"} : ${formatMeasure(activeSession.sessionLength)} min`
               : "Jour sans donnée"}
           </span>
           <span>{`${formatMeasure(computedTotal)} min · ${computedDaysShort}`}</span>
