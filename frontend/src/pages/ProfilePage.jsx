@@ -1,5 +1,5 @@
 import ProfileSwitcher from "../components/ProfileSwitcher";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import {
   computeDashboardInsights,
@@ -19,7 +19,7 @@ function ProfileDashboard({ id }) {
   const fragment = location.hash.slice(1);
   const [section] = fragment.split(":");
   const chartLink = ["activity", "sessions", "performance", "score"].includes(section);
-  const reportLink = section === "bilan";
+  const reportLink = section === "bilan" && requestedKey !== location.key;
   const light = (preferences.light || reportLink) && !chartLink && requestedKey !== location.key;
   const [charts, setCharts] = useState(undefined);
   useEffect(() => {
@@ -101,24 +101,32 @@ function ProfileDashboard({ id }) {
   // Delayed data or charts must not interrupt someone already navigating.
   // A new shortcut, retry or explicit return from the tables can still focus.
   const movedFocus = useRef(null);
-  useEffect(() => {
-    if (!chartLink || reading || activeError || (ready && charts !== undefined)) return;
+  useLayoutEffect(() => {
+    if (reading || activeError) return;
+    if (reportLink ? ready : !chartLink || (ready && charts !== undefined)) return;
     function rememberFocus(event) {
       movedFocus.current = { location, element: event.target };
     }
     document.addEventListener("focusin", rememberFocus);
     return () => document.removeEventListener("focusin", rememberFocus);
-  }, [location, reading, activeError, ready, charts, chartLink]);
+  }, [location, reading, activeError, ready, charts, chartLink, reportLink]);
 
   useEffect(() => {
-    if (!ready || !chartLink || charts === undefined || reading) return;
+    if (!ready || reading) return;
     if (movedFocus.current?.location === location && movedFocus.current.element === document.activeElement) return;
+    if (reportLink) {
+      const summary = document.querySelector(".readings summary");
+      summary?.focus({ preventScroll: true });
+      summary?.parentElement.scrollIntoView({ block: "start" });
+      return;
+    }
+    if (!chartLink || charts === undefined) return;
     const target = document.getElementById(charts ? section : "chart-error");
     if (!target?.classList.contains("anchor-section")) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }, [location, ready, charts, section, reading, chartLink]);
+  }, [location, ready, charts, section, reading, chartLink, reportLink]);
 
   useEffect(() => {
     if (reading && ready) document.querySelector(".readings summary")?.focus();
@@ -211,7 +219,10 @@ function ProfileDashboard({ id }) {
               <button className="page-link" type="button" onClick={() => {
                 setReadingKey(null);
                 setRequestedKey(location.key);
-                document.querySelector("main")?.focus();
+                document.querySelector("main")?.focus({ preventScroll: true });
+                // At a nonzero offset, scroll anchoring can keep the tables
+                // in view when the dashboard mounts above them.
+                window.scrollTo({ top: 0, behavior: "instant" });
               }}>Afficher les graphiques</button>
             </>
           ) : charts === null ? (

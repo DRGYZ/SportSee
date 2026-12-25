@@ -73,12 +73,6 @@ function Readings({ ref, activityChart, data, scoreLabel, open, pending }) {
   // its first opening so folding it cannot lose the chosen range.
   const expanded = open || Boolean(visit.saved);
   const [visited, setVisited] = useState(expanded || sessions.length <= 31);
-  useLayoutEffect(() => {
-    if (!hash.startsWith("#bilan:")) return;
-    const panel = details.current;
-    panel.querySelector("summary").focus({ preventScroll: true });
-    panel.scrollIntoView({ block: "start" });
-  }, [key, hash]);
   // The graph uses the same chronological readings, but either endpoint
   // can be pinned first. Keep ownership of the range and export here.
   useImperativeHandle(ref, () => ({

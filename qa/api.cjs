@@ -449,6 +449,28 @@ module.exports = async function checkApi(page, app, checkPaper) {
   await page.waitForURL(url => !url.searchParams.has('mois'))
   await page.locator('.monthly-report').first().waitFor({ state: 'detached' })
 
+  // A slow report must leave focus where the visitor moved it.
+  let releaseReport
+  const reportGate = new Promise(resolve => { releaseReport = resolve })
+  const waitReport = async route => { await reportGate; await route.fallback() }
+  await page.route(api, waitReport)
+  try {
+    await page.goto(app + '/user/18/#bilan:2020-02')
+    await page.getByText('Chargement…', { exact: true }).waitFor()
+    await page.locator('.skip-link').focus()
+  } finally {
+    releaseReport()
+    await page.unroute(api, waitReport)
+  }
+  await page.locator('.readings[open] summary').waitFor()
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert(await page.locator('.skip-link').evaluate(link => link.matches(':focus')))
+
+  await page.getByRole('button', { name: 'Afficher les graphiques' }).click()
+  await page.locator('#activity').waitFor()
+  assert(await page.locator('main').evaluate(el => el === document.activeElement))
+  assert((await page.locator('.dashboard-header').boundingBox()).y >= 0)
+
   scenario = 'separate'
   await page.goto(app + '/community/?mesure=calories&mois=2020-08')
   await page.locator('.week-table caption').filter({ hasText: 'Aucun jour en commun' }).waitFor()
